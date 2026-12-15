@@ -1,6 +1,6 @@
 # Liga da turma: documentação técnica
 
-Cobre o que existe hoje (etapa 1). Cada etapa acrescenta a sua parte.
+Cobre o que existe hoje (etapas 1 e 2). Cada etapa acrescenta a sua parte.
 
 ## Arquitetura
 
@@ -17,7 +17,9 @@ O prefixo `/liga-da-turma/` é mantido em todo o caminho. O banco fica numa rede
 |---|---|
 | `backend/app/rotas/` | endpoints; cada rota que altera dados faz o próprio `commit` |
 | `backend/app/servicos/` | regras do jogo, sem `commit` |
-| `backend/app/dados/` | filtro de palavras e nomes dos clubes bots |
+| `backend/app/simulacao/` | calendário, elencos, força e motor das partidas, sem acesso ao banco |
+| `backend/app/modulos.py` | lista dos módulos, na ordem sugerida |
+| `backend/app/dados/` | filtro de palavras, nomes dos clubes bots e dos jogadores |
 | `backend/app/cli.py` | administração das contas de professor |
 | `backend/migracoes/` | migrações Alembic |
 | `frontend/src/paginas/` | telas |
@@ -58,6 +60,9 @@ Os testes da API criam e apagam o próprio banco (`liga_teste`); o banco de dese
 - `clube`: todos os clubes existem desde a criação da liga. Sem aluno vinculado, é um bot.
 - `aluno`: ocupa exatamente um clube. Ao ser removido, seus dados são apagados e o clube volta a ser bot, com outro
   nome e a mesma campanha.
+- `jogador`: elenco de 24 por clube, criado ao iniciar a liga. `propensao_oculta` nunca sai do servidor.
+- `rodada`: módulo escolhido e quantas jornadas simula. O banco só aceita uma em andamento por liga.
+- `partida`: já simulada. `temporada` 0 é a passada (sintética) e 1 é a liga. Eventos e estatísticas ficam em JSON.
 - `sessao`: logins abertos (12 horas). Guarda só o hash do valor do cookie.
 - `limite_taxa`: contadores de tentativas, com chave em HMAC.
 
@@ -65,6 +70,8 @@ Situações da liga: `preparacao` -> `ativa` -> `encerrada`. Qualquer uma pode i
 
 O número de clubes só muda em `preparacao`. Nela, a liga cresce de 2 em 2 se faltar vaga. Ao iniciar, garante os bots
 reservados. Depois disso, aluno novo assume um bot; sem bots livres, a API responde `liga_cheia`.
+
+Rodada (de atividades) e jornada (de partidas) são coisas diferentes: uma rodada simula de 1 a 5 jornadas ao fechar.
 
 ### Nova migração
 
@@ -76,6 +83,35 @@ docker compose -f docker-compose.dev.yml exec api alembic revision --autogenerat
 
 Revise o arquivo antes do commit. Na VPS, as migrações rodam sozinhas quando o container da API inicia.
 
+## Rodadas e simulação
+
+1. **Iniciar a liga** sorteia o calendário, cria os elencos e simula 30 jornadas da temporada passada.
+2. **Abrir** escolhe o módulo. Enquanto está aberta, a rodada pode ser cancelada.
+3. **Fechar** simula as partidas. Só o professor vê os resultados.
+4. **Publicar** mostra os resultados à turma. A interface do aluno consulta `GET /aluno/rodada` a cada 5 segundos.
+
+O calendário não é gravado: `calendario.confrontos(total, jornada)` calcula qualquer jornada, em ciclos de turno e
+returno.
+
+### Força e gols
+
+`gols ~ Poisson(1,25 x exp(+-(0,10 + força do mandante - força do visitante)))`
+
+- Força = 0,16 x qualidade da decisão (de -0,33 a 1; a neutra vale 0) + 0,04 x forma recente (de -1 a 1).
+- Até a etapa 3, `campeonato._qualidades` devolve 0 para todos.
+- As constantes estão em `simulacao/forca.py`.
+
+O motor sorteia finalizações, e cada uma vira gol com a sua probabilidade (xG). A soma segue a Poisson acima. Elenco,
+cartões e lesões mudam quem participa dos lances, nunca a chance do clube.
+
+Cada clube tem um perfil oculto, que aparece só nos dados: estilo de jogo e faixa de 15 minutos em que mais sofre
+finalizações. Cada jogador tem uma propensão a lesões, que se soma à carga de jogos e à idade.
+
+### Sementes
+
+`sementes.derivar(segredo da liga, ...)` é um HMAC. A mesma semente com as mesmas entradas refaz a mesma partida. Se
+mudar o que o motor produz, aumente `motor.VERSAO`: as partidas já gravadas não são recalculadas.
+
 ## API
 
 Prefixo `/liga-da-turma/api/v1`. Erros vêm como `{"erro": "<codigo>", "detalhes": {...}}`. Os códigos ficam em
@@ -83,8 +119,8 @@ Prefixo `/liga-da-turma/api/v1`. Erros vêm como `{"erro": "<codigo>", "detalhes
 
 | Quem | Rotas |
 |---|---|
-| Professor | `POST /professor/login`, `/professor/logout`; `GET /professor/eu`; `GET, POST /ligas`; `GET, PATCH, DELETE /ligas/{id}`; `POST /ligas/{id}/` + `ativar`, `encerrar`, `arquivar`, `desarquivar`, `codigo`, `duplicar`, `resetar`; `GET /ligas/{id}/exportar.csv`; `PATCH, DELETE /alunos/{id}`; `POST /alunos/{id}/pin` |
-| Aluno | `POST /entrar`, `/aluno/login`, `/aluno/logout`; `GET /aluno/estado`; `PUT /aluno/clube`, `/aluno/pin`; `GET, POST /aluno/token` |
+| Professor | `POST /professor/login`, `/professor/logout`; `GET /professor/eu`; `GET, POST /ligas`; `GET, PATCH, DELETE /ligas/{id}`; `POST /ligas/{id}/` + `ativar`, `encerrar`, `arquivar`, `desarquivar`, `codigo`, `duplicar`, `resetar`; `GET /ligas/{id}/exportar.csv`; `GET, POST /ligas/{id}/rodadas`; `POST /ligas/{id}/rodadas/{numero}/fechar`, `/publicar`; `DELETE /ligas/{id}/rodadas/{numero}`; `GET /ligas/{id}/campeonato`, `/partidas/{id}`; `PATCH, DELETE /alunos/{id}`; `POST /alunos/{id}/pin` |
+| Aluno | `POST /entrar`, `/aluno/login`, `/aluno/logout`; `GET /aluno/estado`, `/aluno/rodada`, `/aluno/campeonato`, `/aluno/partidas/{id}`, `/aluno/elenco`; `PUT /aluno/clube`, `/aluno/pin`; `GET, POST /aluno/token` |
 | Colab | `GET /colab/eu` com `Authorization: Bearer <token>` |
 
 ## Segurança
