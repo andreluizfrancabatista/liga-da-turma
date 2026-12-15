@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from app.erros import CODIGOS
+from app.modulos import MODULOS
 from app.servicos.nomes import clube_real, ofensivo
 from tests.conftest import RAIZ, SENHA, entrar, navegador, novo_professor
 
@@ -110,6 +111,7 @@ def test_interface_traduz_todos_os_erros():
         pytest.skip("frontend não está nesta imagem")
     textos = json.loads(arquivo.read_text(encoding="utf-8"))
     assert set(CODIGOS) <= set(textos["erros"])
+    assert set(MODULOS) == set(textos["modulos"])
 
 
 def cli(*args, entrada=""):

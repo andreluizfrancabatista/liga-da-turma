@@ -11,7 +11,7 @@ from app.erros import ErroApi
 from app.esquemas import ConfiguracoesLiga
 from app.modelos import Aluno, Clube, Liga, Professor, StatusLiga
 from app.seguranca import agora
-from app.servicos import nomes
+from app.servicos import campeonato, nomes
 
 # Sem caracteres que se confundem quando o código é ditado ou projetado (0/O, 1/I/L, U/V)
 ALFABETO_CODIGO = "ABCDEFGHJKMNPQRSTWXYZ23456789"
@@ -141,16 +141,19 @@ def editar(liga: Liga, nome: str | None, configuracoes: ConfiguracoesLiga | None
         liga.configuracoes = liga.configuracoes | configuracoes.model_dump()
 
 
-def ativar(liga: Liga) -> None:
+def ativar(db: Session, liga: Liga) -> None:
     exigir_status(liga, P)
     faltam = liga.configuracoes["bots_reserva"] - len(bots(liga))
     if faltam > 0:
         ajustar_tamanho(liga, min(60, len(liga.clubes) + faltam + faltam % 2))
+    campeonato.preparar(db, liga)
     liga.status, liga.ativada_em = A, agora()
 
 
-def encerrar(liga: Liga) -> None:
+def encerrar(db: Session, liga: Liga) -> None:
     exigir_status(liga, A)
+    if campeonato.rodada_em_andamento(db, liga):
+        raise ErroApi("rodada_pendente")
     liga.status, liga.encerrada_em = E, agora()
 
 
@@ -179,9 +182,10 @@ def confirmar_nome(liga: Liga, digitado: str) -> None:
 def resetar(db: Session, liga: Liga, manter_alunos: bool) -> None:
     """Volta a liga para 'em preparação'. Sorteia novo segredo: as próximas rodadas terão dados novos.
 
-    As etapas seguintes acrescentam aqui a exclusão de rodadas, partidas, entregas e XP.
+    A etapa 3 acrescenta entregas e XP, que também são apagados junto com as rodadas.
     """
     exigir_status(liga, P, A, E)
+    campeonato.apagar(db, liga)
     if not manter_alunos:
         liga.clubes.clear()
         db.flush()

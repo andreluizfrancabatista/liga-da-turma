@@ -9,6 +9,8 @@ CODIGOS = {
     "nao_encontrado": 404,
     "codigo_liga_invalido": 404,
     "status_nao_permite": 409,
+    "rodada_pendente": 409,
+    "sem_rodada": 409,
     "liga_fechada": 409,
     "liga_cheia": 409,
     "nome_clube_em_uso": 409,

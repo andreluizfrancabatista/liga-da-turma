@@ -19,7 +19,7 @@ from app.limites import consumir, liberar
 from app.modelos import Clube, Liga, Professor, Sessao, StatusLiga
 from app.rotas import saidas
 from app.seguranca import conferir_hash, criar_sessao, encerrar_sessao, gerar_hash
-from app.servicos import exportacao, ligas, nomes, pins
+from app.servicos import campeonato, exportacao, ligas, nomes, pins
 
 rotas = APIRouter()
 
@@ -85,14 +85,14 @@ def editar_liga(dados: s.EditarLiga, liga: LigaAlteracao, db: Banco) -> s.LigaDe
 
 @rotas.post("/ligas/{liga_id}/ativar")
 def ativar_liga(liga: LigaAlteracao, db: Banco) -> s.LigaDetalhe:
-    ligas.ativar(liga)
+    ligas.ativar(db, liga)
     db.commit()
     return saidas.liga_detalhe(liga)
 
 
 @rotas.post("/ligas/{liga_id}/encerrar")
 def encerrar_liga(liga: LigaAlteracao, db: Banco) -> s.LigaDetalhe:
-    ligas.encerrar(liga)
+    ligas.encerrar(db, liga)
     db.commit()
     return saidas.liga_detalhe(liga)
 
@@ -148,6 +148,62 @@ def exportar(liga: LigaLeitura) -> Response:
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="{arquivo}.csv"'},
     )
+
+
+# ------------------------------------------------------------ rodadas e campeonato
+@rotas.get("/ligas/{liga_id}/rodadas")
+def ver_rodadas(liga: LigaLeitura, db: Banco) -> s.PainelRodadas:
+    return saidas.painel_rodadas(db, liga)
+
+
+@rotas.post("/ligas/{liga_id}/rodadas", status_code=201)
+def abrir_rodada(dados: s.AbrirRodada, liga: LigaAlteracao, db: Banco) -> s.PainelRodadas:
+    campeonato.abrir_rodada(db, liga, dados.modulo, dados.com_sujeira, dados.jornadas)
+    db.commit()
+    return saidas.painel_rodadas(db, liga)
+
+
+# As ações valem para a única rodada em andamento. O número na URL evita agir sobre outra rodada
+# por causa de uma aba antiga ou de um clique repetido.
+def _conferir(db: Banco, liga: Liga, numero: int) -> None:
+    atual = campeonato.rodada_em_andamento(db, liga)
+    if liga.status is not StatusLiga.ATIVA or atual is None or atual.numero != numero:
+        raise ErroApi("sem_rodada")
+
+
+@rotas.post("/ligas/{liga_id}/rodadas/{numero}/fechar")
+def fechar_rodada(numero: int, dados: s.FecharRodada, liga: LigaAlteracao, db: Banco) -> s.PainelRodadas:
+    _conferir(db, liga, numero)
+    campeonato.fechar_rodada(db, liga, dados.jornadas)
+    db.commit()
+    return saidas.painel_rodadas(db, liga)
+
+
+@rotas.post("/ligas/{liga_id}/rodadas/{numero}/publicar")
+def publicar_rodada(numero: int, liga: LigaAlteracao, db: Banco) -> s.PainelRodadas:
+    _conferir(db, liga, numero)
+    campeonato.publicar_rodada(db, liga)
+    db.commit()
+    return saidas.painel_rodadas(db, liga)
+
+
+@rotas.delete("/ligas/{liga_id}/rodadas/{numero}")
+def cancelar_rodada(numero: int, liga: LigaAlteracao, db: Banco) -> s.PainelRodadas:
+    _conferir(db, liga, numero)
+    campeonato.cancelar_rodada(db, liga)
+    db.commit()
+    return saidas.painel_rodadas(db, liga)
+
+
+@rotas.get("/ligas/{liga_id}/campeonato")
+def ver_campeonato(liga: LigaLeitura, db: Banco) -> s.CampeonatoSaida:
+    """Inclui os resultados ainda não publicados para a turma."""
+    return saidas.tabela_e_jornadas(db, liga, so_publicadas=False)
+
+
+@rotas.get("/ligas/{liga_id}/partidas/{partida_id}")
+def ver_partida(partida_id: int, liga: LigaLeitura, db: Banco) -> s.PartidaSaida:
+    return saidas.partida(db, liga, campeonato.buscar_partida(db, liga, partida_id, so_publicadas=False))
 
 
 # ------------------------------------------------------------ alunos

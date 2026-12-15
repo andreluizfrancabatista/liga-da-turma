@@ -10,7 +10,7 @@ from app.limites import consumir, liberar
 from app.modelos import Aluno, Clube, Liga, Sessao, StatusLiga
 from app.rotas import saidas
 from app.seguranca import conferir_hash, criar_sessao, encerrar_sessao, gerar_hash, token_colab
-from app.servicos import ligas, nomes, pins
+from app.servicos import campeonato, ligas, nomes, pins
 
 rotas = APIRouter()
 
@@ -69,6 +69,28 @@ def logout(request: Request, resposta: Response, db: Banco) -> None:
 @rotas.get("/aluno/estado")
 def estado(aluno: AlunoAtual) -> s.EstadoAluno:
     return saidas.estado_aluno(aluno)
+
+
+@rotas.get("/aluno/rodada")
+def ver_rodada(aluno: AlunoAtual, db: Banco) -> s.RodadaDoAluno:
+    """Resposta leve, consultada a cada poucos segundos pela interface."""
+    return saidas.rodada_do_aluno(db, aluno)
+
+
+@rotas.get("/aluno/campeonato")
+def ver_campeonato(aluno: AlunoAtual, db: Banco) -> s.CampeonatoSaida:
+    return saidas.tabela_e_jornadas(db, aluno.clube.liga, so_publicadas=True)
+
+
+@rotas.get("/aluno/partidas/{partida_id}")
+def ver_partida(partida_id: int, aluno: AlunoAtual, db: Banco) -> s.PartidaSaida:
+    liga = aluno.clube.liga
+    return saidas.partida(db, liga, campeonato.buscar_partida(db, liga, partida_id, so_publicadas=True))
+
+
+@rotas.get("/aluno/elenco")
+def ver_elenco(aluno: AlunoAtual, db: Banco) -> list[s.JogadorSaida]:
+    return saidas.elenco(campeonato.elenco_com_numeros(db, aluno.clube, so_publicadas=True))
 
 
 @rotas.put("/aluno/clube")

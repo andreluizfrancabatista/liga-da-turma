@@ -86,6 +86,17 @@ class TrocarPin(Entrada):
     pin_novo: TextoPin
 
 
+class AbrirRodada(Entrada):
+    modulo: str = Field(max_length=40)
+    com_sujeira: bool = False
+    jornadas: int = Field(default=1, ge=1, le=5)
+
+
+class FecharRodada(Entrada):
+    # Permite mudar de ideia sobre quantas jornadas simular na hora de fechar
+    jornadas: int | None = Field(default=None, ge=1, le=5)
+
+
 # ------------------------------------------------------------ saídas
 class ProfessorSaida(BaseModel):
     nome: str
@@ -145,3 +156,102 @@ class TokenSaida(BaseModel):
 
 class PinSaida(BaseModel):
     pin: str
+
+
+class Jogo(BaseModel):
+    """Próximo compromisso de um clube."""
+
+    jornada: int
+    mando: bool
+    adversario: ClubeSaida
+
+
+class RodadaSaida(BaseModel):
+    id: int
+    numero: int
+    modulo: str
+    com_sujeira: bool
+    jornadas: int
+    status: str
+    aberta_em: datetime
+    fechada_em: datetime | None
+    publicada_em: datetime | None
+
+
+class ModuloNaLiga(BaseModel):
+    id: str
+    vezes: int
+    sugerido: bool
+
+
+class PainelRodadas(BaseModel):
+    em_andamento: RodadaSaida | None
+    historico: list[RodadaSaida]
+    modulos: list[ModuloNaLiga]
+
+
+class LinhaTabela(BaseModel):
+    posicao: int
+    clube: ClubeSaida
+    pontos: int
+    jogos: int
+    vitorias: int
+    empates: int
+    derrotas: int
+    gols_pro: int
+    gols_contra: int
+    saldo: int
+    ultimos: list[str]
+
+
+class PlacarSaida(BaseModel):
+    id: int
+    mandante_id: int
+    visitante_id: int
+    gols_mandante: int
+    gols_visitante: int
+
+
+class JornadaSaida(BaseModel):
+    numero: int
+    rodada: int
+    publicada: bool
+    partidas: list[PlacarSaida]
+
+
+class CampeonatoSaida(BaseModel):
+    tabela: list[LinhaTabela]
+    jornadas: list[JornadaSaida]
+
+
+class JogadorSaida(BaseModel):
+    id: int
+    numero: int
+    nome: str
+    posicao: str
+    idade: int
+    altura_cm: int
+    peso_kg: int
+    pe: str
+    fora_por: int
+    jogos: int
+    gols: int
+    assistencias: int
+    nota_media: float | None
+
+
+class PartidaSaida(PlacarSaida):
+    jornada: int
+    mandante: ClubeSaida
+    visitante: ClubeSaida
+    estatisticas: dict
+    eventos: list[dict]
+    jogadores: dict[int, str]
+
+
+class RodadaDoAluno(BaseModel):
+    """O que o aluno vê da rodada. Com status 'fechada', os resultados ainda não foram publicados."""
+
+    rodada: RodadaSaida | None
+    jogos: list[Jogo]
+    jornadas_publicadas: int
