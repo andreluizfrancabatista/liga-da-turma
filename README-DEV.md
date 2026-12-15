@@ -1,6 +1,6 @@
 # Liga da turma: documentação técnica
 
-Cobre o que existe hoje (etapas 1 e 2). Cada etapa acrescenta a sua parte.
+Cobre o que existe hoje (etapas 1 a 3). Cada etapa acrescenta a sua parte.
 
 ## Arquitetura
 
@@ -18,12 +18,14 @@ O prefixo `/liga-da-turma/` é mantido em todo o caminho. O banco fica numa rede
 | `backend/app/rotas/` | endpoints; cada rota que altera dados faz o próprio `commit` |
 | `backend/app/servicos/` | regras do jogo, sem `commit` |
 | `backend/app/simulacao/` | calendário, elencos, força e motor das partidas, sem acesso ao banco |
-| `backend/app/modulos.py` | lista dos módulos, na ordem sugerida |
+| `backend/app/modulos/` | catálogo e conteúdo dos módulos: `modulo.yaml` e `gerador.py` de cada um |
 | `backend/app/dados/` | filtro de palavras, nomes dos clubes bots e dos jogadores |
 | `backend/app/cli.py` | administração das contas de professor |
 | `backend/migracoes/` | migrações Alembic |
 | `frontend/src/paginas/` | telas |
 | `frontend/src/i18n/pt-BR.json` | todos os textos da interface |
+| `cliente/` | biblioteca `liga`, que os alunos instalam no Colab |
+| `notebooks/` | um notebook-modelo por módulo, gerados por `gerar.py` |
 | `deploy/` | trecho do Nginx do host, backup e restauração |
 
 ## Rodar localmente
@@ -42,6 +44,18 @@ O código é recarregado a cada alteração. Para criar um professor local:
 ```bash
 docker compose -f docker-compose.dev.yml exec api python -m app.cli criar-professor --email eu@exemplo.com --nome "Eu"
 ```
+
+### Notebook local
+
+O Colab não alcança o seu `localhost`. Para testar uma aula inteira no computador, suba também o Jupyter:
+
+```bash
+docker compose -f docker-compose.dev.yml --profile notebook up --build
+```
+
+Abra http://localhost:8888/lab e o notebook do módulo. A biblioteca já vem instalada a partir da pasta `cliente/`. A
+linha `%pip install` da primeira célula mostra um aviso enquanto o jogo não estiver no ar na VPS; pode ignorar. Se
+mudar a biblioteca, reinicie esse serviço. Para receber notebooks novos, apague os antigos dentro do Jupyter antes.
 
 ## Testes
 
@@ -63,6 +77,10 @@ Os testes da API criam e apagam o próprio banco (`liga_teste`); o banco de dese
 - `jogador`: elenco de 24 por clube, criado ao iniciar a liga. `propensao_oculta` nunca sai do servidor.
 - `rodada`: módulo escolhido e quantas jornadas simula. O banco só aceita uma em andamento por liga.
 - `partida`: já simulada. `temporada` 0 é a passada (sintética) e 1 é a liga. Eventos e estatísticas ficam em JSON.
+- `pacote`: dados e tarefas de um aluno numa rodada. É criado no primeiro acesso e não muda mais, mesmo se o código dos
+  geradores mudar. Pertence ao aluno, não ao clube: some quando ele é removido.
+- `tabela_pacote`: um CSV do pacote, comprimido. `tarefa`: enunciado, gabarito e melhor resultado. `entrega`: cada envio.
+- `decisao`: escolha e qualidade (oculta até a publicação). `relatorio`: texto, imagem, nota e comentário.
 - `sessao`: logins abertos (12 horas). Guarda só o hash do valor do cookie.
 - `limite_taxa`: contadores de tentativas, com chave em HMAC.
 
@@ -98,7 +116,7 @@ returno.
 `gols ~ Poisson(1,25 x exp(+-(0,10 + força do mandante - força do visitante)))`
 
 - Força = 0,16 x qualidade da decisão (de -0,33 a 1; a neutra vale 0) + 0,04 x forma recente (de -1 a 1).
-- Até a etapa 3, `campeonato._qualidades` devolve 0 para todos.
+- Quem não decide, e os bots, jogam com qualidade 0.
 - As constantes estão em `simulacao/forca.py`.
 
 O motor sorteia finalizações, e cada uma vira gol com a sua probabilidade (xG). A soma segue a Poisson acima. Elenco,
@@ -112,6 +130,51 @@ finalizações. Cada jogador tem uma propensão a lesões, que se soma à carga 
 `sementes.derivar(segredo da liga, ...)` é um HMAC. A mesma semente com as mesmas entradas refaz a mesma partida. Se
 mudar o que o motor produz, aumente `motor.VERSAO`: as partidas já gravadas não são recalculadas.
 
+## Tarefas, decisão e XP
+
+- **Aquecimento (`aq`):** sorteado entre os módulos já publicados na liga. As suas tabelas têm o prefixo `aq_`.
+- **Variações:** cada tarefa sorteia uma que o aluno ainda não viu. Se a pergunta não tem resposta única com os dados
+  dele, outra é sorteada.
+- **Gabarito:** calculado sobre o CSV relido, como ele chega ao Colab. A sujeira opcional entra depois e pode ser
+  desfeita por completo, então não muda o gabarito.
+- **Decisão:** liberada quando as tarefas em `decisao.precisa` têm algum envio, certo ou errado. A qualidade compara a
+  escolha com a melhor possível (1) e com a do técnico auxiliar (0).
+- **XP:** regras em `servicos/xp.py`. O valor do módulo é copiado para a rodada ao abrir. Nada depende da classificação.
+- **Imagem do relatório:** conferida, reduzida a 1600 pixels e regravada em WebP, sem metadados. Fica no banco, e por
+  isso entra no backup e é apagada junto com o relatório.
+
+### Criar módulos e variações
+
+Para uma **variação nova**, acrescente em `backend/app/modulos/<modulo>/`:
+
+1. em `modulo.yaml`, a entrada em `variacoes`, com `tarefa`, `tabelas`, `tipo`, `titulo`, `enunciado` e `dicas`. Use
+   `[[tabela]]` no lugar do nome da tabela e `{chave}` para os valores de `Gabarito.textos`;
+2. em `gerador.py`, uma função com o mesmo nome, que recebe `(dados, rng)` e devolve um `Gabarito`. Lance `Indefinida`
+   se não houver resposta única. Em `erros_comuns`, liste respostas erradas típicas e a explicação de cada uma;
+3. em `backend/tests/test_modulos.py`, a solução em `SOLUCOES`, escrita como um aluno faria. O teste a compara com o
+   gabarito em 12 conjuntos de dados, com e sem sujeira.
+
+| Tipo | Opções em `correcao` |
+|---|---|
+| `numero` | `tolerancia` |
+| `categoria` | nenhuma; ignora maiúsculas e acentos |
+| `lista` | `tolerancia`; a ordem sempre conta |
+| `tabela` | `chave` (coluna que identifica a linha) e `tolerancia` |
+
+Um **módulo novo** precisa também de: entrada em `XP_PADRAO` (`modulos/__init__.py`), `modulos.<id>` no `pt-BR.json`,
+funções `gerar(contexto)` e `decisao(dados)` no gerador e o notebook em `notebooks/gerar.py`. O módulo aparece para o
+professor assim que a pasta tiver um `modulo.yaml`.
+
+### Biblioteca e notebooks, sem quebrar turmas em andamento
+
+- O container web monta o pacote de `cliente/` e o serve em `/liga-da-turma/cliente/`. Ao publicar uma mudança, aumente
+  `version` em `cliente/pyproject.toml` e `__version__`.
+- Cada aluno tem a própria cópia do notebook. Por isso, não mude nem remova funções da biblioteca ou campos das rotas
+  `/colab`: só acrescente. Se for inevitável, aumente `VERSAO_API` (cliente) e `VERSAO_MINIMA` (servidor), e a
+  biblioteca pedirá para reinstalar.
+- O botão "Abrir no Colab" usa a branch `main`. Mudou `notebooks/gerar.py`? Rode `python notebooks/gerar.py` e faça o
+  commit dos `.ipynb`.
+
 ## API
 
 Prefixo `/liga-da-turma/api/v1`. Erros vêm como `{"erro": "<codigo>", "detalhes": {...}}`. Os códigos ficam em
@@ -119,9 +182,9 @@ Prefixo `/liga-da-turma/api/v1`. Erros vêm como `{"erro": "<codigo>", "detalhes
 
 | Quem | Rotas |
 |---|---|
-| Professor | `POST /professor/login`, `/professor/logout`; `GET /professor/eu`; `GET, POST /ligas`; `GET, PATCH, DELETE /ligas/{id}`; `POST /ligas/{id}/` + `ativar`, `encerrar`, `arquivar`, `desarquivar`, `codigo`, `duplicar`, `resetar`; `GET /ligas/{id}/exportar.csv`; `GET, POST /ligas/{id}/rodadas`; `POST /ligas/{id}/rodadas/{numero}/fechar`, `/publicar`; `DELETE /ligas/{id}/rodadas/{numero}`; `GET /ligas/{id}/campeonato`, `/partidas/{id}`; `PATCH, DELETE /alunos/{id}`; `POST /alunos/{id}/pin` |
-| Aluno | `POST /entrar`, `/aluno/login`, `/aluno/logout`; `GET /aluno/estado`, `/aluno/rodada`, `/aluno/campeonato`, `/aluno/partidas/{id}`, `/aluno/elenco`; `PUT /aluno/clube`, `/aluno/pin`; `GET, POST /aluno/token` |
-| Colab | `GET /colab/eu` com `Authorization: Bearer <token>` |
+| Professor | `POST /professor/login`, `/professor/logout`; `GET /professor/eu`; `GET, POST /ligas`; `GET, PATCH, DELETE /ligas/{id}`; `POST /ligas/{id}/` + `ativar`, `encerrar`, `arquivar`, `desarquivar`, `codigo`, `duplicar`, `resetar`; `GET /ligas/{id}/exportar.csv`; `GET, POST /ligas/{id}/rodadas`; `POST /ligas/{id}/rodadas/{numero}/fechar`, `/publicar`; `DELETE /ligas/{id}/rodadas/{numero}`; `GET /ligas/{id}/campeonato`, `/partidas/{id}`; `GET /ligas/{id}/rodadas/{numero}/entregas`, `/relatorios`, `/relatorios/{id}/imagem`, `/xp`; `PUT /ligas/{id}/relatorios/{id}`; `PATCH, DELETE /alunos/{id}`; `POST /alunos/{id}/pin` |
+| Aluno | `POST /entrar`, `/aluno/login`, `/aluno/logout`; `GET /aluno/estado`, `/aluno/rodada`, `/aluno/campeonato`, `/aluno/partidas/{id}`, `/aluno/elenco`; `PUT /aluno/clube`, `/aluno/pin`; `GET, POST /aluno/token`; `GET /aluno/atividade`, `/aluno/progresso`; `PUT /aluno/decisao`, `/aluno/relatorio`; `PUT, DELETE /aluno/relatorio/imagem`; `GET /aluno/relatorios/{id}/imagem` |
+| Colab | `GET /colab/eu`, `/colab/rodada`, `/colab/dados/{nome}`; `POST /colab/dicas/{codigo}`, `/colab/entregas/{codigo}`, com `Authorization: Bearer <token>` |
 
 ## Segurança
 

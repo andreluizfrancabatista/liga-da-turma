@@ -10,8 +10,8 @@ dados do próprio clube, toma uma decisão a partir das análises e escreve um r
 |---|---|---|
 | 1 | Contas de professor, ligas, entrada de alunos e deploy | pronta |
 | 2 | Calendário, simulação das partidas e rodadas | pronta |
-| 3 | Colab, decisão, relatório, XP e módulos 1 a 3 | próxima |
-| 4 | Módulos 4 a 12 e extra | a fazer |
+| 3 | Colab, decisão, relatório, XP e módulos 1 a 3 | pronta |
+| 4 | Módulos 4 a 12 e extra | próxima |
 | 5 | Identidade visual de transmissão esportiva, telão e escudos | a fazer |
 | 6 | Privacidade, termos, documentação para professores e revisão | a fazer |
 
