@@ -1,0 +1,54 @@
+# Desenvolvimento local: código montado nos containers, com recarga automática.
+#   docker compose -f docker-compose.dev.yml up --build
+# Abra http://localhost:5173/liga-da-turma/
+name: liga-da-turma-dev
+
+services:
+  web:
+    image: node:22-alpine
+    working_dir: /app
+    command: sh -c "npm ci --no-audit --no-fund && npm run dev -- --host 0.0.0.0"
+    environment:
+      API_URL: http://api:8000
+    volumes:
+      - ./frontend:/app
+      - modulos-node:/app/node_modules
+    ports:
+      - "127.0.0.1:5173:5173"
+    depends_on: [api]
+
+  api:
+    build:
+      context: ./backend
+      target: desenvolvimento
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    environment:
+      AMBIENTE: desenvolvimento
+      COOKIE_SEGURO: "false"
+      DATABASE_URL: postgresql+psycopg://liga:liga@banco:5432/liga
+      CHAVE_SECRETA: chave-somente-para-desenvolvimento-local
+    volumes:
+      - ./backend:/app
+      - ./frontend/src/i18n:/frontend/src/i18n:ro
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      banco:
+        condition: service_healthy
+
+  banco:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: liga
+      POSTGRES_DB: liga
+      POSTGRES_PASSWORD: liga
+    volumes:
+      - banco-dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "liga", "-d", "liga"]
+      interval: 3s
+      retries: 20
+
+volumes:
+  banco-dev:
+  modulos-node:

@@ -1,0 +1,63 @@
+name: liga-da-turma
+
+x-logs: &logs
+  driver: json-file
+  options:
+    max-size: "1m"
+    max-file: "3"
+
+services:
+  web:
+    build: ./frontend
+    image: liga-da-turma-web:latest
+    container_name: liga-da-turma-web
+    restart: unless-stopped
+    # Só escuta localmente; o Nginx do host publica em https://andrebatista.dev.br/liga-da-turma/
+    ports:
+      - "127.0.0.1:8096:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks: [frente]
+    logging: *logs
+
+  api:
+    build: ./backend
+    image: liga-da-turma-api:latest
+    container_name: liga-da-turma-api
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://liga:${POSTGRES_PASSWORD:?preencha o arquivo .env}@banco:5432/liga
+      CHAVE_SECRETA: ${CHAVE_SECRETA:?preencha o arquivo .env}
+    depends_on:
+      banco:
+        condition: service_healthy
+    networks: [frente, dados]
+    logging: *logs
+
+  # Sem "ports": o banco só é alcançado pela API, numa rede interna
+  banco:
+    image: postgres:17-alpine
+    container_name: liga-da-turma-banco
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: liga
+      POSTGRES_DB: liga
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?preencha o arquivo .env}
+    volumes:
+      - banco:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "liga", "-d", "liga"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [dados]
+    logging: *logs
+
+networks:
+  frente:
+  dados:
+    internal: true
+
+volumes:
+  banco:
