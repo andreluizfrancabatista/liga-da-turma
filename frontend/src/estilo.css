@@ -1,0 +1,98 @@
+/* Visual provisório das etapas 1 a 4: a identidade de transmissão de TV entra na etapa 5. */
+:root {
+  --petroleo: #0b1f2a;
+  --petroleo-claro: #17394b;
+  --gelo: #f2f6f8;
+  --linha: #cbd7dd;
+  --texto: #12262f;
+  --texto-fraco: #4c636e;
+  --vermelho: #c22a1f;
+  --ambar: #ffc21a;
+  --verde: #17693c;
+  color-scheme: light;
+  font-family: Barlow, system-ui, sans-serif;
+  color: var(--texto);
+  background: var(--gelo);
+}
+* { box-sizing: border-box; }
+body { margin: 0; line-height: 1.5; }
+h1, h2, .marca, .codigo-grande { font-family: 'Barlow Condensed', sans-serif; line-height: 1.15; }
+h1 { font-size: 2.1rem; margin: 0; overflow-wrap: anywhere; }
+h2 { font-size: 1.4rem; margin: 0 0 .5rem; }
+p { margin: 0 0 .75rem; }
+small { color: var(--texto-fraco); font-size: .875rem; }
+a { color: #0a5577; }
+code { font-size: .95rem; }
+:focus-visible { outline: 3px solid var(--ambar); outline-offset: 2px; box-shadow: 0 0 0 5px var(--petroleo); }
+
+.topo { display: flex; align-items: center; gap: 1rem; padding: .7rem 1.25rem; background: var(--petroleo); color: #fff; }
+.marca { white-space: nowrap; font-size: 1.5rem; color: #fff; text-decoration: none; }
+.topo-contexto { opacity: .85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.topo-sair { margin-left: auto; background: transparent; border-color: #ffffff80; white-space: nowrap; }
+main { max-width: 68rem; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
+
+.chamada { max-width: 24ch; font-size: clamp(2rem, 5vw, 3rem); margin: 1rem 0 2rem; }
+.duas-colunas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 0 1rem; align-items: start; }
+.painel { background: #fff; border: 1px solid var(--linha); border-radius: 6px; padding: 1.25rem; margin: 0 0 1rem; }
+.estreito { max-width: 28rem; margin: 0 auto; }
+.estreito h1 { margin-bottom: 1rem; }
+.estreito > button { width: 100%; margin-bottom: 1rem; }
+.titulo-acao { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; margin-bottom: 1rem; }
+
+button, .botao {
+  display: inline-block; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
+  padding: .55rem 1rem; border: 1px solid var(--petroleo); border-radius: 4px; background: var(--petroleo); color: #fff;
+}
+button:hover, .botao:hover { background: var(--petroleo-claro); }
+button:disabled { opacity: .55; cursor: progress; }
+.secundario { background: #fff; color: var(--petroleo); }
+.secundario:hover { background: var(--gelo); }
+.perigo { background: #fff; color: var(--vermelho); border-color: var(--vermelho); }
+.perigo:hover { background: var(--vermelho); color: #fff; }
+button.texto { background: none; border: 0; padding: .25rem .4rem; color: #0a5577; text-decoration: underline; }
+button.texto.vermelho { color: var(--vermelho); }
+.botoes { display: flex; flex-wrap: wrap; gap: .6rem; margin: .5rem 0 1rem; }
+
+.campo { margin-bottom: 1rem; }
+.campo label { display: block; font-weight: 600; margin-bottom: .25rem; overflow-wrap: anywhere; }
+.campo input { width: 100%; font: inherit; padding: .55rem .65rem; border: 1px solid #7d949f; border-radius: 4px; background: #fff; color: inherit; }
+.campo input[type='color'] { height: 2.75rem; padding: .2rem; }
+.campo small { display: block; margin-top: .25rem; }
+.codigo-entrada { text-transform: uppercase; letter-spacing: .15em; }
+.cores { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.opcao { display: block; margin-bottom: 1rem; }
+
+.erro, .feito, .aviso { padding: .6rem .8rem; border-radius: 4px; }
+.erro { background: #fdeceb; color: #8f1a12; }
+.feito { background: #e5f4eb; color: var(--verde); }
+.aviso { background: #fff4d1; }
+
+.cabecalho-clube { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+.cabecalho-clube p { margin: 0; overflow-wrap: anywhere; }
+.escudo { display: inline-block; flex: none; width: 1.1rem; height: 1.3rem; vertical-align: -.25rem; border: 1px solid #0005; border-radius: 2px 2px 50% 50%; }
+.cabecalho-clube .escudo { width: 3.4rem; height: 4rem; border-width: 2px; }
+.clubes, .lista-ligas { list-style: none; margin: 0; padding: 0; }
+.clubes .escudo, td .escudo { margin-right: .3rem; }
+.clubes li { padding: .4rem 0; border-top: 1px solid var(--linha); }
+.clubes li:first-child, .lista-ligas li:first-child { border-top: 0; }
+.lista-ligas li { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .9rem; padding: .75rem 0; border-top: 1px solid var(--linha); }
+.lista-ligas a { font-weight: 600; font-size: 1.1rem; }
+.lista-ligas code { margin-left: auto; }
+.etiqueta { display: inline-block; font-size: .8rem; font-weight: 600; padding: .1rem .5rem; margin-left: .4rem; border-radius: 3px; background: #dfe8ec; color: var(--texto); }
+.lista-ligas .etiqueta, .titulo-acao .etiqueta { margin-left: 0; }
+.etiqueta.ativa { background: var(--verde); color: #fff; }
+.etiqueta.preparacao, .etiqueta.destaque { background: var(--ambar); }
+
+.codigo-liga { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 2rem; }
+.codigo-grande { font-size: 3rem; font-weight: 700; letter-spacing: .12em; margin: 0; }
+.token { display: block; padding: .6rem; background: var(--gelo); border: 1px solid var(--linha); overflow-wrap: anywhere; margin-bottom: .75rem; }
+.rolagem { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; margin-bottom: 1rem; }
+th, td { text-align: left; padding: .5rem .6rem; border-bottom: 1px solid var(--linha); }
+.acoes { white-space: nowrap; }
+summary { cursor: pointer; font-weight: 600; }
+details[open] > summary { margin-bottom: 1rem; }
+
+dialog { width: min(32rem, calc(100vw - 2rem)); border: 0; border-radius: 6px; padding: 1.5rem; color: inherit; }
+dialog::backdrop { background: #0b1f2acc; }
+dialog .botoes { justify-content: flex-end; margin-bottom: 0; }

@@ -1,0 +1,172 @@
+{
+  "geral": {
+    "jogo": "Liga da turma",
+    "carregando": "Carregando...",
+    "sair": "Sair",
+    "salvar": "Salvar",
+    "salvo": "Alterações salvas.",
+    "cancelar": "Cancelar",
+    "fechar": "Fechar",
+    "copiar": "Copiar",
+    "copiado": "Copiado",
+    "nunca": "nunca",
+    "voltar": "Voltar",
+    "tentar_de_novo": "Tentar de novo",
+    "pagina_inexistente": "Esta página não existe."
+  },
+  "inicio": {
+    "chamada": "Cada aluno comanda os dados de um clube. Boas análises viram boas decisões em campo.",
+    "aluno_titulo": "Sou aluno",
+    "aluno_texto": "Use o código da liga que o professor passou.",
+    "entrar": "Entrar numa liga",
+    "ja_tenho": "Já tenho um clube",
+    "professor_titulo": "Sou professor",
+    "professor_texto": "Crie ligas e acompanhe as turmas.",
+    "professor_entrar": "Abrir o painel"
+  },
+  "entrar": {
+    "titulo": "Entrar numa liga",
+    "codigo": "Código da liga",
+    "clube": "Nome do clube",
+    "clube_ajuda": "Aparece para a turma toda. Invente um nome: não vale clube real nem o seu próprio nome.",
+    "nome": "Seu nome completo",
+    "nome_ajuda": "Só o professor vê.",
+    "pin": "PIN",
+    "pin_ajuda": "De 6 a 8 números. Você vai usá-lo para voltar ao jogo, então anote.",
+    "pin_repetir": "Repita o PIN",
+    "pin_diferente": "Os dois PINs não são iguais.",
+    "enviar": "Criar meu clube",
+    "ja_tenho": "Já tenho um clube nesta liga"
+  },
+  "login_aluno": {
+    "titulo": "Voltar ao meu clube",
+    "enviar": "Entrar",
+    "esqueci": "Esqueceu o PIN? Peça ao professor para gerar outro.",
+    "novo": "Ainda não tenho clube"
+  },
+  "aluno": {
+    "ola": "Cientista de dados: {nome}",
+    "status": {
+      "preparacao": "A liga ainda não começou. Aproveite para cuidar da identidade do clube.",
+      "ativa": "A liga está em andamento. As rodadas entram na próxima versão do jogo.",
+      "encerrada": "Esta liga foi encerrada."
+    },
+    "identidade": {
+      "titulo": "Identidade do clube",
+      "cor_primaria": "Cor principal",
+      "cor_secundaria": "Cor secundária",
+      "aviso": "O nome do clube também é usado no login."
+    },
+    "token": {
+      "titulo": "Token do Colab",
+      "texto": "É a sua chave para enviar tarefas pelo Google Colab. Não compartilhe: quem tiver o token envia respostas em seu nome.",
+      "mostrar": "Mostrar token",
+      "novo": "Gerar novo token",
+      "novo_confirma": "O token atual deixa de funcionar na hora, inclusive num notebook aberto.",
+      "novo_feito": "Novo token gerado. O anterior não funciona mais."
+    },
+    "pin": {
+      "titulo": "Trocar PIN",
+      "atual": "PIN atual",
+      "novo": "Novo PIN",
+      "feito": "PIN trocado. Os outros computadores foram desconectados."
+    },
+    "clubes": "Clubes da liga",
+    "seu": "seu clube",
+    "bot": "bot"
+  },
+  "login_professor": {
+    "titulo": "Painel do professor",
+    "email": "E-mail",
+    "senha": "Senha",
+    "enviar": "Entrar"
+  },
+  "status": {
+    "preparacao": "Em preparação",
+    "ativa": "Ativa",
+    "encerrada": "Encerrada",
+    "arquivada": "Arquivada"
+  },
+  "ligas": {
+    "titulo": "Suas ligas",
+    "nova": "Nova liga",
+    "nome": "Nome da liga",
+    "nome_exemplo": "Ciência de Dados 2027/1 - Turma A",
+    "tamanho": "Número de clubes",
+    "tamanho_ajuda": "Número par, de 4 a 60. Vagas sem aluno viram clubes bots, e a liga cresce sozinha se entrarem mais alunos antes do início.",
+    "reserva": "Bots reservados",
+    "reserva_ajuda": "Clubes bots garantidos no início, para quem se matricular depois assumir.",
+    "criar": "Criar liga",
+    "vazio": "Você ainda não tem ligas. Crie a primeira para receber um código de entrada.",
+    "resumo": "{alunos} alunos em {clubes} clubes",
+    "ver_arquivadas": "Arquivadas ({total})"
+  },
+  "liga": {
+    "voltar": "Suas ligas",
+    "codigo": "Código de entrada",
+    "codigo_trocar": "Trocar código",
+    "codigo_confirma": "O código atual deixa de funcionar, também para os alunos que já entraram: eles usam o código no login. Passe o novo código para a turma.",
+    "ativar": "Iniciar liga",
+    "ativar_confirma": "Depois de iniciada, o número de clubes não muda mais. Quem chegar depois assume um clube bot.",
+    "encerrar": "Encerrar liga",
+    "encerrar_confirma": "Ninguém mais entra na liga e não haverá novas rodadas. Os alunos ainda podem consultá-la.",
+    "arquivar": "Arquivar",
+    "arquivar_confirma": "Os alunos perdem o acesso. Você pode desarquivar quando quiser.",
+    "desarquivar": "Desarquivar",
+    "duplicar": "Duplicar para outro semestre",
+    "duplicar_texto": "Cria uma liga com as mesmas configurações, sem os alunos.",
+    "duplicar_nome": "Nome da nova liga",
+    "exportar": "Exportar CSV",
+    "resetar": "Resetar progresso",
+    "resetar_texto": "A liga volta a 'em preparação' e perde rodadas, resultados, entregas e XP. Não dá para desfazer.",
+    "resetar_manter": "Manter os alunos, seus clubes e PINs",
+    "excluir": "Excluir liga",
+    "excluir_texto": "Apaga a liga e todos os dados dos alunos. Não dá para desfazer.",
+    "exporte_antes": "Baixar os dados antes (CSV)",
+    "digite_nome": "Para confirmar, digite o nome da liga: {nome}",
+    "configuracoes": "Configurações",
+    "perigo": "Ações sem volta",
+    "outras": "Outras ações"
+  },
+  "alunos": {
+    "titulo": "Alunos ({total})",
+    "vazio": "Nenhum aluno entrou ainda. Passe o código {codigo} para a turma.",
+    "nome": "Nome",
+    "clube": "Clube",
+    "acesso": "Último acesso",
+    "acoes": "Ações",
+    "editar": "Renomear",
+    "pin": "Novo PIN",
+    "pin_confirma": "{nome} será desconectado e só entrará com o novo PIN.",
+    "pin_feito": "Novo PIN de {nome}",
+    "pin_anote": "Anote agora: ele não aparece de novo.",
+    "remover": "Remover",
+    "remover_confirma": "Apaga {nome} e as entregas. O clube {clube} continua na liga como bot, com outro nome.",
+    "bots": "Clubes bots ({total})"
+  },
+  "erros": {
+    "nao_autenticado": "Sua sessão terminou. Entre de novo.",
+    "login_invalido": "Os dados não conferem. Verifique e tente de novo.",
+    "token_invalido": "Token inválido ou substituído por um novo.",
+    "requisicao_recusada": "Não foi possível confirmar a origem do pedido. Recarregue a página.",
+    "nao_encontrado": "Não encontrado.",
+    "codigo_liga_invalido": "Nenhuma liga com esse código. Confira com o professor.",
+    "status_nao_permite": "A situação atual da liga não permite essa ação.",
+    "liga_fechada": "Esta liga já foi encerrada e não aceita novos alunos.",
+    "liga_cheia": "A liga está cheia. Fale com o professor.",
+    "nome_clube_em_uso": "Já existe um clube com esse nome na liga. Escolha outro.",
+    "tamanho_menor_que_alunos": "Há mais alunos do que esse número de clubes.",
+    "confirmacao_incorreta": "O nome digitado não é igual ao da liga.",
+    "nome_ofensivo": "Esse nome tem uma palavra que não é aceita. Escolha outro.",
+    "nome_clube_real": "Esse é o nome de um clube real. Invente um clube só seu.",
+    "nome_invalido": "O nome precisa ter de {minimo} a {maximo} caracteres.",
+    "pin_invalido": "O PIN precisa ter de 6 a 8 números.",
+    "pin_obvio": "Esse PIN é fácil demais de adivinhar. Evite sequências e números repetidos.",
+    "cor_invalida": "Cor inválida.",
+    "cores_iguais": "Escolha duas cores diferentes.",
+    "dados_invalidos": "Confira os campos preenchidos.",
+    "muitas_tentativas": "Muitas tentativas. Espere {minutos} min e tente de novo.",
+    "erro_interno": "Algo falhou no servidor. Tente de novo em instantes.",
+    "sem_conexao": "Sem conexão com o servidor. Verifique a internet e tente de novo."
+  }
+}
