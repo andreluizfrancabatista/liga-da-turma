@@ -1,0 +1,198 @@
+notebook: 01-limpeza-1.ipynb
+ja_vem_sujo: true
+
+tabelas:
+  cadastro:
+    descricao: Cadastro de atletas do clube, profissionais e da base, digitado por várias pessoas.
+    colunas:
+      registro: código do atleta na federação (confiável, um por atleta)
+      nome: nome do atleta
+      categoria: profissional ou base
+      posicao: posição, escrita de várias formas (goleiro, zagueiro, lateral, volante, meia, atacante ou a sigla)
+      idade: idade em anos
+      altura: altura, às vezes em centímetros (185), às vezes em metros (1,85)
+      peso_kg: peso em quilogramas
+      pe: pé preferido (direito, esquerdo ou ambos)
+      exame_medico: data do último exame, no formato dia/mês/ano
+      jogos: partidas disputadas pelo atleta
+
+variacoes:
+  linhas_repetidas:
+    tarefa: t1
+    tabelas: [cadastro]
+    tipo: numero
+    titulo: Linhas repetidas
+    enunciado: |
+      Antes de confiar no cadastro, descubra o tamanho do problema.
+
+      Na tabela `[[cadastro]]`, quantas linhas são **cópias idênticas** de uma linha anterior (todas as colunas iguais)?
+    dicas:
+      - O pandas tem um método que marca com True as linhas que já apareceram antes.
+      - "Combine `duplicated()` com uma soma: True vale 1."
+  atletas_distintos:
+    tarefa: t1
+    tabelas: [cadastro]
+    tipo: numero
+    titulo: Quantos atletas existem de verdade
+    enunciado: |
+      O mesmo atleta foi digitado mais de uma vez, nem sempre do mesmo jeito.
+
+      Quantos atletas **diferentes** existem na tabela `[[cadastro]]`?
+    dicas:
+      - O nome pode estar escrito de formas diferentes. Qual coluna identifica o atleta sem dúvida?
+      - "Conte os valores distintos da coluna `registro` com `nunique()`."
+  total_ausentes:
+    tarefa: t1
+    tabelas: [cadastro]
+    tipo: numero
+    titulo: Valores ausentes
+    enunciado: |
+      Quantas **células** vazias (valores ausentes) existem na tabela `[[cadastro]]`, do jeito que ela veio,
+      somando todas as colunas?
+    dicas:
+      - "`isna()` devolve uma tabela de True e False do mesmo tamanho."
+      - Uma soma dá o total por coluna. Você precisa de mais uma para o total geral.
+  coluna_com_mais_ausentes:
+    tarefa: t1
+    tabelas: [cadastro]
+    tipo: categoria
+    titulo: A coluna mais incompleta
+    enunciado: |
+      Qual **coluna** da tabela `[[cadastro]]`, do jeito que ela veio, tem mais valores ausentes? Envie o nome da coluna.
+    dicas:
+      - "Comece por `isna().sum()`, que conta os ausentes de cada coluna."
+      - "`idxmax()` devolve o rótulo do maior valor."
+
+  altura_media:
+    tarefa: t2
+    tabelas: [cadastro]
+    tipo: numero
+    correcao: {tolerancia: 0.06}
+    titulo: Altura média
+    enunciado: |
+      Na tabela `[[cadastro]]`, a coluna `altura` mistura centímetros (185) e metros com vírgula (1,85).
+
+      Deixe uma linha por atleta, converta tudo para **centímetros** e calcule a altura média da categoria
+      **{categoria}**. Envie com pelo menos uma casa decimal.
+    dicas:
+      - "A coluna chega como texto. Troque a vírgula por ponto antes de converter para número."
+      - Depois de converter, os valores menores que 3 estão em metros.
+      - "Tire as repetições pela coluna `registro`, não pela linha inteira."
+  total_na_posicao:
+    tarefa: t2
+    tabelas: [cadastro]
+    tipo: numero
+    titulo: Quantos na posição
+    enunciado: |
+      Na tabela `[[cadastro]]`, a mesma posição aparece escrita de várias formas: nome, sigla, maiúsculas e espaços sobrando.
+
+      Deixe uma linha por atleta e padronize a coluna `posicao`. Quantos atletas jogam como **{posicao}**?
+    dicas:
+      - "Comece tirando os espaços e igualando as maiúsculas: `str.strip()` e `str.lower()`."
+      - "Use `value_counts()` para ver quais formas ainda sobram e um dicionário com `replace()` para juntá-las."
+  total_por_pe:
+    tarefa: t2
+    tabelas: [cadastro]
+    tipo: numero
+    titulo: Pé preferido
+    enunciado: |
+      Na tabela `[[cadastro]]`, deixe uma linha por atleta e padronize a coluna `pe`. Quantos atletas têm o pé **{pe}** como preferido?
+      Quem joga com ambos não entra na conta.
+    dicas:
+      - "Veja todas as formas escritas com `value_counts(dropna=False)`."
+      - "`str.strip()` tira espaços das pontas e `str.lower()` iguala as maiúsculas."
+  mais_alto:
+    tarefa: t2
+    tabelas: [cadastro]
+    tipo: categoria
+    titulo: O mais alto
+    enunciado: |
+      Na tabela `[[cadastro]]`, a coluna `altura` mistura centímetros (185) e metros com vírgula (1,85). Converta tudo para a mesma unidade.
+
+      Qual é o **nome** do atleta mais alto da categoria **{categoria}**? Se houver empate, envie qualquer um deles.
+    dicas:
+      - "A coluna chega como texto. Troque a vírgula por ponto antes de converter para número."
+      - Os valores menores que 3 estão em metros.
+      - "`sort_values` ou `idxmax` ajudam a chegar à linha certa."
+
+  limpa_mediana_geral:
+    tarefa: t3
+    tabelas: [cadastro]
+    tipo: tabela
+    correcao: {chave: registro, tolerancia: 0.01}
+    titulo: Cadastro limpo
+    enunciado: |
+      Entregue o cadastro limpo, como um DataFrame com uma linha por atleta e exatamente estas colunas:
+
+      - `registro`: como está na tabela `[[cadastro]]`
+      - `posicao`: só as siglas GOL, ZAG, LAT, VOL, MEI ou ATA
+      - `altura_cm`: número, em centímetros
+      - `peso_kg`: número; preencha os ausentes com a **mediana de todos os atletas**, calculada depois de tirar os repetidos
+
+      A ordem das linhas não importa.
+    dicas:
+      - "Resolva uma coluna por vez e confira com `info()` e `value_counts()`."
+      - "Tire as repetições pela coluna `registro` antes de calcular a mediana."
+      - "`fillna()` preenche os ausentes com o valor que você passar."
+  limpa_mediana_posicao:
+    tarefa: t3
+    tabelas: [cadastro]
+    tipo: tabela
+    correcao: {chave: registro, tolerancia: 0.01}
+    titulo: Cadastro limpo, com peso por posição
+    enunciado: |
+      Entregue o cadastro limpo, como um DataFrame com uma linha por atleta e exatamente estas colunas:
+
+      - `registro`: como está na tabela `[[cadastro]]`
+      - `posicao`: só as siglas GOL, ZAG, LAT, VOL, MEI ou ATA
+      - `altura_cm`: número, em centímetros
+      - `peso_kg`: número; preencha os ausentes com a **mediana dos atletas da mesma posição**, calculada depois de tirar os repetidos
+
+      A ordem das linhas não importa.
+    dicas:
+      - Padronize a posição primeiro, porque o preenchimento depende dela.
+      - "`groupby('posicao')['peso_kg'].transform('median')` devolve a mediana do grupo em cada linha."
+  limpa_com_exame:
+    tarefa: t3
+    tabelas: [cadastro]
+    tipo: tabela
+    correcao: {chave: registro, tolerancia: 0.01}
+    titulo: Só quem tem exame médico
+    enunciado: |
+      A federação só aceita atletas com exame médico registrado. Entregue um DataFrame com uma linha por atleta,
+      **sem os atletas que não têm data em `exame_medico`**, e exatamente estas colunas:
+
+      - `registro`: como está na tabela `[[cadastro]]`
+      - `posicao`: só as siglas GOL, ZAG, LAT, VOL, MEI ou ATA
+      - `altura_cm`: número, em centímetros
+
+      A ordem das linhas não importa.
+    dicas:
+      - "`dropna` aceita o parâmetro `subset`, para olhar só uma coluna."
+      - "Confira no fim se `registro` ficou sem repetições."
+  limpa_pe:
+    tarefa: t3
+    tabelas: [cadastro]
+    tipo: tabela
+    correcao: {chave: registro, tolerancia: 0.01}
+    titulo: Cadastro limpo, com pé preferido
+    enunciado: |
+      Entregue o cadastro limpo, como um DataFrame com uma linha por atleta e exatamente estas colunas:
+
+      - `registro`: como está na tabela `[[cadastro]]`
+      - `posicao`: só as siglas GOL, ZAG, LAT, VOL, MEI ou ATA
+      - `altura_cm`: número, em centímetros
+      - `pe`: direito, esquerdo, ambos ou, quando estiver ausente, o texto `não informado`
+
+      A ordem das linhas não importa.
+    dicas:
+      - "Padronize espaços e maiúsculas antes de preencher os ausentes."
+      - "`fillna('não informado')` troca os ausentes por esse texto."
+
+decisao:
+  precisa: [t1, t2]
+  texto: |
+    A federação bloqueou a escalação: há cadastros de profissionais sem peso ou sem exame médico. A secretaria só
+    consegue regularizar 5 antes do jogo. Escolha quais, dando prioridade a quem tem problema no cadastro e mais joga.
+  campos:
+    cadastros: {rotulo: Cadastros a regularizar}

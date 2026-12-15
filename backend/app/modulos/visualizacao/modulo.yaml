@@ -1,0 +1,208 @@
+notebook: 03-visualizacao.ipynb
+
+tabelas:
+  finalizacoes:
+    descricao: Todas as finalizações nas partidas do clube, as feitas e as sofridas.
+    colunas:
+      finalizacao_id: número da finalização
+      jornada: jornada da partida
+      mando: casa ou fora
+      sentido: "'a favor' se foi do seu time, 'contra' se foi sofrida"
+      minuto: minuto da partida, de 1 a 90
+      jogador: quem finalizou (só do seu time)
+      posicao: posição de quem finalizou
+      origem: jogada, escanteio, falta ou penalti
+      resultado: gol, defendida, para_fora, bloqueada ou na_trave
+      distancia_m: distância até o gol, em metros
+      xg: chance estimada de a finalização virar gol, de 0 a 1
+  finalizacoes_adversario:
+    descricao: Todas as finalizações nas partidas do seu próximo adversário.
+    colunas:
+      finalizacao_id: número da finalização
+      jornada: jornada da partida
+      mando: casa ou fora
+      sentido: "'a favor' se foi do adversário, 'contra' se ele sofreu"
+      minuto: minuto da partida, de 1 a 90
+      origem: jogada, escanteio, falta ou penalti
+      resultado: gol, defendida, para_fora, bloqueada ou na_trave
+      distancia_m: distância até o gol, em metros
+      xg: chance estimada de a finalização virar gol, de 0 a 1
+
+variacoes:
+  faixa_sofridas:
+    tarefa: t1
+    tabelas: [finalizacoes]
+    tipo: categoria
+    titulo: Quando o time mais sofre
+    enunciado: |
+      Faça um histograma do `minuto` das finalizações **sofridas** pelo clube (tabela `[[finalizacoes]]`, `sentido`
+      igual a `contra`), com faixas de 15 minutos: 1-15, 16-30, 31-45, 46-60, 61-75 e 76-90.
+
+      Em qual faixa o time sofre **mais finalizações**? Envie a faixa como texto, por exemplo `"1-15"`.
+    dicas:
+      - "No `hist`, o parâmetro `bins=[0, 15, 30, 45, 60, 75, 90]` quase resolve, mas os limites precisam cair no lugar certo: o minuto 15 é da primeira faixa."
+      - "`pd.cut(minuto, [0, 15, 30, 45, 60, 75, 90])` inclui o limite da direita em cada faixa. Conte com `value_counts()`."
+  faixa_sofridas_fora:
+    tarefa: t1
+    tabelas: [finalizacoes]
+    tipo: categoria
+    titulo: Quando o time mais sofre fora de casa
+    enunciado: |
+      Faça um histograma do `minuto` das finalizações **sofridas fora de casa** (tabela `[[finalizacoes]]`, `sentido`
+      igual a `contra` e `mando` igual a `fora`), com faixas de 15 minutos: 1-15, 16-30, 31-45, 46-60, 61-75 e 76-90.
+
+      Em qual faixa o time sofre **mais finalizações**? Se houver empate, envie qualquer uma. Envie a faixa como
+      texto, por exemplo `"1-15"`.
+    dicas:
+      - "Combine os dois filtros com `&`, cada um entre parênteses."
+      - "`pd.cut(minuto, [0, 15, 30, 45, 60, 75, 90])` separa as faixas. Conte com `value_counts()`."
+  faixa_adversario:
+    tarefa: t1
+    tabelas: [finalizacoes_adversario]
+    tipo: categoria
+    titulo: O momento frágil do adversário
+    enunciado: |
+      Observe o próximo adversário. Faça um histograma do `minuto` das finalizações que **ele sofreu** (tabela
+      `[[finalizacoes_adversario]]`, `sentido` igual a `contra`), com faixas de 15 minutos: 1-15, 16-30, 31-45, 46-60,
+      61-75 e 76-90.
+
+      Em qual faixa ele sofre **mais finalizações**? Envie a faixa como texto, por exemplo `"1-15"`.
+    dicas:
+      - "Aqui `contra` significa contra o adversário, ou seja, a finalização que ele sofreu."
+      - "`pd.cut(minuto, [0, 15, 30, 45, 60, 75, 90])` separa as faixas. Conte com `value_counts()`."
+  contagem_por_faixa:
+    tarefa: t1
+    tabelas: [finalizacoes]
+    tipo: lista
+    titulo: O histograma em números
+    enunciado: |
+      Faça um histograma do `minuto` das finalizações **sofridas** pelo clube (tabela `[[finalizacoes]]`, `sentido`
+      igual a `contra`), com faixas de 15 minutos: 1-15, 16-30, 31-45, 46-60, 61-75 e 76-90.
+
+      Envie uma **lista com as 6 contagens**, da primeira à última faixa.
+    dicas:
+      - O minuto 15 é da primeira faixa e o minuto 16, da segunda.
+      - "`pd.cut(minuto, [0, 15, 30, 45, 60, 75, 90])` separa as faixas."
+      - "`value_counts(sort=False)` mantém a ordem das faixas, e `tolist()` vira lista."
+
+  terceiro_quartil:
+    tarefa: t2
+    tabelas: [finalizacoes]
+    tipo: numero
+    correcao: {tolerancia: 0.06}
+    titulo: O topo da caixa
+    enunciado: |
+      Desenhe um boxplot de `distancia_m` para as finalizações **do seu time** (tabela `[[finalizacoes]]`, `sentido`
+      igual a `a favor`).
+
+      Em que valor fica o **topo da caixa** (terceiro quartil)? Envie com pelo menos uma casa decimal.
+    dicas:
+      - Do gráfico você tira uma estimativa. Para o valor exato, calcule o quantil.
+      - "`quantile(0.75)` devolve o terceiro quartil."
+  altura_da_caixa:
+    tarefa: t2
+    tabelas: [finalizacoes]
+    tipo: numero
+    correcao: {tolerancia: 0.06}
+    titulo: A altura da caixa
+    enunciado: |
+      Desenhe um boxplot de `distancia_m` para as finalizações **do seu time** (tabela `[[finalizacoes]]`, `sentido`
+      igual a `a favor`).
+
+      Qual é a **altura da caixa** (intervalo interquartil)? Envie com pelo menos uma casa decimal.
+    dicas:
+      - A caixa vai do primeiro ao terceiro quartil e guarda os 50% do meio.
+      - "`quantile(0.75) - quantile(0.25)`"
+  limite_do_bigode:
+    tarefa: t2
+    tabelas: [finalizacoes]
+    tipo: numero
+    correcao: {tolerancia: 0.0011}
+    titulo: Até onde vai o bigode
+    enunciado: |
+      Desenhe um boxplot de `xg` para as finalizações **do seu time** (tabela `[[finalizacoes]]`, `sentido` igual a
+      `a favor`).
+
+      A partir de que valor de `xg` uma finalização aparece como **ponto solto acima** da caixa? Calcule o limite
+      Q3 + 1,5 x IQR e envie com 3 casas decimais.
+    dicas:
+      - "Q1 e Q3 saem de `quantile(0.25)` e `quantile(0.75)`. O IQR é a diferença entre eles."
+      - O bigode desenhado para no último dado dentro do limite. A pergunta é sobre o limite calculado.
+  pontos_fora_da_caixa:
+    tarefa: t2
+    tabelas: [finalizacoes]
+    tipo: numero
+    titulo: As grandes chances
+    enunciado: |
+      Desenhe um boxplot de `xg` para as finalizações **do seu time** (tabela `[[finalizacoes]]`, `sentido` igual a
+      `a favor`). As grandes chances aparecem como pontos soltos.
+
+      Quantas finalizações ficam **fora dos limites** (abaixo de Q1 - 1,5 x IQR ou acima de Q3 + 1,5 x IQR)?
+    dicas:
+      - Calcule os limites com os quartis e conte quem passa deles.
+      - O limite de baixo provavelmente é negativo, e aí ninguém fica abaixo dele.
+
+  origem_dos_gols:
+    tarefa: t3
+    tabelas: [finalizacoes]
+    tipo: categoria
+    titulo: Os gols de bola parada
+    enunciado: |
+      Faça um gráfico de barras com os **gols do seu time** por `origem` (tabela `[[finalizacoes]]`), deixando de fora
+      os de `jogada`.
+
+      Qual origem tem mais gols? Se houver empate, envie qualquer uma.
+    dicas:
+      - "São três filtros: `sentido`, `resultado` e `origem`."
+      - "`value_counts().plot.bar()` já desenha as barras."
+  tres_que_mais_finalizam:
+    tarefa: t3
+    tabelas: [finalizacoes]
+    tipo: lista
+    titulo: Quem mais finaliza
+    enunciado: |
+      Faça um gráfico de barras com o total de finalizações de cada `jogador` do **seu time** (tabela
+      `[[finalizacoes]]`).
+
+      Quais são os **três que mais finalizam**? Envie uma lista com os nomes, do primeiro ao terceiro.
+    dicas:
+      - "`value_counts()` já vem em ordem decrescente."
+      - "Os nomes ficam no índice: `.index[:3].tolist()`."
+  posicao_mais_perigosa:
+    tarefa: t3
+    tabelas: [finalizacoes]
+    tipo: categoria
+    titulo: A posição mais perigosa
+    enunciado: |
+      Compare, num gráfico de barras, o `xg` **médio** das finalizações do **seu time** por `posicao` (tabela
+      `[[finalizacoes]]`), só com as posições que têm pelo menos {minimo} finalizações.
+
+      Qual posição tem a maior média? Envie a sigla.
+    dicas:
+      - "`groupby('posicao')['xg'].agg(['mean', 'size'])` mostra a média e o total."
+      - Média e volume contam histórias diferentes. Veja os dois antes de responder.
+  percentual_no_alvo:
+    tarefa: t3
+    tabelas: [finalizacoes]
+    tipo: numero
+    correcao: {tolerancia: 0.06}
+    titulo: Pontaria
+    enunciado: |
+      Compare, num gráfico de barras, os `resultado` das finalizações do **seu time** {mando} (tabela
+      `[[finalizacoes]]`).
+
+      Que **porcentagem** foi no alvo? Conte `gol` e `defendida`. Envie um número de 0 a 100, com pelo menos uma casa
+      decimal.
+    dicas:
+      - "`value_counts(normalize=True)` devolve proporções no lugar de contagens."
+      - "`isin(['gol', 'defendida'])` marca as duas categorias de uma vez."
+
+decisao:
+  precisa: [t1]
+  texto: |
+    O técnico pode reforçar a marcação em uma faixa de 15 minutos e avançar o time em outra. Use a tabela finalizacoes
+    para proteger o momento em que o seu time mais sofre e a finalizacoes_adversario para atacar o momento frágil do
+    rival.
+  campos:
+    marcacao: {rotulo: Reforçar a marcação}
+    pressao: {rotulo: Avançar o time}

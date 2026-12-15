@@ -16,9 +16,10 @@ from app.dependencias import (
 )
 from app.erros import ErroApi
 from app.limites import consumir, liberar
-from app.modelos import Clube, Liga, Professor, Sessao, StatusLiga
+from app.modelos import Clube, Liga, Professor, Relatorio, Rodada, Sessao, StatusLiga
 from app.rotas import saidas
-from app.seguranca import conferir_hash, criar_sessao, encerrar_sessao, gerar_hash
+from app.rotas.saidas import responder_imagem
+from app.seguranca import agora, conferir_hash, criar_sessao, encerrar_sessao, gerar_hash
 from app.servicos import campeonato, exportacao, ligas, nomes, pins
 
 rotas = APIRouter()
@@ -141,10 +142,10 @@ def excluir_liga(dados: s.ConfirmarNome, liga: LigaAlteracao, db: Banco) -> None
 
 
 @rotas.get("/ligas/{liga_id}/exportar.csv")
-def exportar(liga: LigaLeitura) -> Response:
+def exportar(liga: LigaLeitura, db: Banco) -> Response:
     arquivo = nomes.chave(liga.nome).replace(" ", "-")[:60]
     return Response(
-        exportacao.csv_alunos(liga),
+        exportacao.csv_alunos(liga, saidas.xp_da_liga(db, liga)),
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="{arquivo}.csv"'},
     )
@@ -204,6 +205,48 @@ def ver_campeonato(liga: LigaLeitura, db: Banco) -> s.CampeonatoSaida:
 @rotas.get("/ligas/{liga_id}/partidas/{partida_id}")
 def ver_partida(partida_id: int, liga: LigaLeitura, db: Banco) -> s.PartidaSaida:
     return saidas.partida(db, liga, campeonato.buscar_partida(db, liga, partida_id, so_publicadas=False))
+
+
+# ------------------------------------------------------------ entregas, relatórios e XP
+@rotas.get("/ligas/{liga_id}/rodadas/{numero}/entregas")
+def ver_entregas(numero: int, liga: LigaLeitura, db: Banco) -> s.AcompanhamentoSaida:
+    rodada = db.scalar(select(Rodada).where(Rodada.liga_id == liga.id, Rodada.numero == numero))
+    if rodada is None:
+        raise ErroApi("nao_encontrado")
+    return saidas.acompanhamento(db, liga, rodada)
+
+
+@rotas.get("/ligas/{liga_id}/relatorios")
+def ver_relatorios(liga: LigaLeitura, db: Banco) -> list[s.RelatorioParaCorrigir]:
+    return saidas.relatorios(db, liga)
+
+
+def _relatorio(db: Banco, liga: Liga, relatorio_id: int) -> Relatorio:
+    relatorio = db.get(Relatorio, relatorio_id)
+    if relatorio is None or relatorio.rodada.liga_id != liga.id:
+        raise ErroApi("nao_encontrado")
+    return relatorio
+
+
+@rotas.get("/ligas/{liga_id}/relatorios/{relatorio_id}/imagem")
+def ver_imagem(relatorio_id: int, liga: LigaLeitura, db: Banco) -> Response:
+    return responder_imagem(_relatorio(db, liga, relatorio_id))
+
+
+@rotas.put("/ligas/{liga_id}/relatorios/{relatorio_id}")
+def corrigir_relatorio(
+    relatorio_id: int, dados: s.CorrigirRelatorio, liga: LigaAlteracao, db: Banco
+) -> list[s.RelatorioParaCorrigir]:
+    ligas.exigir_status(liga, StatusLiga.PREPARACAO, StatusLiga.ATIVA, StatusLiga.ENCERRADA)
+    relatorio = _relatorio(db, liga, relatorio_id)
+    relatorio.nota, relatorio.comentario, relatorio.corrigido_em = dados.nota, dados.comentario, agora()
+    db.commit()
+    return saidas.relatorios(db, liga)
+
+
+@rotas.get("/ligas/{liga_id}/xp")
+def ver_xp(liga: LigaLeitura, db: Banco) -> s.XpDaLiga:
+    return saidas.xp_da_liga(db, liga)
 
 
 # ------------------------------------------------------------ alunos

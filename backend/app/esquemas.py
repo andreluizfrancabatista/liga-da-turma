@@ -1,13 +1,23 @@
 """Entradas e saídas da API. Campos desconhecidos são recusados e todo texto tem tamanho máximo."""
 
+import json
 from datetime import datetime
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator, model_validator
+
+from app.modulos import XP_PADRAO
 
 
 class Entrada(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    @model_validator(mode="after")
+    def _aceito_pelo_banco(self):
+        """O PostgreSQL não guarda o caractere nulo nem NaN e infinito em JSON."""
+        if "\\u0000" in json.dumps(self.model_dump(mode="python"), allow_nan=False, default=str):
+            raise ValueError("caractere não permitido")
+        return self
 
 
 TextoNome = Annotated[str, Field(min_length=1, max_length=200)]
@@ -26,6 +36,17 @@ class LoginProfessor(Entrada):
 class ConfiguracoesLiga(Entrada):
     tamanho: int = Field(default=20, ge=4, le=60)
     bots_reserva: int = Field(default=2, ge=0, le=10)
+    # XP de cada módulo, usado nas próximas rodadas que forem abertas
+    xp: dict[str, Annotated[int, Field(ge=0, le=1000)]] = Field(default_factory=lambda: dict(XP_PADRAO))
+    # XP que equivale à nota 10, só como sugestão para o professor
+    xp_referencia: int | None = Field(default=None, ge=1, le=100000)
+
+    @field_validator("xp")
+    @classmethod
+    def _todos_os_modulos(cls, valor: dict[str, int]) -> dict[str, int]:
+        if not valor.keys() <= XP_PADRAO.keys():
+            raise ValueError("módulo desconhecido")
+        return XP_PADRAO | valor
 
     @field_validator("tamanho")
     @classmethod
@@ -95,6 +116,23 @@ class AbrirRodada(Entrada):
 class FecharRodada(Entrada):
     # Permite mudar de ideia sobre quantas jornadas simular na hora de fechar
     jornadas: int | None = Field(default=None, ge=1, le=5)
+
+
+class EnviarResposta(Entrada):
+    resposta: JsonValue
+
+
+class TomarDecisao(Entrada):
+    escolha: dict[Annotated[str, Field(max_length=40)], list[Annotated[str, Field(max_length=40)]]]
+
+
+class EscreverRelatorio(Entrada):
+    texto: str = Field(max_length=1200)
+
+
+class CorrigirRelatorio(Entrada):
+    nota: int | None = Field(ge=0, le=3)
+    comentario: str = Field(default="", max_length=600)
 
 
 # ------------------------------------------------------------ saídas
@@ -171,6 +209,7 @@ class RodadaSaida(BaseModel):
     numero: int
     modulo: str
     com_sujeira: bool
+    valor_xp: int
     jornadas: int
     status: str
     aberta_em: datetime
@@ -182,6 +221,7 @@ class ModuloNaLiga(BaseModel):
     id: str
     vezes: int
     sugerido: bool
+    disponivel: bool
 
 
 class PainelRodadas(BaseModel):
@@ -255,3 +295,162 @@ class RodadaDoAluno(BaseModel):
     rodada: RodadaSaida | None
     jogos: list[Jogo]
     jornadas_publicadas: int
+    # Muda quando há entrega, decisão ou relatório corrigido: a interface busca os detalhes de novo
+    versao: str
+
+
+# ------------------------------------------------------------ atividades
+class TarefaSaida(BaseModel):
+    codigo: str
+    titulo: str
+    modulo: str
+    tipo: str
+    para_decidir: bool
+    xp_maximo: float
+    xp: float
+    tentativas: int
+    dicas_vistas: int
+    total_dicas: int
+    concluida: bool
+
+
+class TarefaColab(TarefaSaida):
+    enunciado: str
+
+
+class OpcaoSaida(BaseModel):
+    id: str
+    rotulo: str
+
+
+class CampoDecisao(BaseModel):
+    id: str
+    rotulo: str
+    maximo: int
+    opcoes: list[OpcaoSaida]
+
+
+class RespostaEnviada(BaseModel):
+    codigo: str
+    titulo: str
+    resposta: str
+
+
+class DecisaoSaida(BaseModel):
+    texto: str
+    liberada: bool
+    faltam: list[str]
+    respostas: list[RespostaEnviada]
+    campos: list[CampoDecisao]
+    escolha: dict[str, list[str]] | None
+
+
+class RelatorioSaida(BaseModel):
+    id: int
+    texto: str
+    tem_imagem: bool
+    nota: int | None
+    comentario: str
+    enviado_em: datetime
+
+
+class AtividadeSaida(BaseModel):
+    notebook: str
+    tarefas: list[TarefaSaida]
+    decisao: DecisaoSaida
+    relatorio: RelatorioSaida | None
+
+
+class NivelSaida(BaseModel):
+    id: str
+    a_partir: int
+
+
+class RodadaPassada(BaseModel):
+    numero: int
+    modulo: str
+    xp: float
+    tarefas_concluidas: int
+    tarefas: int
+    relatorio: RelatorioSaida | None
+    # Só preenchidos se o aluno decidiu
+    decisao: str | None
+    melhor_escolha: dict[str, list[str]]
+
+
+class ProgressoSaida(BaseModel):
+    xp: float
+    nivel: NivelSaida
+    proximo_nivel: NivelSaida | None
+    rodadas: list[RodadaPassada]
+
+
+class TabelaColab(BaseModel):
+    nome: str
+    descricao: str
+    colunas: dict[str, str]
+
+
+class RodadaColab(BaseModel):
+    numero: int
+    modulo: str
+    clube: str
+    tarefas: list[TarefaColab]
+    tabelas: list[TabelaColab]
+
+
+class DicaSaida(BaseModel):
+    dica: str | None
+    numero: int
+    total: int
+
+
+class ResultadoEntrega(BaseModel):
+    correta: bool
+    mensagem: str
+    xp: float
+    xp_maximo: float
+    ja_concluida: bool
+    decisao_liberada: bool
+
+
+class EntregaDoAluno(BaseModel):
+    aluno_id: int
+    nome: str
+    clube: ClubeSaida
+    concluidas: list[str]
+    tentadas: list[str]
+    tentativas: int
+    dicas: int
+    decidiu: bool
+    relatorio: bool
+
+
+class AcompanhamentoSaida(BaseModel):
+    tarefas: list[str]
+    alunos: list[EntregaDoAluno]
+
+
+class RelatorioParaCorrigir(RelatorioSaida):
+    rodada: int
+    modulo: str
+    aluno: str
+    clube: ClubeSaida
+
+
+class XpDoAluno(BaseModel):
+    aluno_id: int
+    nome: str
+    clube: ClubeSaida
+    total: float
+    nivel: str
+    nota_sugerida: float | None
+    por_rodada: dict[int, float]
+    por_modulo: dict[str, float]
+    relatorios_corrigidos: int
+    relatorios_pendentes: int
+
+
+class XpDaLiga(BaseModel):
+    rodadas: list[RodadaSaida]
+    alunos: list[XpDoAluno]

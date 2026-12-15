@@ -9,7 +9,7 @@ from starlette.exceptions import HTTPException
 from app.config import obter_config
 from app.dependencias import COOKIE_ALUNO, COOKIE_PROFESSOR, Banco
 from app.erros import CODIGOS, ErroApi
-from app.rotas import aluno, professor
+from app.rotas import aluno, colab, professor
 
 registro = logging.getLogger("liga")
 config = obter_config()
@@ -76,3 +76,4 @@ def saude(db: Banco) -> dict:
 
 app.include_router(professor.rotas, prefix=config.prefixo_api)
 app.include_router(aluno.rotas, prefix=config.prefixo_api)
+app.include_router(colab.rotas, prefix=config.prefixo_api)

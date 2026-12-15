@@ -1,0 +1,221 @@
+notebook: 02-limpeza-2.ipynb
+
+tabelas:
+  cobrancas:
+    descricao: Cobranças de pênalti e de falta nos treinos do clube. O radar de velocidade falha às vezes.
+    colunas:
+      cobranca_id: número da cobrança
+      jogador_id: quem cobrou
+      tipo: penalti ou falta
+      distancia_m: distância até o gol, em metros
+      velocidade_kmh: velocidade da bola medida pelo radar, em km/h
+      convertida: 1 se foi gol, 0 se não foi
+  jogadores:
+    descricao: Elenco profissional do clube.
+    colunas:
+      jogador_id: código do jogador
+      nome: nome do jogador
+      posicao: GOL, ZAG, LAT, VOL, MEI ou ATA
+      idade: idade em anos
+      pe: pé preferido
+  atuacoes_adversario:
+    descricao: Uma linha por jogador em cada partida do seu próximo adversário.
+    colunas:
+      atuacao_id: número da atuação
+      jornada: jornada da partida
+      nome: nome do jogador
+      posicao: GOL, ZAG, LAT, VOL, MEI ou ATA
+      minutos: minutos em campo
+      passes: passes tentados
+      desarmes: desarmes feitos
+      distancia_km: distância percorrida, em km
+      sprints: corridas em alta velocidade
+      nota: nota da atuação, de 3 a 10
+
+variacoes:
+  outliers_iqr:
+    tarefa: t1
+    tabelas: [cobrancas]
+    tipo: numero
+    titulo: Erros do radar
+    enunciado: |
+      O radar registrou velocidades impossíveis na tabela `[[cobrancas]]`.
+
+      Pela regra do intervalo interquartil (abaixo de Q1 - 1,5 x IQR ou acima de Q3 + 1,5 x IQR), quantas medidas de
+      `velocidade_kmh` são **outliers**?
+    dicas:
+      - "Q1 e Q3 saem de `quantile(0.25)` e `quantile(0.75)`. O IQR é a diferença entre eles."
+      - Conte os dois lados, os altos e os baixos demais.
+  media_sem_outliers:
+    tarefa: t1
+    tabelas: [cobrancas]
+    tipo: numero
+    correcao: {tolerancia: 0.06}
+    titulo: Velocidade média de verdade
+    enunciado: |
+      O radar registrou velocidades impossíveis na tabela `[[cobrancas]]`.
+
+      Remova os outliers de `velocidade_kmh` pela regra do intervalo interquartil (abaixo de Q1 - 1,5 x IQR ou acima
+      de Q3 + 1,5 x IQR) e calcule a **média** das medidas que sobraram. Envie com pelo menos uma casa decimal.
+    dicas:
+      - Calcule os limites uma vez só, com todas as medidas.
+      - "`between(minimo, maximo)` devolve True para os valores dentro dos limites."
+  media_menos_mediana:
+    tarefa: t1
+    tabelas: [cobrancas]
+    tipo: numero
+    correcao: {tolerancia: 0.06}
+    titulo: O efeito dos erros na média
+    enunciado: |
+      Na tabela `[[cobrancas]]`, com os erros do radar incluídos, quanto a **média** de `velocidade_kmh` está acima da
+      **mediana**? Envie média menos mediana, com pelo menos uma casa decimal.
+    dicas:
+      - Não tire os outliers desta vez. A ideia é ver quanto eles puxam a média.
+      - "`mean()` e `median()` resolvem."
+  outliers_zscore:
+    tarefa: t1
+    tabelas: [cobrancas]
+    tipo: numero
+    titulo: Outliers pelo z-score
+    enunciado: |
+      Padronize `velocidade_kmh`, da tabela `[[cobrancas]]`, com o z-score: (valor - média) / desvio-padrão amostral.
+
+      Quantas medidas ficam a **mais de 3 desvios** da média, para cima ou para baixo?
+    dicas:
+      - "O `std()` do pandas já é o amostral."
+      - "Use `abs()` para juntar os dois lados."
+
+  sem_cadastro:
+    tarefa: t2
+    tabelas: [cobrancas, jogadores]
+    tipo: numero
+    titulo: Cobranças sem dono
+    enunciado: |
+      Algumas cobranças foram feitas por atletas em teste, que não estão na tabela `[[jogadores]]`.
+
+      Quantas **cobranças** da tabela `[[cobrancas]]` têm um `jogador_id` sem cadastro?
+    dicas:
+      - "Um `merge` com `how='left'` mantém as cobranças sem par. O que aparece nas colunas do cadastro nesses casos?"
+      - "O parâmetro `indicator=True` do `merge` mostra de onde veio cada linha."
+  melhor_posicao:
+    tarefa: t2
+    tabelas: [cobrancas, jogadores]
+    tipo: categoria
+    titulo: A posição que mais acerta
+    enunciado: |
+      Junte `[[cobrancas]]` e `[[jogadores]]` pelo `jogador_id` e olhe só as cobranças do tipo `{valor}`.
+
+      Entre as posições com pelo menos {minimo} cobranças, qual tem a maior **taxa de acerto** em {tipo}? Envie a
+      sigla da posição. Se houver empate, envie qualquer uma.
+    dicas:
+      - "A média de uma coluna de 0 e 1 é a própria taxa de acerto."
+      - "`groupby('posicao')['convertida'].agg(['mean', 'size'])` mostra a taxa e o total de cada grupo."
+  aproveitamento_posicao:
+    tarefa: t2
+    tabelas: [cobrancas, jogadores]
+    tipo: numero
+    correcao: {tolerancia: 0.06}
+    titulo: Aproveitamento por posição
+    enunciado: |
+      Junte `[[cobrancas]]` e `[[jogadores]]` pelo `jogador_id`.
+
+      Somando pênaltis e faltas, qual é a **porcentagem** de cobranças convertidas pelos jogadores da posição
+      {posicao} ({sigla})? Envie um número de 0 a 100, com pelo menos uma casa decimal.
+    dicas:
+      - "A média de uma coluna de 0 e 1 é a proporção de acertos."
+      - "Com `how='inner'`, os atletas sem cadastro saem da conta."
+  tres_melhores:
+    tarefa: t2
+    tabelas: [cobrancas, jogadores]
+    tipo: lista
+    titulo: Os três melhores nos pênaltis
+    enunciado: |
+      Junte `[[cobrancas]]` e `[[jogadores]]` pelo `jogador_id` e olhe só as cobranças do tipo `penalti`.
+
+      Entre os jogadores com pelo menos {minimo} pênaltis, quais são os **três com maior taxa de acerto**? Envie uma
+      lista com os nomes, do melhor para o terceiro.
+    dicas:
+      - "Agrupe por `nome` e calcule, ao mesmo tempo, a taxa e o total de cobranças."
+      - Filtre pelo total antes de ordenar.
+      - "`tolist()` transforma o índice ou a coluna em lista."
+
+  desvio_padrao:
+    tarefa: t3
+    tabelas: [atuacoes_adversario]
+    tipo: numero
+    correcao: {tolerancia: 0.0011}
+    titulo: A regularidade do adversário
+    enunciado: |
+      Observe o próximo adversário. Na tabela `[[atuacoes_adversario]]`, considere só a posição {posicao} ({sigla})
+      e quem jogou **60 minutos ou mais**.
+
+      Qual é o **desvio-padrão amostral** de `distancia_km`? Envie com 3 casas decimais.
+    dicas:
+      - "Combine os dois filtros com `&`, cada um entre parênteses."
+      - "No numpy, `std` usa a fórmula populacional por padrão. No pandas, a amostral."
+  coeficiente_variacao:
+    tarefa: t3
+    tabelas: [atuacoes_adversario]
+    tipo: numero
+    correcao: {tolerancia: 0.06}
+    titulo: Variação nos passes do adversário
+    enunciado: |
+      Observe o próximo adversário. Na tabela `[[atuacoes_adversario]]`, considere só a posição {posicao} ({sigla})
+      e quem jogou **60 minutos ou mais**.
+
+      Qual é o **coeficiente de variação** de `passes`, em porcentagem (desvio-padrão amostral dividido pela média,
+      vezes 100)? Envie com pelo menos uma casa decimal.
+    dicas:
+      - "Combine os dois filtros com `&`, cada um entre parênteses."
+      - "São só dois cálculos: `std()` e `mean()`."
+  assimetria:
+    tarefa: t3
+    tabelas: [atuacoes_adversario]
+    tipo: numero
+    correcao: {tolerancia: 0.011}
+    titulo: Assimetria dos desarmes
+    enunciado: |
+      Observe o próximo adversário. Na tabela `[[atuacoes_adversario]]`, considere só a posição {posicao} ({sigla})
+      e quem jogou **60 minutos ou mais**.
+
+      Qual é a **assimetria** de `desarmes`, pelo método `skew()` do pandas? Envie com 2 casas decimais. Aproveite e
+      pense no que o sinal diz sobre a distribuição.
+    dicas:
+      - "Combine os dois filtros com `&`, cada um entre parênteses."
+      - Um valor positivo indica cauda para a direita, com poucas atuações de muitos desarmes.
+  curtose:
+    tarefa: t3
+    tabelas: [atuacoes_adversario]
+    tipo: numero
+    correcao: {tolerancia: 0.011}
+    titulo: Curtose dos passes
+    enunciado: |
+      Observe o próximo adversário. Na tabela `[[atuacoes_adversario]]`, considere só a posição {posicao} ({sigla})
+      e quem jogou **60 minutos ou mais**.
+
+      Qual é a **curtose** de `passes`, pelo método `kurt()` do pandas? Envie com 2 casas decimais.
+    dicas:
+      - "Combine os dois filtros com `&`, cada um entre parênteses."
+      - "O pandas devolve o excesso de curtose: a distribuição normal fica perto de 0."
+  moda:
+    tarefa: t3
+    tabelas: [atuacoes_adversario]
+    tipo: numero
+    titulo: O número de sprints mais comum
+    enunciado: |
+      Observe o próximo adversário. Na tabela `[[atuacoes_adversario]]`, considere só a posição {posicao} ({sigla})
+      e quem jogou **60 minutos ou mais**.
+
+      Qual é a **moda** de `sprints`? Se houver empate, envie qualquer uma.
+    dicas:
+      - "Combine os dois filtros com `&`, cada um entre parênteses."
+      - "`mode()` devolve uma Series, porque pode haver empate. Pegue um valor dela."
+
+decisao:
+  precisa: [t1, t2]
+  texto: |
+    O técnico quer definir hoje os cobradores oficiais. Use as taxas de acerto da tabela cobrancas, mas desconfie de
+    quem cobrou poucas vezes: 3 acertos em 3 dizem menos do que 18 em 20.
+  campos:
+    penalti: {rotulo: Cobrador de pênaltis}
+    falta: {rotulo: Cobrador de faltas}

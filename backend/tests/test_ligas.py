@@ -135,6 +135,6 @@ def test_exportar_csv(prof, liga):
     entrar(liga["codigo"], nome="=HYPERLINK(1)")
     r = prof.get(f"ligas/{liga['id']}/exportar.csv")
     linhas = r.content.decode("utf-8-sig").splitlines()
-    assert linhas[0] == "nome;clube;entrou_em;ultimo_acesso_em"
-    assert linhas[1].startswith("'=HYPERLINK(1);Trovão Azul;")
+    assert linhas[0].startswith("nome;clube;xp_total;nota_sugerida;relatorios_corrigidos;relatorios_pendentes;")
+    assert linhas[1].startswith("'=HYPERLINK(1);Trovão Azul;0,0;;0;0;")
     assert 'filename="ciencia-de-dados-2027-1-turma-a.csv"' in r.headers["content-disposition"]

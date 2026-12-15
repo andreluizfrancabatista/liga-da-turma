@@ -43,7 +43,7 @@ def test_sem_rodada_antes_de_iniciar(prof, liga):
     r = prof.post(f"ligas/{liga['id']}/rodadas", json={"modulo": "limpeza-1"})
     assert r.json()["erro"] == "status_nao_permite"
     aluno, _ = entrar(liga["codigo"])
-    assert aluno.get("aluno/rodada").json() == {"rodada": None, "jogos": [], "jornadas_publicadas": 0}
+    assert aluno.get("aluno/rodada").json() == {"rodada": None, "jogos": [], "jornadas_publicadas": 0, "versao": "0/"}
 
 
 def test_resultados_so_aparecem_para_a_turma_depois_de_publicar(prof, ativa):
@@ -51,10 +51,10 @@ def test_resultados_so_aparecem_para_a_turma_depois_de_publicar(prof, ativa):
     antes = aluno.get("aluno/rodada").json()
     assert (antes["rodada"], antes["jogos"][0]["jornada"]) == (None, 1)
 
-    painel = abrir(prof, ativa, modulo="knn", com_sujeira=True).json()
+    painel = abrir(prof, ativa, modulo="visualizacao", com_sujeira=True).json()
     assert painel["em_andamento"]["status"] == "aberta"
     visto = aluno.get("aluno/rodada").json()
-    assert (visto["rodada"]["modulo"], visto["rodada"]["com_sujeira"]) == ("knn", True)
+    assert (visto["rodada"]["modulo"], visto["rodada"]["com_sujeira"]) == ("visualizacao", True)
     adversario = visto["jogos"][0]["adversario"]["id"]
 
     prof.post(f"{url}/rodadas/1/fechar", json={})
@@ -85,6 +85,7 @@ def test_fluxo_da_rodada(prof, ativa):
     url = ativa["url"]
     assert prof.post(f"{url}/rodadas/1/fechar", json={}).json()["erro"] == "sem_rodada"
     assert abrir(prof, ativa, modulo="inexistente").json()["erro"] == "dados_invalidos"
+    assert abrir(prof, ativa, modulo="knn").json()["erro"] == "modulo_indisponivel"
     assert abrir(prof, ativa).status_code == 201
     assert abrir(prof, ativa).json()["erro"] == "rodada_pendente"
     assert prof.post(f"{url}/encerrar").json()["erro"] == "rodada_pendente"
@@ -122,7 +123,7 @@ def test_sugestao_de_modulo_e_so_um_destaque(prof, ativa):
         return [m["id"] for m in painel["modulos"] if m["sugerido"]]
 
     assert sugerido(prof.get(f"{ativa['url']}/rodadas").json()) == ["limpeza-1"]
-    assert sugerido(abrir(prof, ativa, modulo="knn").json()) == ["limpeza-1"]  # pulou e continua sugerindo
+    assert sugerido(abrir(prof, ativa, modulo="visualizacao").json()) == ["limpeza-1"]  # pulou e continua sugerindo
     prof.delete(f"{ativa['url']}/rodadas/1")
     painel = abrir(prof, ativa, modulo="limpeza-1").json()
     assert sugerido(painel) == ["limpeza-2"]
@@ -190,7 +191,7 @@ def test_outro_professor_e_outra_liga_nao_alcancam(prof, ativa):
         outro.get(f"{url}/rodadas"),
         outro.get(f"{url}/campeonato"),
         outro.get(f"{url}/partidas/{partida}"),
-        outro.post(f"{url}/rodadas", json={"modulo": "knn"}),
+        outro.post(f"{url}/rodadas", json={"modulo": "visualizacao"}),
         outro.post(f"{url}/rodadas/1/fechar", json={}),
         outro.post(f"{url}/rodadas/1/publicar"),
         outro.delete(f"{url}/rodadas/1"),
@@ -212,6 +213,7 @@ def test_migracao_devolve_ligas_da_etapa_1_a_preparacao(prof, ativa, db):
         subprocess.run([sys.executable, "-m", "alembic", *args], cwd=RAIZ, check=True, capture_output=True)
 
     db.execute(update(Liga).values(status="ativa"))
+    db.commit()
     db.commit()
     alembic("downgrade", "0001")
     alembic("upgrade", "head")

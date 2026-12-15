@@ -136,9 +136,13 @@ def editar(liga: Liga, nome: str | None, configuracoes: ConfiguracoesLiga | None
     if nome is not None:
         liga.nome = _nome_liga(nome)
     if configuracoes is not None:
-        exigir_status(liga, P)
-        ajustar_tamanho(liga, configuracoes.tamanho)
-        liga.configuracoes = liga.configuracoes | configuracoes.model_dump()
+        # Só o que veio no pedido: salvar a tabela de XP não mexe no número de clubes, e vice-versa
+        mudancas = configuracoes.model_dump(exclude_unset=True)
+        if mudancas.keys() & {"tamanho", "bots_reserva"}:
+            exigir_status(liga, P)
+        if "tamanho" in mudancas:
+            ajustar_tamanho(liga, configuracoes.tamanho)
+        liga.configuracoes = liga.configuracoes | mudancas
 
 
 def ativar(db: Session, liga: Liga) -> None:
@@ -182,7 +186,7 @@ def confirmar_nome(liga: Liga, digitado: str) -> None:
 def resetar(db: Session, liga: Liga, manter_alunos: bool) -> None:
     """Volta a liga para 'em preparação'. Sorteia novo segredo: as próximas rodadas terão dados novos.
 
-    A etapa 3 acrescenta entregas e XP, que também são apagados junto com as rodadas.
+    Pacotes, entregas, decisões, relatórios e XP são apagados junto com as rodadas.
     """
     exigir_status(liga, P, A, E)
     campeonato.apagar(db, liga)

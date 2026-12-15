@@ -9,8 +9,10 @@ from sqlalchemy import delete, func, insert, or_, select
 from sqlalchemy.orm import Session, undefer
 
 from app.erros import ErroApi
-from app.modelos import Clube, Jogador, Liga, Partida, Rodada, StatusLiga, StatusRodada
-from app.modulos import MODULOS
+from app.esquemas import ConfiguracoesLiga
+from app.modelos import Aluno, Clube, Decisao, Jogador, Liga, Partida, Rodada, StatusLiga, StatusRodada
+from app.modulos import MODULOS, disponivel
+from app.modulos.base import Contexto
 from app.seguranca import agora
 from app.simulacao import calendario, elenco, forca, motor
 from app.simulacao.sementes import derivar, gerador
@@ -69,8 +71,12 @@ def apagar(db: Session, liga: Liga) -> None:
 
 
 # ------------------------------------------------------------ simulação
-def _montar_times(db: Session, liga: Liga) -> tuple[dict[int, elenco.Time], dict[int, Jogador]]:
-    times = {c.id: elenco.Time(id=c.id, jogadores=[], **c.perfil_oculto) for c in liga.clubes}
+def _montar_times(
+    db: Session, liga: Liga, so: set[int] | None = None
+) -> tuple[dict[int, elenco.Time], dict[int, Jogador]]:
+    times = {
+        c.id: elenco.Time(id=c.id, jogadores=[], **c.perfil_oculto) for c in liga.clubes if so is None or c.id in so
+    }
     registros = {}
     for r in db.scalars(select(Jogador).where(Jogador.clube_id.in_(times)).order_by(Jogador.id)):
         registros[r.id] = r
@@ -129,8 +135,36 @@ def _simular_jornada(liga: Liga, times: dict, temporada: int, jornada: int, roda
 
 
 def _qualidades(db: Session, rodada: Rodada, liga: Liga) -> dict[int, float]:
-    """Qualidade da decisão de cada clube. Até a etapa 3 ninguém decide: todos jogam com a decisão neutra (0)."""
-    return {clube.id: 0.0 for clube in liga.clubes}
+    """Qualidade da decisão de cada clube. Quem não decidiu, e os bots, jogam com a decisão neutra (0)."""
+    consulta = select(Aluno.clube_id, Decisao.qualidade).join(Aluno).where(Decisao.rodada_id == rodada.id)
+    return {clube.id: 0.0 for clube in liga.clubes} | dict(db.execute(consulta).all())
+
+
+def contexto_para_modulo(db: Session, liga: Liga, clube: Clube, rng) -> Contexto:
+    """O que os geradores de tarefas enxergam: elenco e partidas do clube e do próximo adversário."""
+    [(_, _, adversario)] = proximos_jogos(liga, clube, jornadas_disputadas(db, liga) + 1, 1)
+    times, _ = _montar_times(db, liga, {clube.id, adversario.id})
+    consulta = (
+        select(Partida)
+        .where(or_(*[c.in_([clube.id, adversario.id]) for c in (Partida.mandante_id, Partida.visitante_id)]))
+        .order_by(Partida.temporada, Partida.jornada, Partida.id)
+        .options(undefer(Partida.estatisticas), undefer(Partida.eventos))
+    )
+    campos = ("temporada", "jornada", "mandante_id", "visitante_id", "estatisticas", "eventos")
+    todas = [{c: getattr(p, c) for c in campos} for p in db.scalars(consulta)]
+
+    def de(clube_id: int) -> list[dict]:
+        return [p for p in todas if clube_id in (p["mandante_id"], p["visitante_id"])]
+
+    return Contexto(
+        rng=rng,
+        clube_id=clube.id,
+        adversario_id=adversario.id,
+        jogadores=times[clube.id].jogadores,
+        partidas=de(clube.id),
+        partidas_adversario=de(adversario.id),
+        nomes={j.id: j.nome for time in times.values() for j in time.jogadores},
+    )
 
 
 # ------------------------------------------------------------ rodadas
@@ -163,10 +197,15 @@ def abrir_rodada(db: Session, liga: Liga, modulo: str, com_sujeira: bool, jornad
         raise ErroApi("status_nao_permite")
     if modulo not in MODULOS:
         raise ErroApi("dados_invalidos", campos=["modulo"])
+    if not disponivel(modulo):
+        raise ErroApi("modulo_indisponivel")
     if rodada_em_andamento(db, liga):
         raise ErroApi("rodada_pendente")
     ultima = db.scalar(select(func.max(Rodada.numero)).where(Rodada.liga_id == liga.id)) or 0
-    rodada = Rodada(liga_id=liga.id, numero=ultima + 1, modulo=modulo, com_sujeira=com_sujeira, jornadas=jornadas)
+    valor = ConfiguracoesLiga(**liga.configuracoes).xp[modulo]
+    rodada = Rodada(
+        liga_id=liga.id, numero=ultima + 1, modulo=modulo, com_sujeira=com_sujeira, jornadas=jornadas, valor_xp=valor
+    )
     db.add(rodada)
     db.flush()
     return rodada

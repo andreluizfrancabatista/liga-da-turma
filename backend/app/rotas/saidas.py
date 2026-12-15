@@ -1,10 +1,25 @@
-from sqlalchemy import select
+from fastapi import Response
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app import esquemas as s
 from app import modulos
-from app.modelos import Aluno, Clube, Jogador, Liga, Partida, Rodada, StatusLiga, StatusRodada
-from app.servicos import campeonato, ligas
+from app.erros import ErroApi
+from app.modelos import (
+    Aluno,
+    Clube,
+    Decisao,
+    Jogador,
+    Liga,
+    Pacote,
+    Partida,
+    Relatorio,
+    Rodada,
+    StatusLiga,
+    StatusRodada,
+    Tarefa,
+)
+from app.servicos import atividades, campeonato, correcao, ligas, xp
 
 
 def clube(c: Clube) -> s.ClubeSaida:
@@ -65,7 +80,10 @@ def painel_rodadas(db: Session, liga: Liga) -> s.PainelRodadas:
     return s.PainelRodadas(
         em_andamento=next((rodada(r) for r in todas if r.status != StatusRodada.PUBLICADA), None),
         historico=[rodada(r) for r in todas if r.status == StatusRodada.PUBLICADA],
-        modulos=[s.ModuloNaLiga(id=m, vezes=vezes[m], sugerido=m == proximo) for m in modulos.MODULOS],
+        modulos=[
+            s.ModuloNaLiga(id=m, vezes=vezes[m], sugerido=m == proximo, disponivel=modulos.disponivel(m))
+            for m in modulos.MODULOS
+        ],
     )
 
 
@@ -127,4 +145,163 @@ def rodada_do_aluno(db: Session, aluno: Aluno) -> s.RodadaDoAluno:
         rodada=rodada(atual) if atual else None,
         jogos=[s.Jogo(jornada=n, mando=casa, adversario=clube(rival)) for n, casa, rival in jogos],
         jornadas_publicadas=publicadas,
+        versao=_versao(db, aluno, atual),
     )
+
+
+# ------------------------------------------------------------ atividades
+def _versao(db: Session, aluno: Aluno, atual: Rodada | None) -> str:
+    """Resumo barato do que pode ter mudado pelo Colab, por outra aba ou pelo professor."""
+    entregas = select(func.coalesce(func.sum(Tarefa.tentativas + Tarefa.dicas_vistas), 0)).join(Pacote)
+    if atual:
+        entregas = entregas.where(Pacote.aluno_id == aluno.id, Pacote.rodada_id == atual.id)
+    corrigidos = select(func.max(Relatorio.corrigido_em)).where(Relatorio.aluno_id == aluno.id)
+    return f"{db.scalar(entregas) if atual else 0}/{db.scalar(corrigidos) or ''}"
+
+
+def tarefa(t: Tarefa) -> dict:
+    return {
+        "codigo": t.codigo, "titulo": t.titulo, "modulo": t.modulo, "tipo": t.tipo, "para_decidir": t.para_decidir,
+        "xp_maximo": t.xp_maximo, "xp": round(t.xp_maximo * t.melhor_fracao, 1), "tentativas": t.tentativas,
+        "dicas_vistas": t.dicas_vistas, "total_dicas": len(t.dicas), "concluida": t.concluida_em is not None,
+    }  # fmt: skip
+
+
+def responder_imagem(r: Relatorio) -> Response:
+    if not r.tem_imagem:
+        raise ErroApi("nao_encontrado")
+    return Response(r.imagem, media_type="image/webp", headers={"X-Content-Type-Options": "nosniff"})
+
+
+def relatorio(r: Relatorio | None) -> s.RelatorioSaida | None:
+    return None if r is None else s.RelatorioSaida(**{c: getattr(r, c) for c in s.RelatorioSaida.model_fields})
+
+
+def atividade(db: Session, aluno: Aluno, pacote: Pacote) -> s.AtividadeSaida:
+    modulo = modulos.carregar(pacote.rodada.modulo)
+    faltam = atividades.faltam_para_decidir(pacote)
+    decisao = atividades.buscar_decisao(db, aluno.id, pacote.rodada_id)
+    return s.AtividadeSaida(
+        notebook=modulo.notebook,
+        tarefas=[s.TarefaSaida(**tarefa(t)) for t in pacote.tarefas],
+        decisao=s.DecisaoSaida(
+            texto=modulo.decisao["texto"],
+            liberada=not faltam,
+            faltam=faltam,
+            respostas=[
+                s.RespostaEnviada(codigo=t.codigo, titulo=t.titulo, resposta=correcao.resumir(r))
+                for t, r in atividades.respostas_para_decidir(db, pacote)
+            ],
+            # Só o que é público: os valores das opções ficam no servidor
+            campos=[
+                s.CampoDecisao(
+                    id=c["id"],
+                    rotulo=modulo.decisao["campos"][c["id"]]["rotulo"],
+                    maximo=c["maximo"],
+                    opcoes=[s.OpcaoSaida(id=o, rotulo=rotulo) for o, rotulo in c["opcoes"]],
+                )
+                for c in pacote.decisao
+            ],
+            escolha=decisao.escolha if decisao else None,
+        ),
+        relatorio=relatorio(atividades.buscar_relatorio(db, aluno.id, pacote.rodada_id)),
+    )
+
+
+def progresso(db: Session, aluno: Aluno) -> s.ProgressoSaida:
+    liga = aluno.clube.liga
+    meu = xp.lancamentos(db, liga).get(aluno.id, xp.VAZIO)
+    atual, proximo = xp.nivel(meu["total"])
+    passadas = []
+    for r in campeonato.rodadas(db, liga):
+        pacote = atividades.buscar_pacote(db, aluno, r) if r.status == StatusRodada.PUBLICADA else None
+        if pacote is None:
+            continue
+        decisao = atividades.buscar_decisao(db, aluno.id, r.id)
+        rotulos = modulos.carregar(r.modulo).decisao["campos"]
+        melhores = atividades.melhor_escolha(pacote.decisao)
+        passadas.append(
+            s.RodadaPassada(
+                numero=r.numero,
+                modulo=r.modulo,
+                xp=meu["por_rodada"].get(r.numero, 0),
+                tarefas_concluidas=sum(t.concluida_em is not None for t in pacote.tarefas),
+                tarefas=len(pacote.tarefas),
+                relatorio=relatorio(atividades.buscar_relatorio(db, aluno.id, r.id)),
+                decisao=atividades.conceito(decisao.qualidade) if decisao else None,
+                melhor_escolha={rotulos[c]["rotulo"]: o for c, o in melhores.items()} if decisao else {},
+            )
+        )
+    return s.ProgressoSaida(
+        xp=meu["total"],
+        nivel=s.NivelSaida(id=atual[0], a_partir=atual[1]),
+        proximo_nivel=s.NivelSaida(id=proximo[0], a_partir=proximo[1]) if proximo else None,
+        rodadas=passadas,
+    )
+
+
+# ------------------------------------------------------------ painel do professor
+def acompanhamento(db: Session, liga: Liga, r: Rodada) -> s.AcompanhamentoSaida:
+    """Quem já fez o quê. Aluno que ainda não abriu a rodada aparece zerado."""
+    pacotes = {p.aluno_id: p for p in db.scalars(select(Pacote).where(Pacote.rodada_id == r.id))}
+    decidiram = set(db.scalars(select(Decisao.aluno_id).where(Decisao.rodada_id == r.id)))
+    relataram = set(db.scalars(select(Relatorio.aluno_id).where(Relatorio.rodada_id == r.id)))
+    codigos: list[str] = []
+    linhas = []
+    for a in sorted(ligas.alunos(liga), key=lambda a: a.nome.casefold()):
+        tarefas = pacotes[a.id].tarefas if a.id in pacotes else []
+        codigos = max(codigos, [t.codigo for t in tarefas], key=len)
+        linhas.append(
+            s.EntregaDoAluno(
+                aluno_id=a.id,
+                nome=a.nome,
+                clube=clube(a.clube),
+                concluidas=[t.codigo for t in tarefas if t.concluida_em],
+                tentadas=[t.codigo for t in tarefas if t.tentativas and not t.concluida_em],
+                tentativas=sum(t.tentativas for t in tarefas),
+                dicas=sum(t.dicas_vistas for t in tarefas),
+                decidiu=a.id in decidiram,
+                relatorio=a.id in relataram,
+            )
+        )
+    return s.AcompanhamentoSaida(tarefas=codigos, alunos=linhas)
+
+
+def relatorios(db: Session, liga: Liga) -> list[s.RelatorioParaCorrigir]:
+    """Pendentes primeiro; em cada grupo, os mais antigos primeiro."""
+    consulta = (
+        select(Relatorio, Rodada, Aluno)
+        .join(Rodada, Relatorio.rodada_id == Rodada.id)
+        .join(Aluno, Relatorio.aluno_id == Aluno.id)
+        .where(Rodada.liga_id == liga.id)
+        .order_by(Relatorio.nota.is_not(None), Rodada.numero, Relatorio.enviado_em)
+    )
+    return [
+        s.RelatorioParaCorrigir(
+            **relatorio(r).model_dump(), rodada=rod.numero, modulo=rod.modulo, aluno=a.nome, clube=clube(a.clube)
+        )
+        for r, rod, a in db.execute(consulta)
+    ]
+
+
+def xp_da_liga(db: Session, liga: Liga) -> s.XpDaLiga:
+    lancamentos = xp.lancamentos(db, liga)
+    referencia = s.ConfiguracoesLiga(**liga.configuracoes).xp_referencia
+    linhas = []
+    for a in sorted(ligas.alunos(liga), key=lambda a: a.nome.casefold()):
+        meu = lancamentos.get(a.id, xp.VAZIO)
+        linhas.append(
+            s.XpDoAluno(
+                aluno_id=a.id,
+                nome=a.nome,
+                clube=clube(a.clube),
+                total=meu["total"],
+                nivel=xp.nivel(meu["total"])[0][0],
+                nota_sugerida=xp.nota_sugerida(meu["total"], referencia),
+                por_rodada=meu["por_rodada"],
+                por_modulo=meu["por_modulo"],
+                relatorios_corrigidos=meu["corrigidos"],
+                relatorios_pendentes=meu["pendentes"],
+            )
+        )
+    return s.XpDaLiga(rodadas=[rodada(r) for r in reversed(campeonato.rodadas(db, liga))], alunos=linhas)

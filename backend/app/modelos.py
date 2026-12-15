@@ -1,9 +1,10 @@
-"""Modelo de dados. Tarefas, entregas, decisões e XP entram na etapa 3."""
+"""Modelo de dados."""
 
 import enum
 from datetime import datetime
 
 from sqlalchemy import (
+    JSON,
     CheckConstraint,
     DateTime,
     Enum,
@@ -11,6 +12,7 @@ from sqlalchemy import (
     Index,
     MetaData,
     String,
+    Text,
     UniqueConstraint,
     func,
     text,
@@ -29,7 +31,7 @@ class Base(DeclarativeBase):
             "pk": "pk_%(table_name)s",
         }
     )
-    type_annotation_map = {datetime: DateTime(timezone=True)}
+    type_annotation_map = {datetime: DateTime(timezone=True), str: Text()}
 
 
 class StatusLiga(enum.StrEnum):
@@ -166,6 +168,8 @@ class Rodada(Base):
     numero: Mapped[int]
     modulo: Mapped[str] = mapped_column(String(40))
     com_sujeira: Mapped[bool] = mapped_column(default=False)
+    # Copiado da tabela de XP ao abrir: mudar a tabela depois só vale para as próximas rodadas
+    valor_xp: Mapped[int] = mapped_column(default=0)
     jornadas: Mapped[int] = mapped_column(default=1)
     status: Mapped[StatusRodada] = mapped_column(_coluna_status(StatusRodada), default=StatusRodada.ABERTA)
     aberta_em: Mapped[datetime] = mapped_column(server_default=func.now())
@@ -195,6 +199,109 @@ class Partida(Base):
     forcas: Mapped[dict] = mapped_column(JSONB)
     estatisticas: Mapped[dict] = mapped_column(JSONB, deferred=True)
     eventos: Mapped[list] = mapped_column(JSONB, deferred=True)
+
+
+class Pacote(Base):
+    """Dados e tarefas de um aluno numa rodada. É criado no primeiro acesso e não muda mais.
+
+    Tudo o que o aluno produz pertence a ele, e não ao clube: some junto quando ele é removido, e quem
+    assumir o clube depois começa do zero.
+    """
+
+    __tablename__ = "pacote"
+    __table_args__ = (UniqueConstraint("rodada_id", "aluno_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    rodada_id: Mapped[int] = mapped_column(ForeignKey("rodada.id", ondelete="CASCADE"))
+    aluno_id: Mapped[int] = mapped_column(ForeignKey("aluno.id", ondelete="CASCADE"), index=True)
+    # Campos da decisão com o valor oculto de cada opção
+    decisao: Mapped[list] = mapped_column(JSONB)
+    criado_em: Mapped[datetime] = mapped_column(server_default=func.now())
+
+    rodada: Mapped[Rodada] = relationship()
+    tarefas: Mapped[list["Tarefa"]] = relationship(order_by="Tarefa.ordem", passive_deletes=True)
+
+
+class TabelaPacote(Base):
+    """Um CSV do pacote, comprimido com gzip. É entregue ao Colab sem passar por nenhuma conversão."""
+
+    __tablename__ = "tabela_pacote"
+
+    pacote_id: Mapped[int] = mapped_column(ForeignKey("pacote.id", ondelete="CASCADE"), primary_key=True)
+    nome: Mapped[str] = mapped_column(String(60), primary_key=True)
+    descricao: Mapped[dict] = mapped_column(JSON)  # JSON, e não JSONB, para manter a ordem das colunas
+    csv_gz: Mapped[bytes] = mapped_column(deferred=True)
+
+
+class Tarefa(Base):
+    __tablename__ = "tarefa"
+    __table_args__ = (UniqueConstraint("pacote_id", "codigo"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    pacote_id: Mapped[int] = mapped_column(ForeignKey("pacote.id", ondelete="CASCADE"))
+    ordem: Mapped[int]
+    codigo: Mapped[str] = mapped_column(String(10))  # "aq" (aquecimento), "t1", "t2"...
+    modulo: Mapped[str] = mapped_column(String(40))
+    variacao: Mapped[str] = mapped_column(String(60))
+    tipo: Mapped[str] = mapped_column(String(20))
+    titulo: Mapped[str] = mapped_column(String(120))
+    enunciado: Mapped[str]
+    dicas: Mapped[list] = mapped_column(JSONB)
+    correcao: Mapped[dict] = mapped_column(JSONB)
+    gabarito: Mapped[dict] = mapped_column(JSONB, deferred=True)
+    para_decidir: Mapped[bool]
+    xp_maximo: Mapped[float]
+    melhor_fracao: Mapped[float] = mapped_column(default=0.0)
+    tentativas: Mapped[int] = mapped_column(default=0)
+    dicas_vistas: Mapped[int] = mapped_column(default=0)
+    concluida_em: Mapped[datetime | None]
+
+
+class Entrega(Base):
+    __tablename__ = "entrega"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    tarefa_id: Mapped[int] = mapped_column(ForeignKey("tarefa.id", ondelete="CASCADE"), index=True)
+    resposta: Mapped[dict | list | str | float | None] = mapped_column(JSONB)
+    fracao: Mapped[float]
+    mensagem: Mapped[str]
+    enviada_em: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class Decisao(Base):
+    __tablename__ = "decisao"
+    __table_args__ = (UniqueConstraint("rodada_id", "aluno_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    rodada_id: Mapped[int] = mapped_column(ForeignKey("rodada.id", ondelete="CASCADE"))
+    aluno_id: Mapped[int] = mapped_column(ForeignKey("aluno.id", ondelete="CASCADE"), index=True)
+    escolha: Mapped[dict] = mapped_column(JSONB)
+    # De PIOR_DECISAO a 1. O aluno só fica sabendo depois que os resultados são publicados.
+    qualidade: Mapped[float]
+    atualizada_em: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
+
+
+class Relatorio(Base):
+    __tablename__ = "relatorio"
+    __table_args__ = (
+        UniqueConstraint("rodada_id", "aluno_id"),
+        CheckConstraint("nota BETWEEN 0 AND 3", name="nota"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    rodada_id: Mapped[int] = mapped_column(ForeignKey("rodada.id", ondelete="CASCADE"))
+    aluno_id: Mapped[int] = mapped_column(ForeignKey("aluno.id", ondelete="CASCADE"), index=True)
+    texto: Mapped[str]
+    # Imagem já convertida para WebP pelo servidor. Fica no banco: entra no backup e some junto com o relatório.
+    imagem: Mapped[bytes | None] = mapped_column(deferred=True)
+    tem_imagem: Mapped[bool] = mapped_column(default=False)
+    nota: Mapped[int | None]
+    comentario: Mapped[str] = mapped_column(default="")
+    enviado_em: Mapped[datetime] = mapped_column(server_default=func.now())
+    corrigido_em: Mapped[datetime | None]
+
+    rodada: Mapped[Rodada] = relationship()
+    aluno: Mapped[Aluno] = relationship()
 
 
 class Sessao(Base):

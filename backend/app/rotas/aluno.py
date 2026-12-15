@@ -1,16 +1,16 @@
 import re
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Request, Response, UploadFile
 from sqlalchemy import delete, select
 
 from app import esquemas as s
-from app.dependencias import COOKIE_ALUNO, AlunoAtual, AlunoColab, Banco, Ip, apagar_cookie, definir_cookie
+from app.dependencias import COOKIE_ALUNO, AlunoAtual, Banco, Ip, apagar_cookie, definir_cookie
 from app.erros import ErroApi
 from app.limites import consumir, liberar
-from app.modelos import Aluno, Clube, Liga, Sessao, StatusLiga
+from app.modelos import Aluno, Clube, Liga, Pacote, Relatorio, Sessao, StatusLiga
 from app.rotas import saidas
 from app.seguranca import conferir_hash, criar_sessao, encerrar_sessao, gerar_hash, token_colab
-from app.servicos import campeonato, ligas, nomes, pins
+from app.servicos import atividades, campeonato, imagens, ligas, nomes, pins
 
 rotas = APIRouter()
 
@@ -136,9 +136,71 @@ def novo_token(aluno: AlunoAtual, db: Banco) -> s.TokenSaida:
     return s.TokenSaida(token=token_colab(aluno))
 
 
-# ------------------------------------------------------------ Colab
-@rotas.get("/colab/eu")
-def colab_eu(aluno: AlunoColab) -> dict:
-    """Primeira chamada da biblioteca: confirma o token. Tarefas e envios entram na etapa 3."""
-    liga = aluno.clube.liga
-    return {"clube": aluno.clube.nome, "liga": liga.nome, "status_liga": liga.status}
+# ------------------------------------------------------------ atividades da rodada
+@rotas.get("/aluno/atividade")
+def ver_atividade(aluno: AlunoAtual, db: Banco) -> s.AtividadeSaida:
+    rodada = atividades.rodada_aberta(db, aluno.clube.liga_id)
+    return saidas.atividade(db, aluno, atividades.obter_pacote(db, aluno, rodada))
+
+
+@rotas.get("/aluno/progresso")
+def ver_progresso(aluno: AlunoAtual, db: Banco) -> s.ProgressoSaida:
+    return saidas.progresso(db, aluno)
+
+
+def _pacote_aberto(db: Banco, aluno: Aluno) -> Pacote:
+    """Trava a rodada até o fim da transação: nada entra depois que o professor fecha."""
+    _exigir_liga_ativa(aluno)
+    pacote = atividades.obter_pacote(db, aluno, atividades.rodada_aberta(db, aluno.clube.liga_id))
+    atividades.rodada_aberta(db, aluno.clube.liga_id, travar=True)
+    return pacote
+
+
+def _exigir_liga_ativa(aluno: Aluno) -> None:
+    if aluno.clube.liga.status is not StatusLiga.ATIVA:
+        raise ErroApi("rodada_nao_aberta")
+
+
+@rotas.put("/aluno/decisao")
+def tomar_decisao(dados: s.TomarDecisao, aluno: AlunoAtual, db: Banco) -> s.AtividadeSaida:
+    consumir("decisao", aluno.id, 60, 600)
+    pacote = _pacote_aberto(db, aluno)
+    atividades.decidir(db, aluno, pacote, dados.escolha)
+    db.commit()
+    return saidas.atividade(db, aluno, pacote)
+
+
+@rotas.put("/aluno/relatorio")
+def escrever_relatorio(dados: s.EscreverRelatorio, aluno: AlunoAtual, db: Banco) -> s.AtividadeSaida:
+    consumir("relatorio", aluno.id, 60, 600)
+    pacote = _pacote_aberto(db, aluno)
+    atividades.escrever_relatorio(db, aluno, pacote.rodada, dados.texto)
+    db.commit()
+    return saidas.atividade(db, aluno, pacote)
+
+
+@rotas.put("/aluno/relatorio/imagem")
+def anexar_imagem(imagem: UploadFile, aluno: AlunoAtual, db: Banco) -> s.AtividadeSaida:
+    consumir("imagem", aluno.id, 20, 600)
+    _exigir_liga_ativa(aluno)
+    convertida = imagens.converter(imagem.file.read(imagens.MAX_BYTES + 1))
+    pacote = _pacote_aberto(db, aluno)
+    atividades.trocar_imagem(db, aluno, pacote.rodada, convertida)
+    db.commit()
+    return saidas.atividade(db, aluno, pacote)
+
+
+@rotas.delete("/aluno/relatorio/imagem")
+def remover_imagem(aluno: AlunoAtual, db: Banco) -> s.AtividadeSaida:
+    pacote = _pacote_aberto(db, aluno)
+    atividades.trocar_imagem(db, aluno, pacote.rodada, None)
+    db.commit()
+    return saidas.atividade(db, aluno, pacote)
+
+
+@rotas.get("/aluno/relatorios/{relatorio_id}/imagem")
+def ver_imagem(relatorio_id: int, aluno: AlunoAtual, db: Banco) -> Response:
+    relatorio = db.get(Relatorio, relatorio_id)
+    if relatorio is None or relatorio.aluno_id != aluno.id:
+        raise ErroApi("nao_encontrado")
+    return saidas.responder_imagem(relatorio)

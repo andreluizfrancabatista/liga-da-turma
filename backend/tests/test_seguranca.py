@@ -19,7 +19,8 @@ def colab(token):
 def test_token_do_colab(prof, liga):
     cliente, _ = entrar(liga["codigo"])
     token = cliente.get("aluno/token").json()["token"]
-    assert colab(token).json() == {"clube": "Trovão Azul", "liga": liga["nome"], "status_liga": "preparacao"}
+    eu = colab(token).json()
+    assert (eu["clube"], eu["liga"], eu["status_liga"]) == ("Trovão Azul", liga["nome"], "preparacao")
     novo = cliente.post("aluno/token").json()["token"]
     assert colab(token).json()["erro"] == "token_invalido"
     assert colab(novo).status_code == 200

@@ -7,6 +7,7 @@ select = ["E", "F", "I", "B", "UP"]
 
 [tool.ruff.lint.per-file-ignores]
 "migracoes/*" = ["E501"]
+"app/modulos/*" = ["E501"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
