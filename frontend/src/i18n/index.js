@@ -12,3 +12,9 @@ const formatoData = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeS
 export function data(iso) {
   return iso ? formatoData.format(new Date(iso)) : t('geral.nunca');
 }
+
+const formatoNumero = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+
+export function numero(valor) {
+  return formatoNumero.format(valor);
+}

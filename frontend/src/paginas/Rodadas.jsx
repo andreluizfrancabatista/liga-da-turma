@@ -20,12 +20,12 @@ function Abrir({ painel, aoFechar, aoAbrir }) {
       <fieldset className="modulos">
         <legend>{t('rodadas.modulo')}</legend>
         {painel.modulos.map((m) => (
-          <label key={m.id}>
-            <input type="radio" name="modulo" value={m.id} defaultChecked={m === inicial} />
+          <label key={m.id} className={m.disponivel ? undefined : 'indisponivel'}>
+            <input type="radio" name="modulo" value={m.id} defaultChecked={m === inicial} disabled={!m.disponivel} />
             <span>
               <b>{t(`modulos.${m.id}.titulo`)}</b>
               {m.sugerido && <span className="etiqueta destaque">{t('rodadas.sugerido')}</span>}
-              <small>{vezes(m.vezes)}</small>
+              <small>{m.disponivel ? vezes(m.vezes) : t('rodadas.em_breve')}</small>
             </span>
           </label>
         ))}

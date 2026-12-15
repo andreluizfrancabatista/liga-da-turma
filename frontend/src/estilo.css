@@ -98,6 +98,7 @@ dialog::backdrop { background: #0b1f2acc; }
 dialog .botoes { justify-content: flex-end; margin-bottom: 0; }
 
 h3 { font-size: 1.1rem; margin: 1rem 0 .4rem; }
+td.numero { white-space: nowrap; }
 .numero { text-align: right; font-variant-numeric: tabular-nums; }
 abbr { text-decoration: none; }
 .abas { display: flex; flex-wrap: wrap; gap: .25rem; margin-bottom: 1rem; border-bottom: 2px solid var(--petroleo); }
@@ -145,3 +146,21 @@ dialog.larga { width: min(42rem, calc(100vw - 2rem)); }
   .classificacao th, .classificacao td { padding: .35rem .3rem; }
   .classificacao .nome-clube { white-space: normal; min-width: 8.5rem; }
 }
+
+textarea, select { width: 100%; font: inherit; padding: .55rem .65rem; border: 1px solid #7d949f; border-radius: 4px; background: #fff; color: inherit; }
+textarea { resize: vertical; line-height: 1.5; }
+.texto-livre { white-space: pre-wrap; overflow-wrap: anywhere; }
+blockquote { margin: 0 0 1rem; padding: .25rem 0 .25rem 1rem; border-left: 3px solid var(--linha); }
+.anexo { display: block; max-width: 100%; max-height: 26rem; margin: .25rem 0 .75rem; border: 1px solid var(--linha); }
+.opcoes-decisao { columns: 2 15rem; max-height: none; }
+.opcoes-decisao legend, .opcoes-decisao small { column-span: all; }
+.opcoes-decisao label { break-inside: avoid; }
+.indisponivel { opacity: .55; cursor: default !important; }
+.relatorio { border-top: 1px solid var(--linha); padding: 1rem 0; }
+.relatorio h3 { margin-top: 0; }
+.rubrica { border: 0; padding: 0; margin: 0 0 1rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .25rem 1rem; }
+.rubrica legend { font-weight: 600; }
+.grade-xp { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0 1rem; align-items: end; }
+td > .etiqueta:first-child { margin-left: 0; }
+.ficha { grid-template-columns: minmax(7rem, auto) minmax(6rem, 1fr); }
+.ficha dd { overflow-wrap: anywhere; }

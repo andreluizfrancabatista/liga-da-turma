@@ -48,7 +48,7 @@
     "ola": "Cientista de dados: {nome}",
     "status": {
       "preparacao": "A liga ainda não começou. Aproveite para cuidar da identidade do clube.",
-      "ativa": "A liga está em andamento. As tarefas de código entram na próxima versão do jogo; por enquanto, todos os clubes jogam com a decisão neutra.",
+      "ativa": "A liga está em andamento.",
       "encerrada": "Esta liga foi encerrada."
     },
     "identidade": {
@@ -83,15 +83,18 @@
       "titulo": "Rodada {numero}",
       "aberta": "Aberta até o professor fechar. Terminar antes não dá vantagem.",
       "fechada": "Rodada fechada. Os resultados aparecem aqui quando o professor publicar.",
-      "sujeira": "Os dados desta rodada vêm com sujeira.",
       "modulo": "Módulo",
       "decisao": "Decisão do clube",
       "proximo": "Próximo adversário",
       "proximos": "Próximos adversários",
       "jornada": "Jornada {numero}",
       "em_casa": "em casa",
-      "fora": "fora de casa"
-    }
+      "fora": "fora de casa",
+      "sujeira": "Os dados desta rodada vêm com sujeira: limpe antes de calcular.",
+      "vale": "Valor em XP"
+    },
+    "xp": "{xp} XP, {nivel}",
+    "proximo_nivel": "Faltam {falta} XP para {nivel}."
   },
   "login_professor": {
     "titulo": "Painel do professor",
@@ -144,7 +147,16 @@
     "digite_nome": "Para confirmar, digite o nome da liga: {nome}",
     "configuracoes": "Configurações",
     "perigo": "Ações sem volta",
-    "outras": "Outras ações"
+    "outras": "Outras ações",
+    "abas": {
+      "rotulo": "Seções da liga",
+      "rodada": "Rodada",
+      "campeonato": "Campeonato",
+      "relatorios": "Relatórios",
+      "xp": "XP e notas",
+      "alunos": "Alunos",
+      "configuracoes": "Configurações"
+    }
   },
   "alunos": {
     "titulo": "Alunos ({total})",
@@ -187,7 +199,15 @@
     "erro_interno": "Algo falhou no servidor. Tente de novo em instantes.",
     "sem_conexao": "Sem conexão com o servidor. Verifique a internet e tente de novo.",
     "rodada_pendente": "Já existe uma rodada em andamento. Publique os resultados ou cancele a rodada antes.",
-    "sem_rodada": "Essa rodada não está mais nessa situação. Recarregue a página."
+    "sem_rodada": "Essa rodada não está mais nessa situação. Recarregue a página.",
+    "rodada_nao_aberta": "Não há rodada aberta para entregas agora.",
+    "modulo_indisponivel": "Este módulo ainda não tem tarefas. Escolha outro.",
+    "decisao_bloqueada": "Envie antes, pelo Colab, as tarefas que a decisão usa.",
+    "sem_relatorio": "Envie o texto do relatório antes da imagem.",
+    "escolha_invalida": "Preencha todos os campos da decisão.",
+    "relatorio_curto": "O relatório precisa ter pelo menos {minimo} caracteres.",
+    "imagem_invalida": "O arquivo não é uma imagem PNG ou JPG válida.",
+    "imagem_grande": "A imagem passa de 5 MB ou é grande demais."
   },
   "rodadas": {
     "titulo": "Rodadas",
@@ -200,12 +220,12 @@
     "uma_vez": "rodado 1 vez",
     "vezes": "rodado {total} vezes",
     "sujeira": "Incluir sujeira nos dados",
-    "sujeira_ajuda": "Mistura limpeza de dados ao módulo. Terá efeito quando as tarefas entrarem, na etapa 3.",
+    "sujeira_ajuda": "Acrescenta linhas repetidas, espaços e vírgulas decimais aos dados. O módulo 1 já vem sujo.",
     "jornadas": "Partidas por clube ao fechar",
     "jornadas_ajuda": "De 1 a 5. Normalmente 1.",
     "em_andamento": "Rodada {numero}: {modulo}",
     "aberta": "Aberta desde {data}. Os alunos podem entregar até você fechar.",
-    "fechada": "As partidas já foram simuladas. A turma ainda não vê os resultados: confira abaixo e publique quando quiser.",
+    "fechada": "As partidas já foram simuladas. A turma ainda não vê os resultados: confira na aba Campeonato e publique quando quiser.",
     "com_sujeira": "com sujeira",
     "fechar": "Fechar rodada",
     "fechar_texto": "Simula as partidas e encerra as entregas. Não dá para reabrir. A turma só vê os resultados depois que você publicar.",
@@ -213,7 +233,8 @@
     "cancelar_texto": "Desfaz a abertura. Use se escolheu o módulo errado.",
     "voltar": "Manter aberta",
     "publicar": "Publicar resultados",
-    "historico": "Rodadas publicadas ({total})"
+    "historico": "Rodadas publicadas ({total})",
+    "em_breve": "em breve"
   },
   "campeonato": {
     "tabela": "Classificação",
@@ -340,5 +361,114 @@
       "titulo": "Extra: séries temporais e anomalias",
       "decisao": "Definir a carga de treino da semana"
     }
+  },
+  "niveis": {
+    "estagiario": "Estagiário de dados",
+    "analista-junior": "Analista júnior",
+    "analista": "Analista",
+    "cientista": "Cientista de dados",
+    "cientista-chefe": "Cientista-chefe"
+  },
+  "atividade": {
+    "tarefas": "1. Tarefas no Colab",
+    "colab_texto": "Abra o notebook, cole o seu token quando ele pedir e resolva por lá. Esta tela acompanha os seus envios. Vale a melhor entrega, e errar não tira nada.",
+    "abrir_colab": "Abrir no Colab",
+    "tarefa": "Tarefa",
+    "situacao": "Situação",
+    "xp": "XP",
+    "de": "{xp} de {maximo}",
+    "a_fazer": "A fazer",
+    "tentando": "Ainda não acertou ({total} envios)",
+    "tentando_um": "Ainda não acertou (1 envio)",
+    "concluida": "Concluída",
+    "aquecimento": "Aquecimento: {titulo}",
+    "indisponivel": "Este módulo ainda não tem tarefas no Colab. O seu clube joga com a decisão neutra.",
+    "decisao": "2. Decisão do clube",
+    "bloqueada": "Envie antes, pelo Colab: {tarefas}. Pode ser uma resposta errada, mas aí você decide com números ruins.",
+    "suas_respostas": "O que você enviou",
+    "escolha": "Escolha...",
+    "escolha_ate": "Escolha até {maximo}. Marcados: {total}.",
+    "decidir": "Confirmar decisão",
+    "mudar": "Mudar decisão",
+    "decidida": "Decisão registrada. Você pode mudar até o professor fechar a rodada.",
+    "sem_decisao": "Sem decisão, o time joga com a escolha neutra do técnico auxiliar.",
+    "relatorio": "3. Relatório ao técnico",
+    "relatorio_texto": "Explique ao técnico o que você descobriu e o que recomenda, em poucas linhas e sem jargão.",
+    "relatorio_rotulo": "Seu relatório",
+    "contador": "{total} de 1200 caracteres",
+    "enviar_relatorio": "Enviar relatório",
+    "salvar_relatorio": "Salvar alterações",
+    "relatorio_salvo": "Relatório enviado. Você pode mudar até o professor fechar a rodada.",
+    "reavaliar": "O professor já corrigiu. Se mudar o texto ou a imagem, ele precisará corrigir de novo.",
+    "imagem": "Gráfico (opcional)",
+    "imagem_ajuda": "PNG ou JPG de até 5 MB. Envie o texto primeiro.",
+    "imagem_alt": "Gráfico anexado ao relatório",
+    "remover_imagem": "Remover imagem",
+    "nota": "Nota do professor: {nota} de 3",
+    "comentario": "Comentário: {texto}",
+    "sem_nota": "Aguardando correção."
+  },
+  "historico": {
+    "titulo": "Rodadas anteriores",
+    "vazio": "As rodadas publicadas aparecem aqui.",
+    "resumo": "Rodada {numero}: {modulo}",
+    "tarefas": "{feitas} de {total} tarefas concluídas, {xp} XP",
+    "decisao": {
+      "otima": "Sua decisão foi ótima e ajudou muito o time.",
+      "boa": "Sua decisão foi boa e ajudou o time.",
+      "neutra": "Sua decisão teve o mesmo efeito da escolha do técnico auxiliar.",
+      "ruim": "Sua decisão atrapalhou um pouco o time.",
+      "nenhuma": "Você não decidiu: o time jogou com a escolha neutra."
+    },
+    "melhor": "{campo}: o melhor era {opcoes}.",
+    "sem_relatorio": "Sem relatório."
+  },
+  "acompanhamento": {
+    "titulo": "Entregas da rodada",
+    "vazio": "Nenhum aluno na liga ainda.",
+    "aluno": "Aluno",
+    "envios": "Envios",
+    "dicas": "Dicas",
+    "decisao": "Decisão",
+    "relatorio": "Relatório",
+    "feito": "feito",
+    "tentou": "tentou",
+    "nada": "-",
+    "sim": "sim"
+  },
+  "relatorios": {
+    "titulo": "Relatórios ao técnico",
+    "vazio": "Nenhum relatório enviado ainda.",
+    "pendentes": "Para corrigir ({total})",
+    "corrigidos": "Corrigidos ({total})",
+    "de": "Rodada {numero}: {modulo}",
+    "rubrica": "Nota",
+    "notas": {
+      "0": "0: não responde",
+      "1": "1: descreve sem apoiar em dados",
+      "2": "2: usa os dados, recomendação vaga",
+      "3": "3: dados e recomendação claros"
+    },
+    "comentario": "Comentário (opcional)",
+    "salvar": "Salvar nota",
+    "escolha": "Escolha uma nota."
+  },
+  "xp": {
+    "titulo": "XP dos alunos",
+    "vazio": "Nenhum aluno na liga ainda.",
+    "aluno": "Aluno",
+    "nivel": "Nível",
+    "total": "XP total",
+    "nota": "Nota sugerida",
+    "pendentes": "Relatórios a corrigir",
+    "rodada": "R{numero}",
+    "rodada_longo": "Rodada {numero}: {modulo}",
+    "por_modulo": "Ver por módulo",
+    "por_rodada": "Ver por rodada",
+    "referencia": "XP de referência",
+    "referencia_ajuda": "Quanto XP equivale à nota 10. É só uma sugestão de conversão: deixe vazio para não mostrar.",
+    "tabela": "Valor de cada módulo em XP",
+    "tabela_ajuda": "70% vêm das tarefas e até 30% do relatório. As mudanças valem para as próximas rodadas que você abrir.",
+    "sem_conteudo": "em breve"
   }
 }

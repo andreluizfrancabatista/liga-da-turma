@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
-import { Campo, CampoPin, Copiar, Erro, Escudo, Feito, Janela, Pagina, useAcao, useDados } from '../componentes.jsx';
-import { t } from '../i18n/index.js';
+import { Abas, Campo, CampoPin, Copiar, Erro, Escudo, Feito, Janela, Pagina, useAcao, useDados } from '../componentes.jsx';
+import { numero, t } from '../i18n/index.js';
+import { Decisao, Historico, Relatorio, Tarefas } from './Atividade.jsx';
 import Campeonato from './Campeonato.jsx';
 import Elenco from './Elenco.jsx';
 
@@ -104,6 +105,7 @@ function Rodada({ atual, liga }) {
           <dl className="ficha">
             <dt>{t('aluno.rodada.modulo')}</dt><dd>{t(`modulos.${rodada.modulo}.titulo`)}</dd>
             <dt>{t('aluno.rodada.decisao')}</dt><dd>{t(`modulos.${rodada.modulo}.decisao`)}</dd>
+            <dt>{t('aluno.rodada.vale')}</dt><dd>{rodada.valor_xp}</dd>
           </dl>
           {rodada.com_sujeira && <p>{t('aluno.rodada.sujeira')}</p>}
         </>
@@ -125,6 +127,30 @@ function Rodada({ atual, liga }) {
   );
 }
 
+/** Tarefas, decisão e relatório da rodada aberta. `versao` muda quando chega algo pelo Colab. */
+function Atividade({ versao }) {
+  const { dados, erro, setDados } = useDados('aluno/atividade', { versao });
+  if (!dados) return erro ? <p className="aviso">{erro}</p> : <p>{t('geral.carregando')}</p>;
+  return (
+    <>
+      <Token />
+      <Tarefas atividade={dados} />
+      {/* As chaves recarregam o formulário quando a decisão é liberada ou o relatório aparece por outra aba */}
+      <Decisao key={`d-${dados.decisao.liberada}`} decisao={dados.decisao} aoMudar={setDados} />
+      <Relatorio key={`r-${dados.relatorio?.id}`} relatorio={dados.relatorio} aoMudar={setDados} />
+    </>
+  );
+}
+
+function Nivel({ progresso: p }) {
+  return (
+    <p>
+      <b>{t('aluno.xp', { xp: numero(p.xp), nivel: t(`niveis.${p.nivel.id}`) })}</b>{' '}
+      {p.proximo_nivel && <small>{t('aluno.proximo_nivel', { falta: numero(p.proximo_nivel.a_partir - p.xp), nivel: t(`niveis.${p.proximo_nivel.id}`) })}</small>}
+    </p>
+  );
+}
+
 const ABAS = ['rodada', 'campeonato', 'elenco', 'clube'];
 
 export default function Clube() {
@@ -134,6 +160,7 @@ export default function Clube() {
   const { dados: atual } = useDados('aluno/rodada', { intervalo: 5000, aoDeslogar: deslogar });
   const versao = atual ? `${atual.jornadas_publicadas}-${atual.rodada?.id}-${atual.rodada?.status}-${atual.jogos[0]?.jornada}` : '';
   const { dados: estado, erro, setDados: setEstado } = useDados('aluno/estado', { aoDeslogar: deslogar, versao });
+  const { dados: progresso } = useDados('aluno/progresso', { versao: `${versao}-${atual?.versao}` });
   const [aba, setAba] = useState('rodada');
   const sair = async () => {
     await api('POST', 'aluno/logout').catch(() => {});
@@ -148,18 +175,16 @@ export default function Clube() {
         <div>
           <h1>{clube.nome}</h1>
           <p>{t('aluno.ola', { nome: estado.nome })}</p>
+          {progresso && <Nivel progresso={progresso} />}
         </div>
       </div>
-      <nav className="abas" aria-label={t('aluno.abas.rotulo')}>
-        {ABAS.map((a) => (
-          <button key={a} type="button" aria-current={a === aba ? 'page' : undefined} onClick={() => setAba(a)}>{t(`aluno.abas.${a}`)}</button>
-        ))}
-      </nav>
+      <Abas opcoes={ABAS} atual={aba} aoMudar={setAba} prefixo="aluno.abas" />
       {aba === 'rodada' && (
         <>
-          <p className="aviso">{t(`aluno.status.${liga.status}`)}</p>
+          {liga.status !== 'ativa' && <p className="aviso">{t(`aluno.status.${liga.status}`)}</p>}
           {liga.status === 'ativa' && <Rodada atual={atual} liga={liga} />}
-          <Token />
+          {liga.status === 'ativa' && atual.rodada?.status === 'aberta' && <Atividade key={atual.rodada.id} versao={atual.versao} />}
+          {progresso && <Historico rodadas={progresso.rodadas} />}
         </>
       )}
       {aba === 'campeonato' && <Campeonato base="aluno" versao={versao} meuClube={clube.id} />}

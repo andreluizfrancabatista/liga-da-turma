@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, BASE_API } from '../api.js';
-import { Campo, Copiar, Erro, Escudo, Feito, Janela, Pagina, useAcao, useDados } from '../componentes.jsx';
+import { Abas, Campo, Copiar, Erro, Escudo, Feito, Janela, Pagina, useAcao, useDados } from '../componentes.jsx';
 import { data, t } from '../i18n/index.js';
+import { Acompanhamento, Relatorios, Xp } from './Avaliacao.jsx';
 import Campeonato from './Campeonato.jsx';
 import { CamposConfiguracao, lerConfiguracao } from './Ligas.jsx';
 import Rodadas from './Rodadas.jsx';
@@ -21,16 +22,14 @@ function Configuracoes({ liga, aoMudar }) {
     });
   };
   return (
-    <details className="painel">
-      <summary>{t('liga.configuracoes')}</summary>
-      <form onSubmit={enviar}>
+    <form className="painel" onSubmit={enviar}>
+        <h2>{t('liga.configuracoes')}</h2>
         <Campo name="nome" rotulo={t('ligas.nome')} defaultValue={liga.nome} minLength={3} maxLength={100} />
         {preparando && <CamposConfiguracao valores={liga.configuracoes} />}
         <Erro>{erro}</Erro>
         {salvo && <Feito>{t('geral.salvo')}</Feito>}
         <button disabled={ocupado}>{t('geral.salvar')}</button>
-      </form>
-    </details>
+    </form>
   );
 }
 
@@ -62,11 +61,14 @@ function Alunos({ liga, abrir }) {
   );
 }
 
+const ABAS = ['rodada', 'campeonato', 'relatorios', 'xp', 'alunos', 'configuracoes'];
+
 export default function Liga() {
   const { id } = useParams();
   const navegar = useNavigate();
   const [liga, setLiga] = useState(null);
   const [janela, setJanela] = useState(null);
+  const [aba, setAba] = useState('rodada');
   const { erro, setErro } = useAcao();
   const { dados: painel, setDados: setPainel } = useDados(`ligas/${id}/rodadas`, { versao: liga?.status });
   useEffect(() => {
@@ -179,35 +181,49 @@ export default function Liga() {
           </div>
         </section>
       )}
-      {painel && <Rodadas liga={liga} painel={painel} aoMudar={setPainel} />}
-      {painel && (painel.em_andamento?.status === 'fechada' || painel.historico.length > 0) && (
+      <Abas opcoes={ABAS} atual={aba} aoMudar={setAba} prefixo="liga.abas" />
+      {aba === 'rodada' && painel && (
+        <>
+          <Rodadas liga={liga} painel={painel} aoMudar={setPainel} />
+          {painel.em_andamento && <Acompanhamento key={painel.em_andamento.id} liga={liga} rodada={painel.em_andamento} />}
+        </>
+      )}
+      {aba === 'campeonato' && painel && (
         <Campeonato base={url} versao={`${painel.em_andamento?.id}-${painel.em_andamento?.status}-${painel.historico.length}`} />
       )}
-      <section className="painel">
-        <h2>{t('alunos.titulo', { total: liga.total_alunos })}</h2>
-        <Alunos liga={liga} abrir={abrir} />
-        <details>
-          <summary>{t('alunos.bots', { total: liga.bots.length })}</summary>
-          <ul className="clubes">{liga.bots.map((c) => <li key={c.id}><Escudo clube={c} /> {c.nome}</li>)}</ul>
-        </details>
-      </section>
-      {!arquivada && <Configuracoes key={`${liga.id}-${liga.status}`} liga={liga} aoMudar={setLiga} />}
-      <section className="painel">
-        <h2>{t('liga.outras')}</h2>
-        <div className="botoes">
-          <a className="botao secundario" href={`${BASE_API}${url}/exportar.csv`} download>{t('liga.exportar')}</a>
-          <button type="button" className="secundario" onClick={() => abrir('duplicar')}>{t('liga.duplicar')}</button>
-          {arquivada
-            ? <button type="button" className="secundario" onClick={() => mudar('POST', `${url}/desarquivar`)().catch((e) => setErro(e.message))}>{t('liga.desarquivar')}</button>
-            : <button type="button" className="secundario" onClick={() => abrir('arquivar')}>{t('liga.arquivar')}</button>}
-        </div>
-        <Erro>{erro}</Erro>
-        <h2>{t('liga.perigo')}</h2>
-        <div className="botoes">
-          {!arquivada && <button type="button" className="perigo" onClick={() => abrir('resetar')}>{t('liga.resetar')}</button>}
-          <button type="button" className="perigo" onClick={() => abrir('excluir')}>{t('liga.excluir')}</button>
-        </div>
-      </section>
+      {aba === 'relatorios' && <Relatorios liga={liga} />}
+      {aba === 'xp' && painel && <Xp liga={liga} modulos={painel.modulos} aoMudar={setLiga} />}
+      {aba === 'alunos' && (
+          <section className="painel">
+            <h2>{t('alunos.titulo', { total: liga.total_alunos })}</h2>
+            <Alunos liga={liga} abrir={abrir} />
+            <details>
+              <summary>{t('alunos.bots', { total: liga.bots.length })}</summary>
+              <ul className="clubes">{liga.bots.map((c) => <li key={c.id}><Escudo clube={c} /> {c.nome}</li>)}</ul>
+            </details>
+          </section>
+      )}
+      {aba === 'configuracoes' && (
+        <>
+          {!arquivada && <Configuracoes key={`${liga.id}-${liga.status}`} liga={liga} aoMudar={setLiga} />}
+          <section className="painel">
+            <h2>{t('liga.outras')}</h2>
+            <div className="botoes">
+              <a className="botao secundario" href={`${BASE_API}${url}/exportar.csv`} download>{t('liga.exportar')}</a>
+              <button type="button" className="secundario" onClick={() => abrir('duplicar')}>{t('liga.duplicar')}</button>
+              {arquivada
+                ? <button type="button" className="secundario" onClick={() => mudar('POST', `${url}/desarquivar`)().catch((e) => setErro(e.message))}>{t('liga.desarquivar')}</button>
+                : <button type="button" className="secundario" onClick={() => abrir('arquivar')}>{t('liga.arquivar')}</button>}
+            </div>
+            <Erro>{erro}</Erro>
+            <h2>{t('liga.perigo')}</h2>
+            <div className="botoes">
+              {!arquivada && <button type="button" className="perigo" onClick={() => abrir('resetar')}>{t('liga.resetar')}</button>}
+              <button type="button" className="perigo" onClick={() => abrir('excluir')}>{t('liga.excluir')}</button>
+            </div>
+          </section>
+        </>
+      )}
       {tipo && janelas[tipo]()}
     </Pagina>
   );

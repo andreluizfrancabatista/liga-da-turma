@@ -144,3 +144,14 @@ export function Janela({ titulo, texto, acao, perigo, aoConfirmar, aoFechar, can
     </dialog>
   );
 }
+
+/** Navegação por seções dentro de uma tela. `prefixo` é a chave dos rótulos em pt-BR.json. */
+export function Abas({ opcoes, atual, aoMudar, prefixo }) {
+  return (
+    <nav className="abas" aria-label={t(`${prefixo}.rotulo`)}>
+      {opcoes.map((a) => (
+        <button key={a} type="button" aria-current={a === atual ? 'page' : undefined} onClick={() => aoMudar(a)}>{t(`${prefixo}.${a}`)}</button>
+      ))}
+    </nav>
+  );
+}

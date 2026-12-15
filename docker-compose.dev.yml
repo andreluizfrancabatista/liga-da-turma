@@ -29,12 +29,38 @@ services:
       CHAVE_SECRETA: chave-somente-para-desenvolvimento-local
     volumes:
       - ./backend:/app
+      # Usados só pelos testes
       - ./frontend/src/i18n:/frontend/src/i18n:ro
+      - ./cliente:/cliente:ro
+      - ./notebooks:/notebooks:ro
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:
       banco:
         condition: service_healthy
+
+  # Faz as vezes do Colab no computador: o Colab de verdade não alcança o seu localhost.
+  #   docker compose -f docker-compose.dev.yml --profile notebook up
+  # Abra http://localhost:8888/lab
+  notebook:
+    profiles: [notebook]
+    image: python:3.13-slim
+    working_dir: /notebooks
+    command: >
+      sh -c "cp -r /cliente-src /tmp/cliente
+      && pip install -q jupyterlab pandas matplotlib requests /tmp/cliente
+      && cp -n /modelos/*.ipynb /notebooks/
+      ; jupyter lab --ip 0.0.0.0 --allow-root --no-browser --IdentityProvider.token=''"
+    environment:
+      LIGA_URL: http://api:8000/liga-da-turma
+    volumes:
+      - ./cliente:/cliente-src:ro
+      - ./notebooks:/modelos:ro
+      - notebooks-dev:/notebooks
+      - pip-dev:/root/.cache/pip
+    ports:
+      - "127.0.0.1:8888:8888"
+    depends_on: [api]
 
   banco:
     image: postgres:17-alpine
@@ -52,3 +78,5 @@ services:
 volumes:
   banco-dev:
   modulos-node:
+  notebooks-dev:
+  pip-dev:

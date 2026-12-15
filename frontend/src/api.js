@@ -15,15 +15,22 @@ export async function api(metodo, caminho, corpo) {
     resposta = await fetch(BASE_API + caminho, {
       method: metodo,
       credentials: 'same-origin',
-      headers: { 'X-Liga': '1', ...(corpo && { 'Content-Type': 'application/json' }) },
-      body: corpo && JSON.stringify(corpo),
+      // Com FormData (envio de imagem), o navegador define o Content-Type sozinho
+      headers: { 'X-Liga': '1', ...(corpo && !(corpo instanceof FormData) && { 'Content-Type': 'application/json' }) },
+      body: corpo instanceof FormData ? corpo : corpo && JSON.stringify(corpo),
     });
   } catch {
     throw new ErroApi('sem_conexao');
   }
   if (resposta.status === 204) return null;
+  if (resposta.status === 413) throw new ErroApi('imagem_grande');
   // Se o Nginx responder no lugar da API (por exemplo, durante uma atualização), não vem JSON
   const dados = await resposta.json().catch(() => null);
   if (!resposta.ok || dados === null) throw new ErroApi(dados?.erro ?? 'erro_interno', dados?.detalhes);
   return dados;
+}
+
+/** Abre o notebook-modelo que está no GitHub. O aluno salva a própria cópia no Drive. */
+export function linkColab(notebook) {
+  return `https://colab.research.google.com/github/andreluizfrancabatista/liga-da-turma/blob/main/notebooks/${notebook}`;
 }

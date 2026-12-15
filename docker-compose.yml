@@ -8,7 +8,9 @@ x-logs: &logs
 
 services:
   web:
-    build: ./frontend
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
     image: liga-da-turma-web:latest
     container_name: liga-da-turma-web
     restart: unless-stopped
