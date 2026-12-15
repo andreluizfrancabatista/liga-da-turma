@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "liga-da-turma"
+version = "1.0.0"
+description = "Biblioteca dos alunos da Liga da turma: busca dados e tarefas da rodada e envia respostas."
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "André Luiz França Batista" }]
+# O Colab já traz as duas. A instalação do jogo usa --no-deps para não mexer nas versões dele.
+dependencies = ["pandas>=2", "requests"]
+
+[tool.setuptools]
+packages = ["liga"]

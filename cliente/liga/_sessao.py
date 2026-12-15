@@ -1,0 +1,158 @@
+"""As funções que o aluno chama."""
+
+import io
+import os
+from getpass import getpass
+from pathlib import Path
+
+import pandas as pd
+
+from liga._api import VERSAO_API, ErroLiga, Servidor
+from liga._converter import converter
+
+_servidor: Servidor | None = None
+
+
+def _conectado() -> Servidor:
+    if _servidor is None:
+        raise ErroLiga("Conecte-se primeiro: rode liga.conectar() e informe o seu token.")
+    return _servidor
+
+
+def _xp(valor: float) -> str:
+    return f"{valor:g}".replace(".", ",")
+
+
+def _mostrar(texto: str) -> None:
+    """Markdown formatado no Colab; texto puro fora dele."""
+    try:
+        from IPython import get_ipython
+        from IPython.display import Markdown, display
+    except ImportError:
+        get_ipython = None
+    if get_ipython is not None and get_ipython() is not None:
+        display(Markdown(texto))
+    else:
+        print(texto)
+
+
+def _token_guardado() -> str | None:
+    """Variável de ambiente ou a aba Secrets (chave) do Colab, com o nome LIGA_TOKEN."""
+    if os.environ.get("LIGA_TOKEN"):
+        return os.environ["LIGA_TOKEN"]
+    try:
+        from google.colab import userdata
+
+        return userdata.get("LIGA_TOKEN")
+    except Exception:  # fora do Colab, sem o segredo ou sem permissão: segue e pergunta
+        return None
+
+
+def conectar(token: str | None = None, url: str | None = None) -> None:
+    """Conecta ao jogo. Sem argumentos, pergunta o token sem deixá-lo gravado no notebook."""
+    global _servidor
+    token = token or _token_guardado() or getpass("Cole o seu token da Liga da turma e tecle Enter: ")
+    servidor = Servidor(token.strip(), url)
+    eu = servidor.pedir("GET", "eu").json()
+    if eu.get("versao_minima", 1) > VERSAO_API:
+        raise ErroLiga("Esta biblioteca está desatualizada. Rode de novo a célula de instalação e reinicie a sessão.")
+    _servidor = servidor
+    print(f"Conectado: {eu['clube']}, na liga {eu['liga']}.")
+    if eu["status_liga"] != "ativa":
+        print("A liga não está em andamento agora, então ainda não há tarefas.")
+
+
+def _rodada() -> dict:
+    return _conectado().pedir("GET", "rodada").json()
+
+
+def _tarefa(codigo: str) -> dict | None:
+    lista = _rodada()["tarefas"]
+    procurado = str(codigo).strip().lower()
+    for tarefa in lista:
+        if tarefa["codigo"] == procurado:
+            return tarefa
+    if procurado == "aq":
+        print("Esta rodada não tem aquecimento: ele começa na segunda rodada da liga.")
+        return None
+    raise ErroLiga(f"Não existe a tarefa {codigo!r}. As desta rodada são: {', '.join(t['codigo'] for t in lista)}.")
+
+
+def _situacao(t: dict) -> str:
+    if t["concluida"]:
+        return "concluída"
+    return f"tentou {t['tentativas']}x" if t["tentativas"] else "a fazer"
+
+
+def tarefas() -> pd.DataFrame:
+    """As tarefas da rodada, com a situação e o XP de cada uma."""
+    linhas = [
+        {
+            "tarefa": t["codigo"],
+            "título": t["titulo"],
+            "situação": _situacao(t),
+            "XP": f"{_xp(t['xp'])} de {_xp(t['xp_maximo'])}",
+            "dicas vistas": f"{t['dicas_vistas']} de {t['total_dicas']}",
+        }
+        for t in _rodada()["tarefas"]
+    ]
+    return pd.DataFrame(linhas).set_index("tarefa")
+
+
+def tabelas() -> None:
+    """Mostra as tabelas da rodada e o significado de cada coluna."""
+    partes = []
+    for t in _rodada()["tabelas"]:
+        partes += [f"### {t['nome']}", t["descricao"], ""]
+        partes += [f"- `{coluna}`: {texto}" for coluna, texto in t["colunas"].items()] + [""]
+    _mostrar("\n".join(partes))
+
+
+def _csv(nome: str) -> bytes:
+    return _conectado().pedir("GET", f"dados/{str(nome).strip()}").content
+
+
+def dados(nome: str) -> pd.DataFrame:
+    """Uma tabela da rodada, lida com pd.read_csv e sem nenhum tratamento."""
+    return pd.read_csv(io.BytesIO(_csv(nome)))
+
+
+def baixar(nome: str) -> str:
+    """Salva a tabela como arquivo CSV e devolve o nome dele, para você mesmo abrir com pd.read_csv."""
+    arquivo = Path(f"{nome}.csv")
+    arquivo.write_bytes(_csv(nome))
+    return str(arquivo)
+
+
+def enunciado(codigo: str) -> None:
+    """Mostra o que a tarefa pede."""
+    t = _tarefa(codigo)
+    if t:
+        _mostrar(f"### {t['codigo']}: {t['titulo']} ({_xp(t['xp_maximo'])} XP)\n\n{t['enunciado']}")
+
+
+def dica(codigo: str) -> None:
+    """Mostra a próxima dica da tarefa. Fica registrado, mas não tira XP."""
+    t = _tarefa(codigo)
+    if not t:
+        return
+    d = _conectado().pedir("POST", f"dicas/{t['codigo']}").json()
+    if d["dica"]:
+        _mostrar(f"**Dica {d['numero']} de {d['total']}:** {d['dica']}")
+    else:
+        print("Você já viu todas as dicas desta tarefa. Peça ajuda ao professor.")
+
+
+def enviar(codigo: str, resposta) -> None:
+    """Envia a resposta e mostra a correção. Vale a melhor entrega: errar não tira nada."""
+    if str(codigo).strip().lower() == "aq" and _tarefa(codigo) is None:
+        return
+    r = _conectado().pedir("POST", f"entregas/{str(codigo).strip()}", {"resposta": converter(resposta)}).json()
+    if r["correta"]:
+        _mostrar(f"✅ **{r['mensagem']}** XP desta tarefa: {_xp(r['xp'])} de {_xp(r['xp_maximo'])}.")
+    else:
+        _mostrar(f"❌ {r['mensagem']}")
+        if r["ja_concluida"]:
+            print(f"Você já tinha acertado esta tarefa. Os seus {_xp(r['xp'])} XP continuam valendo.")
+    if r["decisao_liberada"]:
+        print("A decisão do clube está liberada na aba Rodada do jogo.")
