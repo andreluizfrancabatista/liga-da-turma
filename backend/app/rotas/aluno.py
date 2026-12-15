@@ -1,0 +1,122 @@
+import re
+
+from fastapi import APIRouter, Request, Response
+from sqlalchemy import delete, select
+
+from app import esquemas as s
+from app.dependencias import COOKIE_ALUNO, AlunoAtual, AlunoColab, Banco, Ip, apagar_cookie, definir_cookie
+from app.erros import ErroApi
+from app.limites import consumir, liberar
+from app.modelos import Aluno, Clube, Liga, Sessao, StatusLiga
+from app.rotas import saidas
+from app.seguranca import conferir_hash, criar_sessao, encerrar_sessao, gerar_hash, token_colab
+from app.servicos import ligas, nomes, pins
+
+rotas = APIRouter()
+
+
+def _liga_pelo_codigo(db, codigo: str) -> Liga | None:
+    consulta = select(Liga).where(Liga.codigo == ligas.normalizar_codigo(codigo), Liga.status != StatusLiga.ARQUIVADA)
+    return db.scalar(consulta)
+
+
+@rotas.post("/entrar", status_code=201)
+def entrar(dados: s.EntrarNaLiga, resposta: Response, db: Banco, ip: Ip) -> s.EstadoAluno:
+    consumir("entrar-ip", ip, 300, 600)
+    pin = pins.validar(dados.pin)
+    encontrada = _liga_pelo_codigo(db, dados.codigo)
+    if encontrada is None:
+        consumir("codigo-errado-ip", ip, 60, 600)
+        raise ErroApi("codigo_liga_invalido")
+    pin_hash = gerar_hash(pin)  # antes da trava: é a parte lenta
+    liga = ligas.carregar(db, encontrada.id, travar=True)
+    if liga is None:
+        raise ErroApi("codigo_liga_invalido")
+    aluno = ligas.ocupar_vaga(liga, dados.nome_clube, dados.nome_aluno, pin_hash)
+    db.flush()
+    definir_cookie(resposta, COOKIE_ALUNO, criar_sessao(db, aluno_id=aluno.id))
+    db.commit()
+    db.refresh(aluno)
+    return saidas.estado_aluno(aluno)
+
+
+@rotas.post("/aluno/login")
+def login(dados: s.LoginAluno, resposta: Response, db: Banco, ip: Ip) -> s.EstadoAluno:
+    consumir("login-aluno-ip", ip, 300, 600)
+    liga = _liga_pelo_codigo(db, dados.codigo)
+    aluno = None
+    if liga is not None:
+        aluno = db.scalar(
+            select(Aluno).join(Clube).where(Clube.liga_id == liga.id, Clube.nome_chave == nomes.chave(dados.nome_clube))
+        )
+    if aluno is not None:
+        consumir("login-aluno", aluno.id, 10, 900)
+    if not conferir_hash(aluno.pin_hash if aluno else None, dados.pin):
+        raise ErroApi("login_invalido")
+    liberar("login-aluno", aluno.id)
+    definir_cookie(resposta, COOKIE_ALUNO, criar_sessao(db, aluno_id=aluno.id))
+    db.commit()
+    return saidas.estado_aluno(aluno)
+
+
+@rotas.post("/aluno/logout", status_code=204)
+def logout(request: Request, resposta: Response, db: Banco) -> None:
+    encerrar_sessao(db, request.cookies.get(COOKIE_ALUNO))
+    db.commit()
+    apagar_cookie(resposta, COOKIE_ALUNO)
+
+
+@rotas.get("/aluno/estado")
+def estado(aluno: AlunoAtual) -> s.EstadoAluno:
+    return saidas.estado_aluno(aluno)
+
+
+@rotas.put("/aluno/clube")
+def editar_clube(dados: s.EditarClube, aluno: AlunoAtual, db: Banco) -> s.EstadoAluno:
+    liga = ligas.carregar(db, aluno.clube.liga_id, travar=True)
+    ligas.exigir_status(liga, StatusLiga.PREPARACAO, StatusLiga.ATIVA)
+    cores = [dados.cor_primaria.upper(), dados.cor_secundaria.upper()]
+    if not all(re.fullmatch(r"#[0-9A-F]{6}", cor) for cor in cores):
+        raise ErroApi("cor_invalida")
+    if cores[0] == cores[1]:
+        raise ErroApi("cores_iguais")
+    if dados.nome != aluno.clube.nome:
+        consumir("renomear-clube", aluno.id, 10, 3600)
+        ligas.renomear_clube(liga, aluno.clube, dados.nome)
+    aluno.clube.cor_primaria, aluno.clube.cor_secundaria = cores
+    db.commit()
+    return saidas.estado_aluno(aluno)
+
+
+@rotas.put("/aluno/pin", status_code=204)
+def trocar_pin(dados: s.TrocarPin, request: Request, resposta: Response, aluno: AlunoAtual, db: Banco) -> None:
+    novo = pins.validar(dados.pin_novo)
+    consumir("trocar-pin", aluno.id, 10, 900)
+    if not conferir_hash(aluno.pin_hash, dados.pin_atual):
+        raise ErroApi("login_invalido")
+    aluno.pin_hash = gerar_hash(novo)
+    # Encerra as outras sessões (por exemplo, a esquecida no laboratório) e mantém esta
+    db.execute(delete(Sessao).where(Sessao.aluno_id == aluno.id))
+    definir_cookie(resposta, COOKIE_ALUNO, criar_sessao(db, aluno_id=aluno.id))
+    db.commit()
+
+
+@rotas.get("/aluno/token")
+def ver_token(aluno: AlunoAtual) -> s.TokenSaida:
+    return s.TokenSaida(token=token_colab(aluno))
+
+
+@rotas.post("/aluno/token")
+def novo_token(aluno: AlunoAtual, db: Banco) -> s.TokenSaida:
+    consumir("novo-token", aluno.id, 20, 3600)
+    aluno.versao_token += 1
+    db.commit()
+    return s.TokenSaida(token=token_colab(aluno))
+
+
+# ------------------------------------------------------------ Colab
+@rotas.get("/colab/eu")
+def colab_eu(aluno: AlunoColab) -> dict:
+    """Primeira chamada da biblioteca: confirma o token. Tarefas e envios entram na etapa 3."""
+    liga = aluno.clube.liga
+    return {"clube": aluno.clube.nome, "liga": liga.nome, "status_liga": liga.status}

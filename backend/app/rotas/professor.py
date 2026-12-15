@@ -1,0 +1,189 @@
+from fastapi import APIRouter, Request, Response
+from sqlalchemy import delete, select
+from sqlalchemy.orm import selectinload
+
+from app import esquemas as s
+from app.dependencias import (
+    COOKIE_PROFESSOR,
+    AlunoAlteracao,
+    Banco,
+    Ip,
+    LigaAlteracao,
+    LigaLeitura,
+    ProfessorAtual,
+    apagar_cookie,
+    definir_cookie,
+)
+from app.erros import ErroApi
+from app.limites import consumir, liberar
+from app.modelos import Clube, Liga, Professor, Sessao, StatusLiga
+from app.rotas import saidas
+from app.seguranca import conferir_hash, criar_sessao, encerrar_sessao, gerar_hash
+from app.servicos import exportacao, ligas, nomes, pins
+
+rotas = APIRouter()
+
+
+# ------------------------------------------------------------ conta
+@rotas.post("/professor/login")
+def login(dados: s.LoginProfessor, resposta: Response, db: Banco, ip: Ip) -> s.ProfessorSaida:
+    email = dados.email.strip().lower()
+    consumir("login-professor-ip", ip, 60, 900)
+    # Por e-mail e IP: alguém de fora não consegue trancar a conta do professor
+    consumir("login-professor", (email, ip), 10, 900)
+    professor = db.scalar(select(Professor).where(Professor.email == email, Professor.ativo))
+    if not conferir_hash(professor.senha_hash if professor else None, dados.senha):
+        raise ErroApi("login_invalido")
+    liberar("login-professor", (email, ip))
+    definir_cookie(resposta, COOKIE_PROFESSOR, criar_sessao(db, professor_id=professor.id))
+    db.commit()
+    return s.ProfessorSaida(nome=professor.nome, email=professor.email)
+
+
+@rotas.post("/professor/logout", status_code=204)
+def logout(request: Request, resposta: Response, db: Banco) -> None:
+    encerrar_sessao(db, request.cookies.get(COOKIE_PROFESSOR))
+    db.commit()
+    apagar_cookie(resposta, COOKIE_PROFESSOR)
+
+
+@rotas.get("/professor/eu")
+def eu(professor: ProfessorAtual) -> s.ProfessorSaida:
+    return s.ProfessorSaida(nome=professor.nome, email=professor.email)
+
+
+# ------------------------------------------------------------ ligas
+@rotas.get("/ligas")
+def listar_ligas(db: Banco, professor: ProfessorAtual) -> list[s.LigaResumo]:
+    consulta = (
+        select(Liga)
+        .where(Liga.professor_id == professor.id)
+        .options(selectinload(Liga.clubes).selectinload(Clube.aluno))
+        .order_by(Liga.criada_em.desc(), Liga.id.desc())
+    )
+    return [saidas.liga_resumo(liga) for liga in db.scalars(consulta)]
+
+
+@rotas.post("/ligas", status_code=201)
+def criar_liga(dados: s.CriarLiga, db: Banco, professor: ProfessorAtual) -> s.LigaDetalhe:
+    liga = ligas.criar(db, professor, dados.nome, dados.configuracoes)
+    db.commit()
+    return saidas.liga_detalhe(liga)
+
+
+@rotas.get("/ligas/{liga_id}")
+def ver_liga(liga: LigaLeitura) -> s.LigaDetalhe:
+    return saidas.liga_detalhe(liga)
+
+
+@rotas.patch("/ligas/{liga_id}")
+def editar_liga(dados: s.EditarLiga, liga: LigaAlteracao, db: Banco) -> s.LigaDetalhe:
+    ligas.editar(liga, dados.nome, dados.configuracoes)
+    db.commit()
+    return saidas.liga_detalhe(liga)
+
+
+@rotas.post("/ligas/{liga_id}/ativar")
+def ativar_liga(liga: LigaAlteracao, db: Banco) -> s.LigaDetalhe:
+    ligas.ativar(liga)
+    db.commit()
+    return saidas.liga_detalhe(liga)
+
+
+@rotas.post("/ligas/{liga_id}/encerrar")
+def encerrar_liga(liga: LigaAlteracao, db: Banco) -> s.LigaDetalhe:
+    ligas.encerrar(liga)
+    db.commit()
+    return saidas.liga_detalhe(liga)
+
+
+@rotas.post("/ligas/{liga_id}/arquivar")
+def arquivar_liga(liga: LigaAlteracao, db: Banco) -> s.LigaDetalhe:
+    ligas.arquivar(liga)
+    db.commit()
+    return saidas.liga_detalhe(liga)
+
+
+@rotas.post("/ligas/{liga_id}/desarquivar")
+def desarquivar_liga(liga: LigaAlteracao, db: Banco) -> s.LigaDetalhe:
+    ligas.desarquivar(liga)
+    db.commit()
+    return saidas.liga_detalhe(liga)
+
+
+@rotas.post("/ligas/{liga_id}/codigo")
+def trocar_codigo(liga: LigaAlteracao, db: Banco) -> s.LigaDetalhe:
+    ligas.trocar_codigo(db, liga)
+    db.commit()
+    return saidas.liga_detalhe(liga)
+
+
+@rotas.post("/ligas/{liga_id}/duplicar", status_code=201)
+def duplicar_liga(dados: s.DuplicarLiga, liga: LigaLeitura, db: Banco, professor: ProfessorAtual) -> s.LigaDetalhe:
+    nova = ligas.criar(db, professor, dados.nome, s.ConfiguracoesLiga(**liga.configuracoes))
+    db.commit()
+    return saidas.liga_detalhe(nova)
+
+
+@rotas.post("/ligas/{liga_id}/resetar")
+def resetar_liga(dados: s.ResetarLiga, liga: LigaAlteracao, db: Banco) -> s.LigaDetalhe:
+    ligas.confirmar_nome(liga, dados.confirmacao)
+    ligas.resetar(db, liga, dados.manter_alunos)
+    db.commit()
+    return saidas.liga_detalhe(liga)
+
+
+@rotas.delete("/ligas/{liga_id}", status_code=204)
+def excluir_liga(dados: s.ConfirmarNome, liga: LigaAlteracao, db: Banco) -> None:
+    ligas.confirmar_nome(liga, dados.confirmacao)
+    db.delete(liga)
+    db.commit()
+
+
+@rotas.get("/ligas/{liga_id}/exportar.csv")
+def exportar(liga: LigaLeitura) -> Response:
+    arquivo = nomes.chave(liga.nome).replace(" ", "-")[:60]
+    return Response(
+        exportacao.csv_alunos(liga),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{arquivo}.csv"'},
+    )
+
+
+# ------------------------------------------------------------ alunos
+def _liga_editavel(aluno) -> Liga:
+    ligas.exigir_status(aluno.clube.liga, StatusLiga.PREPARACAO, StatusLiga.ATIVA, StatusLiga.ENCERRADA)
+    return aluno.clube.liga
+
+
+@rotas.patch("/alunos/{aluno_id}")
+def editar_aluno(dados: s.EditarAluno, aluno: AlunoAlteracao, db: Banco) -> s.LigaDetalhe:
+    liga = _liga_editavel(aluno)
+    if dados.nome is not None:
+        aluno.nome = nomes.limpar(dados.nome, maximo=100)
+    if dados.nome_clube is not None:
+        ligas.renomear_clube(liga, aluno.clube, dados.nome_clube)
+    db.commit()
+    return saidas.liga_detalhe(liga)
+
+
+@rotas.post("/alunos/{aluno_id}/pin")
+def redefinir_pin(aluno: AlunoAlteracao, db: Banco) -> s.PinSaida:
+    """Sorteia um PIN novo, mostrado uma única vez, e encerra as sessões abertas do aluno."""
+    _liga_editavel(aluno)
+    pin = pins.sortear()
+    aluno.pin_hash = gerar_hash(pin)
+    db.execute(delete(Sessao).where(Sessao.aluno_id == aluno.id))
+    db.commit()
+    liberar("login-aluno", aluno.id)
+    return s.PinSaida(pin=pin)
+
+
+@rotas.delete("/alunos/{aluno_id}")
+def remover_aluno(aluno: AlunoAlteracao, db: Banco) -> s.LigaDetalhe:
+    # Permitido também em liga arquivada: é como se atende a um pedido de exclusão de dados
+    liga = aluno.clube.liga
+    ligas.remover_aluno(db, liga, aluno)
+    db.commit()
+    db.expire_all()
+    return saidas.liga_detalhe(liga)
