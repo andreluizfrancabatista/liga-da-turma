@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
-import { Campo, CampoPin, Copiar, Erro, Escudo, Feito, Janela, Pagina, useAcao } from '../componentes.jsx';
+import { Campo, CampoPin, Copiar, Erro, Escudo, Feito, Janela, Pagina, useAcao, useDados } from '../componentes.jsx';
 import { t } from '../i18n/index.js';
+import Campeonato from './Campeonato.jsx';
+import Elenco from './Elenco.jsx';
 
 function Identidade({ clube, aoSalvar }) {
   const { ocupado, erro, executar } = useAcao();
@@ -91,19 +93,53 @@ function TrocarPin() {
   );
 }
 
+function Rodada({ atual, liga }) {
+  const { rodada, jogos } = atual;
+  return (
+    <section className="painel">
+      {rodada ? (
+        <>
+          <h2>{t('aluno.rodada.titulo', { numero: rodada.numero })}</h2>
+          <p>{t(`aluno.rodada.${rodada.status}`)}</p>
+          <dl className="ficha">
+            <dt>{t('aluno.rodada.modulo')}</dt><dd>{t(`modulos.${rodada.modulo}.titulo`)}</dd>
+            <dt>{t('aluno.rodada.decisao')}</dt><dd>{t(`modulos.${rodada.modulo}.decisao`)}</dd>
+          </dl>
+          {rodada.com_sujeira && <p>{t('aluno.rodada.sujeira')}</p>}
+        </>
+      ) : liga.status === 'ativa' && <p>{t('aluno.rodada.nenhuma')}</p>}
+      {jogos.length > 0 && (
+        <>
+          <h3>{t(jogos.length > 1 ? 'aluno.rodada.proximos' : 'aluno.rodada.proximo')}</h3>
+          <ul className="clubes">
+            {jogos.map((j) => (
+              <li key={j.jornada}>
+                <Escudo clube={j.adversario} /> <b>{j.adversario.nome}</b>{' '}
+                <small>{t('aluno.rodada.jornada', { numero: j.jornada })}, {t(j.mando ? 'aluno.rodada.em_casa' : 'aluno.rodada.fora')}</small>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
+
+const ABAS = ['rodada', 'campeonato', 'elenco', 'clube'];
+
 export default function Clube() {
   const navegar = useNavigate();
-  const [estado, setEstado] = useState(null);
-  const { erro, setErro } = useAcao();
-  useEffect(() => {
-    api('GET', 'aluno/estado').then(setEstado, (e) =>
-      e.codigo === 'nao_autenticado' ? navegar('/voltar', { replace: true }) : setErro(e.message));
-  }, [navegar, setErro]);
+  const deslogar = () => navegar('/voltar', { replace: true });
+  // Consulta leve e frequente. Quando a situação muda, os dados maiores são buscados de novo.
+  const { dados: atual } = useDados('aluno/rodada', { intervalo: 5000, aoDeslogar: deslogar });
+  const versao = atual ? `${atual.jornadas_publicadas}-${atual.rodada?.id}-${atual.rodada?.status}-${atual.jogos[0]?.jornada}` : '';
+  const { dados: estado, erro, setDados: setEstado } = useDados('aluno/estado', { aoDeslogar: deslogar, versao });
+  const [aba, setAba] = useState('rodada');
   const sair = async () => {
     await api('POST', 'aluno/logout').catch(() => {});
     navegar('/');
   };
-  if (!estado) return <Pagina>{erro ? <Erro>{erro}</Erro> : <p>{t('geral.carregando')}</p>}</Pagina>;
+  if (!estado || !atual) return <Pagina>{erro ? <Erro>{erro}</Erro> : <p>{t('geral.carregando')}</p>}</Pagina>;
   const { clube, liga } = estado;
   return (
     <Pagina contexto={liga.nome} aoSair={sair}>
@@ -114,26 +150,26 @@ export default function Clube() {
           <p>{t('aluno.ola', { nome: estado.nome })}</p>
         </div>
       </div>
-      <p className="aviso">{t(`aluno.status.${liga.status}`)}</p>
-      <div className="duas-colunas">
-        <div>
+      <nav className="abas" aria-label={t('aluno.abas.rotulo')}>
+        {ABAS.map((a) => (
+          <button key={a} type="button" aria-current={a === aba ? 'page' : undefined} onClick={() => setAba(a)}>{t(`aluno.abas.${a}`)}</button>
+        ))}
+      </nav>
+      {aba === 'rodada' && (
+        <>
+          <p className="aviso">{t(`aluno.status.${liga.status}`)}</p>
+          {liga.status === 'ativa' && <Rodada atual={atual} liga={liga} />}
           <Token />
+        </>
+      )}
+      {aba === 'campeonato' && <Campeonato base="aluno" versao={versao} meuClube={clube.id} />}
+      {aba === 'elenco' && <Elenco versao={versao} />}
+      {aba === 'clube' && (
+        <div className="estreito">
           {liga.status !== 'encerrada' && <Identidade clube={clube} aoSalvar={setEstado} />}
           <TrocarPin />
         </div>
-        <section className="painel">
-          <h2>{t('aluno.clubes')}</h2>
-          <ul className="clubes">
-            {estado.clubes.map((c) => (
-              <li key={c.id}>
-                <Escudo clube={c} /> {c.nome}
-                {c.id === clube.id && <span className="etiqueta destaque">{t('aluno.seu')}</span>}
-                {c.bot && <span className="etiqueta">{t('aluno.bot')}</span>}
-              </li>
-            ))}
-          </ul>
-        </section>
-      </div>
+      )}
     </Pagina>
   );
 }

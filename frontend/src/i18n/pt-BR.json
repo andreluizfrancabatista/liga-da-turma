@@ -48,7 +48,7 @@
     "ola": "Cientista de dados: {nome}",
     "status": {
       "preparacao": "A liga ainda não começou. Aproveite para cuidar da identidade do clube.",
-      "ativa": "A liga está em andamento. As rodadas entram na próxima versão do jogo.",
+      "ativa": "A liga está em andamento. As tarefas de código entram na próxima versão do jogo; por enquanto, todos os clubes jogam com a decisão neutra.",
       "encerrada": "Esta liga foi encerrada."
     },
     "identidade": {
@@ -71,9 +71,27 @@
       "novo": "Novo PIN",
       "feito": "PIN trocado. Os outros computadores foram desconectados."
     },
-    "clubes": "Clubes da liga",
-    "seu": "seu clube",
-    "bot": "bot"
+    "abas": {
+      "rotulo": "Seções do clube",
+      "rodada": "Rodada",
+      "campeonato": "Campeonato",
+      "elenco": "Elenco",
+      "clube": "Meu clube"
+    },
+    "rodada": {
+      "nenhuma": "Nenhuma rodada aberta agora. Esta tela se atualiza sozinha quando o professor abrir uma.",
+      "titulo": "Rodada {numero}",
+      "aberta": "Aberta até o professor fechar. Terminar antes não dá vantagem.",
+      "fechada": "Rodada fechada. Os resultados aparecem aqui quando o professor publicar.",
+      "sujeira": "Os dados desta rodada vêm com sujeira.",
+      "modulo": "Módulo",
+      "decisao": "Decisão do clube",
+      "proximo": "Próximo adversário",
+      "proximos": "Próximos adversários",
+      "jornada": "Jornada {numero}",
+      "em_casa": "em casa",
+      "fora": "fora de casa"
+    }
   },
   "login_professor": {
     "titulo": "Painel do professor",
@@ -107,7 +125,7 @@
     "codigo_trocar": "Trocar código",
     "codigo_confirma": "O código atual deixa de funcionar, também para os alunos que já entraram: eles usam o código no login. Passe o novo código para a turma.",
     "ativar": "Iniciar liga",
-    "ativar_confirma": "Depois de iniciada, o número de clubes não muda mais. Quem chegar depois assume um clube bot.",
+    "ativar_confirma": "Cria os elencos, o calendário e a temporada passada. Depois, o número de clubes não muda mais: quem chegar assume um clube bot.",
     "encerrar": "Encerrar liga",
     "encerrar_confirma": "Ninguém mais entra na liga e não haverá novas rodadas. Os alunos ainda podem consultá-la.",
     "arquivar": "Arquivar",
@@ -167,6 +185,160 @@
     "dados_invalidos": "Confira os campos preenchidos.",
     "muitas_tentativas": "Muitas tentativas. Espere {minutos} min e tente de novo.",
     "erro_interno": "Algo falhou no servidor. Tente de novo em instantes.",
-    "sem_conexao": "Sem conexão com o servidor. Verifique a internet e tente de novo."
+    "sem_conexao": "Sem conexão com o servidor. Verifique a internet e tente de novo.",
+    "rodada_pendente": "Já existe uma rodada em andamento. Publique os resultados ou cancele a rodada antes.",
+    "sem_rodada": "Essa rodada não está mais nessa situação. Recarregue a página."
+  },
+  "rodadas": {
+    "titulo": "Rodadas",
+    "sem_ativa": "Inicie a liga para abrir a primeira rodada.",
+    "abrir": "Abrir rodada",
+    "abrir_texto": "A ordem é só uma sugestão: você pode pular ou repetir módulos.",
+    "modulo": "Módulo",
+    "sugerido": "sugerido",
+    "nunca": "ainda não rodado",
+    "uma_vez": "rodado 1 vez",
+    "vezes": "rodado {total} vezes",
+    "sujeira": "Incluir sujeira nos dados",
+    "sujeira_ajuda": "Mistura limpeza de dados ao módulo. Terá efeito quando as tarefas entrarem, na etapa 3.",
+    "jornadas": "Partidas por clube ao fechar",
+    "jornadas_ajuda": "De 1 a 5. Normalmente 1.",
+    "em_andamento": "Rodada {numero}: {modulo}",
+    "aberta": "Aberta desde {data}. Os alunos podem entregar até você fechar.",
+    "fechada": "As partidas já foram simuladas. A turma ainda não vê os resultados: confira abaixo e publique quando quiser.",
+    "com_sujeira": "com sujeira",
+    "fechar": "Fechar rodada",
+    "fechar_texto": "Simula as partidas e encerra as entregas. Não dá para reabrir. A turma só vê os resultados depois que você publicar.",
+    "cancelar": "Cancelar rodada",
+    "cancelar_texto": "Desfaz a abertura. Use se escolheu o módulo errado.",
+    "voltar": "Manter aberta",
+    "publicar": "Publicar resultados",
+    "historico": "Rodadas publicadas ({total})"
+  },
+  "campeonato": {
+    "tabela": "Classificação",
+    "resultados": "Resultados",
+    "vazio": "Nenhuma partida ainda.",
+    "pos": "Pos.",
+    "clube": "Clube",
+    "p": "P",
+    "j": "J",
+    "v": "V",
+    "e": "E",
+    "d": "D",
+    "gp": "GP",
+    "gc": "GC",
+    "sg": "SG",
+    "ultimos": "Últimos 5",
+    "p_longo": "Pontos",
+    "j_longo": "Jogos",
+    "v_longo": "Vitórias",
+    "e_longo": "Empates",
+    "d_longo": "Derrotas",
+    "gp_longo": "Gols marcados",
+    "gc_longo": "Gols sofridos",
+    "sg_longo": "Saldo de gols",
+    "criterio": "Desempate: vitórias, saldo de gols e gols marcados.",
+    "jornada": "Jornada {numero}",
+    "anterior": "Jornada anterior",
+    "proxima": "Próxima jornada",
+    "oculta": "não publicada",
+    "ver": "Ver {casa} {gols_casa} x {gols_fora} {fora}"
+  },
+  "partida": {
+    "lances": "Principais lances",
+    "sem_lances": "Sem gols, cartões vermelhos ou lesões.",
+    "numeros": "Números do jogo",
+    "gol": "Gol de {nome}",
+    "gol_penalti": "Gol de {nome}, de pênalti",
+    "gol_assistencia": "Gol de {nome}, com passe de {garcom}",
+    "cartao_vermelho": "{nome} é expulso",
+    "lesao": "{nome} sai lesionado",
+    "posse": "Posse (%)",
+    "finalizacoes": "Finalizações",
+    "no_alvo": "No alvo",
+    "xg": "Gols esperados (xG)",
+    "passes_certos": "Passes certos",
+    "escanteios": "Escanteios",
+    "faltas": "Faltas",
+    "amarelos": "Cartões amarelos"
+  },
+  "elenco": {
+    "titulo": "Elenco",
+    "vazio": "O elenco é formado quando o professor inicia a liga.",
+    "numero": "Nº",
+    "nome": "Jogador",
+    "posicao": "Posição",
+    "idade": "Idade",
+    "jogos": "Jogos",
+    "gols": "Gols",
+    "assistencias": "Assist.",
+    "nota": "Nota média",
+    "situacao": "Situação",
+    "apto": "Disponível",
+    "fora_uma": "Lesionado: perde 1 partida",
+    "fora": "Lesionado: perde {total} partidas",
+    "posicoes": {
+      "GOL": "Goleiro",
+      "ZAG": "Zagueiro",
+      "LAT": "Lateral",
+      "VOL": "Volante",
+      "MEI": "Meia",
+      "ATA": "Atacante"
+    }
+  },
+  "modulos": {
+    "limpeza-1": {
+      "titulo": "Primeiro contato e Limpeza I",
+      "decisao": "Corrigir o cadastro do elenco para liberar a escalação"
+    },
+    "limpeza-2": {
+      "titulo": "Limpeza II e Estatística descritiva",
+      "decisao": "Escolher os cobradores de pênalti e de falta"
+    },
+    "visualizacao": {
+      "titulo": "Visualização",
+      "decisao": "Ajustar a tática na faixa de minutos em que o time mais sofre"
+    },
+    "correlacao": {
+      "titulo": "Correlação e relações",
+      "decisao": "Montar o plano de treino"
+    },
+    "atributos": {
+      "titulo": "Engenharia de atributos",
+      "decisao": "Escalar o time pelo índice de forma"
+    },
+    "regressao-linear": {
+      "titulo": "Regressão linear",
+      "decisao": "Definir o esquema defensivo contra o próximo adversário"
+    },
+    "regressao-logistica": {
+      "titulo": "Regressão logística",
+      "decisao": "Decidir quem poupar pelo risco de lesão"
+    },
+    "knn": {
+      "titulo": "KNN",
+      "decisao": "Decidir quem poupar e escolher o substituto mais parecido"
+    },
+    "arvore": {
+      "titulo": "Árvore de decisão",
+      "decisao": "Decidir quem poupar com regras que o técnico entende"
+    },
+    "random-forest": {
+      "titulo": "Random Forest",
+      "decisao": "Escolher o modelo oficial do clube e o foco do treino"
+    },
+    "agrupamento": {
+      "titulo": "Agrupamento",
+      "decisao": "Escolher a formação contra o estilo do adversário"
+    },
+    "pycaret": {
+      "titulo": "PyCaret",
+      "decisao": "Escolher entre os seus modelos e o AutoML"
+    },
+    "extra": {
+      "titulo": "Extra: séries temporais e anomalias",
+      "decisao": "Definir a carga de treino da semana"
+    }
   }
 }

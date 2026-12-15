@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, BASE_API } from '../api.js';
-import { Campo, Copiar, Erro, Escudo, Feito, Janela, Pagina, useAcao } from '../componentes.jsx';
+import { Campo, Copiar, Erro, Escudo, Feito, Janela, Pagina, useAcao, useDados } from '../componentes.jsx';
 import { data, t } from '../i18n/index.js';
+import Campeonato from './Campeonato.jsx';
 import { CamposConfiguracao, lerConfiguracao } from './Ligas.jsx';
+import Rodadas from './Rodadas.jsx';
 
 function Configuracoes({ liga, aoMudar }) {
   const { ocupado, erro, executar } = useAcao();
@@ -66,6 +68,7 @@ export default function Liga() {
   const [liga, setLiga] = useState(null);
   const [janela, setJanela] = useState(null);
   const { erro, setErro } = useAcao();
+  const { dados: painel, setDados: setPainel } = useDados(`ligas/${id}/rodadas`, { versao: liga?.status });
   useEffect(() => {
     setLiga(null);
     api('GET', `ligas/${id}`).then(setLiga, (e) =>
@@ -175,6 +178,10 @@ export default function Liga() {
             {liga.status === 'ativa' && <button type="button" onClick={() => abrir('encerrar')}>{t('liga.encerrar')}</button>}
           </div>
         </section>
+      )}
+      {painel && <Rodadas liga={liga} painel={painel} aoMudar={setPainel} />}
+      {painel && (painel.em_andamento?.status === 'fechada' || painel.historico.length > 0) && (
+        <Campeonato base={url} versao={`${painel.em_andamento?.id}-${painel.em_andamento?.status}-${painel.historico.length}`} />
       )}
       <section className="painel">
         <h2>{t('alunos.titulo', { total: liga.total_alunos })}</h2>

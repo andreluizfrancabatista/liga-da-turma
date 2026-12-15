@@ -96,3 +96,52 @@ details[open] > summary { margin-bottom: 1rem; }
 dialog { width: min(32rem, calc(100vw - 2rem)); border: 0; border-radius: 6px; padding: 1.5rem; color: inherit; }
 dialog::backdrop { background: #0b1f2acc; }
 dialog .botoes { justify-content: flex-end; margin-bottom: 0; }
+
+h3 { font-size: 1.1rem; margin: 1rem 0 .4rem; }
+.numero { text-align: right; font-variant-numeric: tabular-nums; }
+abbr { text-decoration: none; }
+.abas { display: flex; flex-wrap: wrap; gap: .25rem; margin-bottom: 1rem; border-bottom: 2px solid var(--petroleo); }
+.abas button { background: none; border: 0; color: var(--petroleo); border-radius: 4px 4px 0 0; }
+.abas button:hover { background: #dfe8ec; }
+.abas button[aria-current] { background: var(--petroleo); color: #fff; }
+.ficha { display: grid; grid-template-columns: max-content 1fr; gap: .3rem 1rem; margin: 0 0 1rem; }
+.ficha dt { color: var(--texto-fraco); }
+.ficha dd { margin: 0; font-weight: 600; }
+.rodada-atual { border-left: 4px solid var(--ambar); padding-left: 1rem; margin-bottom: 1rem; }
+.rodada-atual h3 { margin-top: 0; }
+
+.classificacao th, .classificacao td { padding: .4rem .5rem; }
+.classificacao .nome-clube { white-space: nowrap; }
+.meu { background: #fff4d1; font-weight: 600; }
+.ultimos { white-space: nowrap; }
+.resultado { display: inline-block; width: 1.35rem; margin-right: .15rem; border-radius: 3px; text-align: center; font-size: .8rem; font-weight: 600; color: #fff; background: #5c6f79; }
+.resultado.V { background: var(--verde); }
+.resultado.D { background: var(--vermelho); }
+.lesionado { color: var(--vermelho); font-weight: 600; }
+.navegar-jornada { display: flex; align-items: center; gap: .75rem; margin-bottom: .75rem; }
+.navegar-jornada button { padding: .2rem .8rem; }
+.navegar-jornada button:disabled { cursor: default; }
+.resultados, .lances { list-style: none; padding: 0; margin: 0; }
+.placar { display: grid; grid-template-columns: 1fr auto 1fr; gap: .75rem; align-items: center; width: 100%; background: none; border: 0; border-top: 1px solid var(--linha); border-radius: 0; color: inherit; font-weight: 400; text-align: left; padding: .5rem; }
+.placar:hover { background: var(--gelo); }
+.placar.meu { background: #fff4d1; font-weight: 600; }
+.placar .casa { text-align: right; }
+.placar b { white-space: nowrap; }
+.lances li { padding: .25rem 0; }
+.lances .gol { font-weight: 600; }
+.minuto { display: inline-block; min-width: 2.2rem; font-variant-numeric: tabular-nums; }
+.comparacao th, .comparacao td { width: 33%; }
+.comparacao tbody th { text-align: center; font-weight: 400; }
+.modulos { border: 1px solid var(--linha); border-radius: 4px; margin: 0 0 1rem; padding: .25rem .9rem .5rem; max-height: 19rem; overflow-y: auto; }
+.modulos legend { font-weight: 600; }
+.modulos label { display: flex; align-items: baseline; gap: .6rem; padding: .3rem 0; cursor: pointer; }
+.modulos small, .opcao small { display: block; }
+dialog.larga { width: min(42rem, calc(100vw - 2rem)); }
+@media (max-width: 36rem) {
+  .placar { font-size: .9rem; gap: .4rem; }
+  .abas { gap: 0; }
+  .abas button { padding: .5rem .55rem; font-size: .95rem; }
+  .classificacao { font-size: .9rem; }
+  .classificacao th, .classificacao td { padding: .35rem .3rem; }
+  .classificacao .nome-clube { white-space: normal; min-width: 8.5rem; }
+}

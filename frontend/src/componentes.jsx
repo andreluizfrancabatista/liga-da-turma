@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { api } from './api.js';
 import { t } from './i18n/index.js';
 
 /** Executa uma ação assíncrona controlando "ocupado" e a mensagem de erro. */
@@ -18,6 +19,48 @@ export function useAcao() {
     }
   }, []);
   return { ocupado, erro, setErro, executar };
+}
+
+/**
+ * Busca dados da API e os mantém atualizados. Com `intervalo`, repete a consulta só enquanto a aba está
+ * visível; uma falha passageira na repetição mantém os últimos dados na tela.
+ */
+export function useDados(caminho, { intervalo, aoDeslogar, versao } = {}) {
+  const [dados, setDados] = useState(null);
+  const [erro, setErro] = useState('');
+  const deslogar = useRef(aoDeslogar);
+  deslogar.current = aoDeslogar;
+  useEffect(() => {
+    let ativo = true;
+    let relogio;
+    let primeira = true;
+    const buscar = async () => {
+      clearTimeout(relogio);
+      if (primeira || !document.hidden) {
+        try {
+          const novos = await api('GET', caminho);
+          if (!ativo) return;
+          setDados(novos);
+          setErro('');
+          primeira = false;
+        } catch (e) {
+          if (!ativo) return;
+          if (e.codigo === 'nao_autenticado' && deslogar.current) return deslogar.current();
+          if (primeira) setErro(e.message);
+        }
+      }
+      if (ativo && intervalo) relogio = setTimeout(buscar, intervalo);
+    };
+    const aoVoltar = () => intervalo && !document.hidden && buscar();
+    buscar();
+    document.addEventListener('visibilitychange', aoVoltar);
+    return () => {
+      ativo = false;
+      clearTimeout(relogio);
+      document.removeEventListener('visibilitychange', aoVoltar);
+    };
+  }, [caminho, intervalo, versao]);
+  return { dados, erro, setDados };
 }
 
 export function Pagina({ contexto, aoSair, children }) {
@@ -74,7 +117,7 @@ export function Copiar({ texto }) {
 }
 
 /** Janela de confirmação ou formulário curto. aoConfirmar recebe os campos do formulário. */
-export function Janela({ titulo, texto, acao, perigo, aoConfirmar, aoFechar, children }) {
+export function Janela({ titulo, texto, acao, perigo, aoConfirmar, aoFechar, cancelar, larga, children }) {
   const ref = useRef(null);
   const idTitulo = useId();
   const { ocupado, erro, executar } = useAcao();
@@ -87,14 +130,14 @@ export function Janela({ titulo, texto, acao, perigo, aoConfirmar, aoFechar, chi
     executar(() => aoConfirmar(campos));
   };
   return (
-    <dialog ref={ref} aria-labelledby={idTitulo} onClose={aoFechar}>
+    <dialog ref={ref} className={larga ? 'larga' : undefined} aria-labelledby={idTitulo} onClose={aoFechar}>
       <form onSubmit={enviar}>
         <h2 id={idTitulo}>{titulo}</h2>
         {texto && <p>{texto}</p>}
         {children}
         <Erro>{erro}</Erro>
         <div className="botoes">
-          <button type="button" className="secundario" onClick={aoFechar}>{t(aoConfirmar ? 'geral.cancelar' : 'geral.fechar')}</button>
+          <button type="button" className="secundario" onClick={aoFechar}>{cancelar ?? t(aoConfirmar ? 'geral.cancelar' : 'geral.fechar')}</button>
           {aoConfirmar && <button className={perigo ? 'perigo' : ''} disabled={ocupado}>{acao}</button>}
         </div>
       </form>
