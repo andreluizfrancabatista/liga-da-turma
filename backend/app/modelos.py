@@ -20,6 +20,8 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
+from app.dados import escudos
+
 
 class Base(DeclarativeBase):
     metadata = MetaData(
@@ -105,6 +107,8 @@ class Clube(Base):
     nome_chave: Mapped[str] = mapped_column(String(60))
     cor_primaria: Mapped[str] = mapped_column(String(7))
     cor_secundaria: Mapped[str] = mapped_column(String(7))
+    # Forma, padrão e símbolo do escudo (veja app/dados/escudos.py). As cores são as do clube.
+    escudo: Mapped[dict] = mapped_column(JSONB, default=lambda: escudos.sortear())
     # Posição no calendário, sorteada quando a liga começa
     ordem: Mapped[int | None]
     # Características que as análises podem revelar (estilo, faixa de minutos frágil). Nunca vão para a interface.

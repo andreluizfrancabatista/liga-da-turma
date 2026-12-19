@@ -111,6 +111,40 @@ def test_editar_clube(liga):
     assert cliente.put("aluno/clube", json=dados | {"cor_primaria": "#ffffff"}).json()["erro"] == "cores_iguais"
 
 
+def test_escudo(liga):
+    cliente, r = entrar(liga["codigo"])
+    inicial = r.json()["clube"]["escudo"]
+    assert set(inicial) == {"forma", "padrao", "simbolo", "cor_simbolo"}
+    escudo = {"forma": "losango", "padrao": "xadrez", "simbolo": "coruja", "cor_simbolo": "preto"}
+    dados = {"nome": r.json()["clube"]["nome"], "cor_primaria": "#4A2C82", "cor_secundaria": "#FFFFFF"}
+    assert cliente.put("aluno/clube", json=dados | {"escudo": escudo}).json()["clube"]["escudo"] == escudo
+    # Sem o escudo (tela antiga), o atual fica como está
+    assert cliente.put("aluno/clube", json=dados).json()["clube"]["escudo"] == escudo
+    for errado in ({**escudo, "forma": "triangulo"}, {**escudo, "extra": 1}, {"forma": "losango"}):
+        assert cliente.put("aluno/clube", json=dados | {"escudo": errado}).json()["erro"] == "dados_invalidos"
+    assert all(
+        set(c["escudo"]) == set(escudo) for c in cliente.get("aluno/campeonato").json()["tabela"] for c in [c["clube"]]
+    )
+
+
+def test_pecas_do_escudo_iguais_no_frontend():
+    import json
+    from pathlib import Path
+
+    from app.dados import escudos
+
+    arquivo = Path(__file__).parents[2] / "frontend" / "src" / "escudo" / "pecas.json"
+    if not arquivo.exists():
+        pytest.skip("frontend fora do repositório")
+    pecas = json.loads(arquivo.read_text(encoding="utf-8"))
+    assert pecas == {
+        "formas": list(escudos.FORMAS),
+        "padroes": list(escudos.PADROES),
+        "simbolos": list(escudos.SIMBOLOS),
+        "cores_simbolo": list(escudos.CORES_SIMBOLO),
+    }
+
+
 def test_professor_renomeia_e_remove_aluno(prof, liga):
     cliente, r = entrar(liga["codigo"])
     clube_id = r.json()["clube"]["id"]

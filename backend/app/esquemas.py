@@ -2,10 +2,11 @@
 
 import json
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator, model_validator
 
+from app.dados import escudos
 from app.modulos import XP_PADRAO
 
 
@@ -96,10 +97,19 @@ class LoginAluno(Entrada):
     pin: TextoPin
 
 
+class Escudo(Entrada):
+    forma: Literal[escudos.FORMAS]
+    padrao: Literal[escudos.PADROES]
+    simbolo: Literal[escudos.SIMBOLOS]
+    cor_simbolo: Literal[escudos.CORES_SIMBOLO]
+
+
 class EditarClube(Entrada):
     nome: TextoNome
     cor_primaria: TextoCor
     cor_secundaria: TextoCor
+    # Opcional para não quebrar telas antigas abertas durante uma atualização
+    escudo: Escudo | None = None
 
 
 class TrocarPin(Entrada):
@@ -148,6 +158,7 @@ class ClubeSaida(BaseModel):
     nome: str
     cor_primaria: str
     cor_secundaria: str
+    escudo: dict
     bot: bool
 
 
@@ -262,6 +273,50 @@ class JornadaSaida(BaseModel):
 class CampeonatoSaida(BaseModel):
     tabela: list[LinhaTabela]
     jornadas: list[JornadaSaida]
+
+
+class LanceTelao(BaseModel):
+    minuto: int
+    # gol, trave, defesa, cartao_vermelho ou lesao
+    tipo: str
+    lado: str
+    jogador: str | None = None
+    assistencia: str | None = None
+    origem: str | None = None
+
+
+class PartidaTelao(BaseModel):
+    id: int
+    mandante: ClubeSaida
+    visitante: ClubeSaida
+    gols_mandante: int
+    gols_visitante: int
+    # posse, finalizacoes, no_alvo e xg, cada um como [mandante, visitante]
+    numeros: dict[str, list[float]]
+    lances: list[LanceTelao]
+
+
+class JornadaTelao(BaseModel):
+    numero: int
+    partidas: list[PartidaTelao]
+
+
+class RodadaTelao(BaseModel):
+    numero: int
+    modulo: str
+    status: str
+
+
+class TelaoSaida(BaseModel):
+    """O fechamento de uma rodada, para projetar em aula. Só clubes: nenhum nome de aluno."""
+
+    liga: str
+    rodada: RodadaTelao | None
+    # True enquanto a turma ainda não viu estes resultados
+    pode_publicar: bool
+    jornadas: list[JornadaTelao]
+    tabela_antes: list[LinhaTabela]
+    tabela_depois: list[LinhaTabela]
 
 
 class JogadorSaida(BaseModel):

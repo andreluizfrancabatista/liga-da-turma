@@ -1,0 +1,9 @@
+{
+  "formas": ["classico", "frances", "redondo", "hexagono", "losango", "flamula"],
+  "padroes": ["liso", "listras", "faixa_diagonal", "metade", "cruz", "xadrez", "faixa_horizontal", "chevron"],
+  "simbolos": [
+    "nenhum", "bola", "estrela", "raio", "coroa", "leao", "aguia", "lobo", "touro", "tubarao", "coruja",
+    "castelo", "ancora", "arvore", "montanha", "chama", "onda", "engrenagem", "grafico"
+  ],
+  "cores_simbolo": ["primaria", "secundaria", "branco", "preto"]
+}

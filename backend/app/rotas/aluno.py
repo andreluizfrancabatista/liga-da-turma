@@ -106,6 +106,8 @@ def editar_clube(dados: s.EditarClube, aluno: AlunoAtual, db: Banco) -> s.Estado
         consumir("renomear-clube", aluno.id, 10, 3600)
         ligas.renomear_clube(liga, aluno.clube, dados.nome)
     aluno.clube.cor_primaria, aluno.clube.cor_secundaria = cores
+    if dados.escudo is not None:
+        aluno.clube.escudo = dados.escudo.model_dump()
     db.commit()
     return saidas.estado_aluno(aluno)
 

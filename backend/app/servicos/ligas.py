@@ -6,7 +6,7 @@ import secrets
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from app.dados import clubes_bots
+from app.dados import clubes_bots, escudos
 from app.erros import ErroApi
 from app.esquemas import ConfiguracoesLiga
 from app.modelos import Aluno, Clube, Liga, Professor, StatusLiga
@@ -112,6 +112,7 @@ def remover_aluno(db: Session, liga: Liga, aluno: Aluno) -> None:
     usadas = {c.nome_chave for c in liga.clubes}
     [(nome, cor1, cor2)] = clubes_bots.sortear(1, usadas, nomes.chave)
     clube.nome, clube.nome_chave, clube.cor_primaria, clube.cor_secundaria = nome, nomes.chave(nome), cor1, cor2
+    clube.escudo = escudos.sortear()
     db.delete(aluno)
 
 
