@@ -31,6 +31,7 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://liga:${POSTGRES_PASSWORD:?preencha o arquivo .env}@banco:5432/liga
       CHAVE_SECRETA: ${CHAVE_SECRETA:?preencha o arquivo .env}
+      API_PROCESSOS: ${API_PROCESSOS:-2}
     depends_on:
       banco:
         condition: service_healthy
