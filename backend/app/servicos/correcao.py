@@ -7,11 +7,18 @@ As mensagens apontam o problema sem entregar a resposta.
 import math
 from dataclasses import dataclass
 
+from app.modulos import metricas
 from app.modulos.base import Gabarito
 from app.servicos.nomes import sem_acentos
 
 MAX_LINHAS = 5000
-NOMES_TIPO = {"numero": "um número", "categoria": "um texto", "lista": "uma lista", "tabela": "um DataFrame"}
+NOMES_TIPO = {
+    "numero": "um número",
+    "categoria": "um texto",
+    "lista": "uma lista",
+    "tabela": "um DataFrame",
+    "previsoes": "uma lista de previsões",
+}
 GENERICA = {
     "numero": "Ainda não. Confira os filtros e a conta, ou peça uma dica.",
     "categoria": "Ainda não. Confira os filtros e a contagem, ou peça uma dica.",
@@ -22,9 +29,25 @@ GENERICA = {
 class Correcao:
     correta: bool
     mensagem: str
+    fracao: float | None = None  # parte do XP da tarefa; sem valor, 1 se correta e 0 se não
+
+    def __post_init__(self):
+        if self.fracao is None:
+            self.fracao = 1.0 if self.correta else 0.0
 
 
 # ------------------------------------------------------------ gabarito guardado em JSON
+def _python(v):
+    """Números do numpy viram int e float comuns: é assim que o JSON da resposta chega."""
+    if hasattr(v, "item") and not isinstance(v, list | dict | str):
+        return v.item()
+    if isinstance(v, list | tuple):
+        return [_python(i) for i in v]
+    if isinstance(v, dict):
+        return {k: _python(i) for k, i in v.items()}
+    return v
+
+
 def serializar(tipo: str, g: Gabarito) -> dict:
     valor = g.valor
     if tipo == "tabela":
@@ -32,7 +55,7 @@ def serializar(tipo: str, g: Gabarito) -> dict:
             "colunas": list(valor.columns),
             "linhas": valor.astype(object).where(valor.notna(), None).values.tolist(),
         }
-    return {"valor": valor, "aceitos": g.aceitos, "erros_comuns": [list(e) for e in g.erros_comuns]}
+    return _python({"valor": valor, "aceitos": g.aceitos, "erros_comuns": [list(e) for e in g.erros_comuns]})
 
 
 # ------------------------------------------------------------ comparações
@@ -70,11 +93,14 @@ def corrigir(tipo: str, gabarito: dict, config: dict, resposta) -> Correcao:
         "categoria": isinstance(resposta, str),
         "lista": isinstance(resposta, list),
         "tabela": isinstance(resposta, dict),
+        "previsoes": isinstance(resposta, list | dict),
     }[tipo]
     if not esperado:
         return Correcao(False, f"Esta tarefa espera {NOMES_TIPO[tipo]}, mas recebeu {_descrever(resposta)}.")
     if tipo == "tabela":
         return _corrigir_tabela(gabarito["valor"], config, resposta)
+    if tipo == "previsoes":
+        return _corrigir_previsoes(gabarito["valor"], config, resposta)
 
     tolerancia = config.get("tolerancia", 0)
     aceitos = gabarito["aceitos"] if gabarito["aceitos"] is not None else [gabarito["valor"]]
@@ -140,6 +166,8 @@ def _corrigir_tabela(valor: dict, config: dict, resposta: dict) -> Correcao:
         pares = [(enviadas[k][coluna], gabarito[k][coluna]) for k in gabarito]
         if any(a is None and b is not None for a, b in pares):
             return Correcao(False, f"Ainda há valores ausentes na coluna {coluna}.")
+        # get_dummies devolve True e False: valem como 1 e 0
+        pares = [(int(a) if isinstance(a, bool) else a, b) for a, b in pares]
         if any(_numero(b) and not _numero(a) for a, b in pares):
             return Correcao(False, f"A coluna {coluna} precisa ser numérica, mas chegou como texto.")
         # Textos padronizados são o objetivo da tarefa: aqui maiúsculas e espaços contam
@@ -149,10 +177,72 @@ def _corrigir_tabela(valor: dict, config: dict, resposta: dict) -> Correcao:
     return Correcao(True, "Correto! A tabela está limpa.")
 
 
+def _formatar(valor: float) -> str:
+    return f"{valor:.3f}".replace(".", ",")
+
+
+def _corrigir_previsoes(valor: dict, config: dict, resposta) -> Correcao:
+    ids, n = valor["ids"], len(valor["ids"])
+    chave = config["chave"]
+    if isinstance(resposta, dict):
+        colunas, linhas = resposta.get("colunas"), resposta.get("linhas")
+        if not (isinstance(colunas, list) and isinstance(linhas, list) and len(colunas) == 2 and chave in colunas):
+            return Correcao(
+                False, f"Envie uma lista com as previsões ou um DataFrame com {chave} e uma coluna de previsões."
+            )
+        k = colunas.index(chave)
+        if any(not isinstance(i, list) or len(i) != 2 for i in linhas):
+            return Correcao(False, "O DataFrame tem linhas incompletas.")
+        por_id = {i[k]: i[1 - k] for i in linhas}
+        if len(por_id) != len(linhas) or set(por_id) != set(ids):
+            return Correcao(False, f"A coluna {chave} precisa ter exatamente as linhas do teste, uma vez cada.")
+        resposta = [por_id[i] for i in ids]
+    if len(resposta) != n:
+        return Correcao(False, f"O teste tem {n} linhas, e você enviou {len(resposta)} previsões.")
+    previstos = [int(v) if isinstance(v, bool) else v for v in resposta]
+    if not all(_numero(v) for v in previstos):
+        return Correcao(False, "Há previsões vazias ou que não são números.")
+    metrica = valor["metrica"]
+    nome, _, binaria = metricas.METRICAS[metrica]
+    if binaria and not set(previstos) <= {0, 1}:
+        return Correcao(False, "Envie 0 ou 1 para cada linha. Se usou predict_proba, troque por predict.")
+    if metrica in ("auc", "precisao_media") and set(previstos) <= {0, 1}:
+        aviso = " Dica: com probabilidades (predict_proba) no lugar de 0 e 1, esta métrica costuma melhorar."
+    else:
+        aviso = ""
+
+    publico = [bool(p) for p in valor["publico"]]
+
+    def parte(lista, lado: bool) -> list:
+        return [v for v, p in zip(lista, publico, strict=True) if p == lado]
+
+    rotulos = valor["rotulos"]
+    if binaria or metrica in ("auc", "precisao_media"):
+        if len(set(parte(rotulos, True))) < 2:  # proteção: o sorteio garante as duas classes
+            return Correcao(False, "Não foi possível calcular a métrica. Avise o professor.")
+    obtido = metricas.calcular(metrica, parte(rotulos, True), parte(previstos, True))
+    privado = metricas.calcular(metrica, parte(rotulos, False), parte(previstos, False))
+    fracao = metricas.fracao(metrica, privado, valor["baseline"]["privado"], valor["referencia"]["privado"])
+    base = (
+        "prever a média do treino para todos"
+        if metrica in ("mae", "rmse", "r2", "medae")
+        else ("prever lesão para todos" if metrica == "f1" else "prever o mesmo valor para todos")
+    )
+    mensagem = (
+        f"{nome[0].upper() + nome[1:]} na parte pública do teste: {_formatar(obtido)}. Para comparar: {base} dá "
+        f"{_formatar(valor['baseline']['publico'])} e o modelo de referência do servidor, "
+        f"{_formatar(valor['referencia']['publico'])}. Esta entrega vale {round(fracao * 100)}% do XP da tarefa,"
+        " calculado na outra metade do teste." + aviso
+    )
+    return Correcao(fracao >= metricas.FRACAO_BASELINE, mensagem, fracao)
+
+
 def resumir(resposta) -> str:
     """Resposta em uma linha, para a tela da decisão."""
     if isinstance(resposta, dict):
         return f"DataFrame com {len(resposta.get('linhas') or [])} linhas"
+    if isinstance(resposta, list) and len(resposta) > 12:
+        return f"lista com {len(resposta)} valores"
     if isinstance(resposta, list):
         return ", ".join(map(str, resposta))[:200]
     if isinstance(resposta, float):

@@ -1,0 +1,197 @@
+notebook: 04-correlacao.ipynb
+
+tabelas:
+  atuacoes:
+    descricao: Uma linha por jogador em cada partida do clube, na temporada passada (0) e na liga (1).
+    colunas:
+      atuacao_id: número da atuação
+      temporada: 0 para a temporada passada, 1 para a liga
+      jornada: jornada da partida
+      jogador_id: código do jogador
+      nome: nome do jogador
+      posicao: GOL, ZAG, LAT, VOL, MEI ou ATA
+      minutos: minutos em campo
+      gols: gols marcados
+      finalizacoes: finalizações feitas
+      passes: passes tentados
+      desarmes: desarmes feitos
+      distancia_km: distância percorrida, em km
+      sprints: corridas em alta velocidade
+      nota: nota da atuação, de 3 a 10
+  partidas:
+    descricao: Uma linha por partida do clube, com os números do próprio time.
+    colunas:
+      temporada: 0 para a temporada passada, 1 para a liga
+      jornada: jornada da partida
+      mando: casa ou fora
+      posse: posse de bola, em %
+      finalizacoes: finalizações do time
+      no_alvo: finalizações no alvo
+      escanteios: escanteios a favor
+      passes: passes tentados
+      faltas: faltas cometidas
+      gols_pro: gols marcados
+      gols_contra: gols sofridos
+      pontos: 3 na vitória, 1 no empate, 0 na derrota
+
+variacoes:
+  correlacao_com_nota:
+    tarefa: t1
+    tabelas: [atuacoes]
+    tipo: numero
+    correcao: {tolerancia: 0.006}
+    titulo: O que acompanha a nota
+    enunciado: |
+      Na tabela `[[atuacoes]]`, calcule a **correlação de Pearson** entre `{metrica}` e `nota`.
+
+      Envie com 2 casas decimais. Pense também: a relação é forte, fraca, positiva ou negativa?
+    dicas:
+      - "`df['a'].corr(df['b'])` calcula a correlação de Pearson entre duas colunas."
+      - "Um diagrama de dispersão (`df.plot.scatter(x=..., y=...)`) ajuda a enxergar a relação."
+  metrica_mais_ligada_a_nota:
+    tarefa: t1
+    tabelas: [atuacoes]
+    tipo: categoria
+    titulo: A métrica que mais acompanha a nota
+    enunciado: |
+      Na tabela `[[atuacoes]]`, entre `finalizacoes`, `passes`, `desarmes`, `distancia_km` e `sprints`, qual tem a
+      **maior correlação de Pearson** (a mais positiva) com `nota`? Envie o nome da coluna.
+    dicas:
+      - "`df[colunas].corrwith(df['nota'])` calcula todas as correlações de uma vez."
+      - "Um heatmap da matriz (`df[colunas].corr()`) mostra o mesmo em cores."
+  spearman_com_nota:
+    tarefa: t1
+    tabelas: [atuacoes]
+    tipo: numero
+    correcao: {tolerancia: 0.006}
+    titulo: Correlação por postos
+    enunciado: |
+      Na tabela `[[atuacoes]]`, calcule a **correlação de Spearman** entre `{metrica}` e `nota`.
+
+      Envie com 2 casas decimais. Compare com a de Pearson: o que a diferença sugere?
+    dicas:
+      - "O método `corr` aceita o parâmetro `method`."
+      - Spearman mede relações monotônicas, mesmo que não sejam lineares.
+  pares_fortes:
+    tarefa: t1
+    tabelas: [atuacoes]
+    tipo: numero
+    titulo: Pares fortemente relacionados
+    enunciado: |
+      Monte a matriz de correlação de Pearson da tabela `[[atuacoes]]` com estas colunas: `minutos`, `gols`,
+      `finalizacoes`, `passes`, `desarmes`, `distancia_km`, `sprints` e `nota`. Desenhe um heatmap dela.
+
+      Quantos **pares de colunas diferentes** têm correlação maior que 0,5 em valor absoluto? Conte cada par uma vez só.
+    dicas:
+      - "A matriz é simétrica e a diagonal vale 1. Olhe só um dos triângulos."
+      - "`np.triu(np.ones(...), k=1)` cria uma máscara com o triângulo de cima, sem a diagonal."
+
+  estatistica_ligada_aos_gols:
+    tarefa: t2
+    tabelas: [partidas]
+    tipo: categoria
+    titulo: O número que mais acompanha os gols
+    enunciado: |
+      Na tabela `[[partidas]]`, entre `posse`, `finalizacoes`, `no_alvo`, `escanteios`, `passes` e `faltas`, qual tem a
+      **maior correlação de Pearson** com `gols_pro`? Envie o nome da coluna.
+    dicas:
+      - "`corrwith` compara várias colunas com uma só."
+      - Faça também um gráfico de dispersão da escolhida com os gols.
+  correlacao_posse_pontos:
+    tarefa: t2
+    tabelas: [partidas]
+    tipo: numero
+    correcao: {tolerancia: 0.006}
+    titulo: Posse ganha jogo?
+    enunciado: |
+      Na tabela `[[partidas]]`, calcule a correlação de Pearson entre `posse` e `pontos`. Envie com 2 casas decimais.
+
+      Depois, faça um gráfico de dispersão e responda para você mesmo: ter mais a bola garante pontos?
+    dicas:
+      - "`df['posse'].corr(df['pontos'])`"
+      - "Pontos só valem 0, 1 ou 3. Um `boxplot(column='posse', by='pontos')` mostra melhor a relação."
+  tres_ligadas_aos_pontos:
+    tarefa: t2
+    tabelas: [partidas]
+    tipo: lista
+    titulo: O que acompanha os pontos
+    enunciado: |
+      Na tabela `[[partidas]]`, entre `posse`, `finalizacoes`, `no_alvo`, `escanteios`, `passes`, `faltas` e
+      `gols_pro`, quais são as **três com maior correlação de Pearson** (as mais positivas) com `pontos`?
+
+      Envie uma lista com os nomes das colunas, da maior para a terceira.
+    dicas:
+      - "`corrwith` seguido de `sort_values(ascending=False)`."
+      - "Os nomes ficam no índice: `.index[:3].tolist()`."
+  correlacao_com_gols_sofridos:
+    tarefa: t2
+    tabelas: [partidas]
+    tipo: numero
+    correcao: {tolerancia: 0.006}
+    titulo: O que acompanha os gols sofridos
+    enunciado: |
+      Na tabela `[[partidas]]`, calcule a correlação de Pearson entre `{metrica}` e `gols_contra`. Envie com 2 casas
+      decimais.
+    dicas:
+      - "`df['a'].corr(df['b'])`"
+      - Um valor perto de zero também é uma resposta interessante para o técnico.
+
+  correlacao_na_posicao:
+    tarefa: t3
+    tabelas: [atuacoes]
+    tipo: numero
+    correcao: {tolerancia: 0.006}
+    titulo: Correlação dentro de uma posição
+    enunciado: |
+      Na tabela `[[atuacoes]]`, considere só a posição {posicao} ({sigla}). Faça um gráfico de dispersão e calcule a
+      correlação de Pearson entre `{x}` e `{y}`. Envie com 2 casas decimais.
+    dicas:
+      - "Filtre antes: `df[df['posicao'] == 'SIGLA']`."
+      - Compare com a correlação usando todas as posições. Misturar grupos pode esconder ou criar relações.
+  posicao_com_maior_correlacao:
+    tarefa: t3
+    tabelas: [atuacoes]
+    tipo: categoria
+    titulo: Onde a métrica pesa mais
+    enunciado: |
+      Na tabela `[[atuacoes]]`, sem contar os goleiros, calcule para cada posição a correlação de Pearson entre
+      `{metrica}` e `nota`.
+
+      Em qual posição ela é **maior**? Envie a sigla.
+    dicas:
+      - "Um laço `for` sobre as posições resolve. Ou `groupby('posicao')[[x, 'nota']].corr()`."
+      - "Exclua o goleiro com `df['posicao'] != 'GOL'`."
+  distancia_em_jogo_inteiro:
+    tarefa: t3
+    tabelas: [atuacoes]
+    tipo: numero
+    correcao: {tolerancia: 0.006}
+    titulo: Correr mais dá nota maior?
+    enunciado: |
+      Quem joga mais minutos corre mais, e isso confunde a análise. Na tabela `[[atuacoes]]`, considere só as atuações
+      com **85 minutos ou mais** e calcule a correlação de Pearson entre `distancia_km` e `nota`. Envie com 2 casas
+      decimais.
+    dicas:
+      - Filtre antes de correlacionar.
+      - Compare com a correlação usando todas as linhas. Por que mudou?
+  distancia_por_minuto:
+    tarefa: t3
+    tabelas: [atuacoes]
+    tipo: numero
+    correcao: {tolerancia: 0.006}
+    titulo: Ritmo de corrida e nota
+    enunciado: |
+      Quem joga mais minutos corre mais, e isso confunde a análise. Na tabela `[[atuacoes]]`, considere só as atuações
+      com **30 minutos ou mais**. Crie o ritmo de corrida, `distancia_km` dividida por `minutos`, e calcule a
+      correlação de Pearson entre esse ritmo e `nota`. Envie com 2 casas decimais.
+    dicas:
+      - "Crie a coluna nova com uma divisão entre colunas: `df['ritmo'] = df['distancia_km'] / df['minutos']`."
+      - Compare com a correlação da distância total.
+
+decisao:
+  precisa: [t1]
+  texto: |
+    O preparador vai reforçar dois fundamentos nos treinos desta semana. Escolha os que mais acompanham a nota dos
+    jogadores de linha do seu clube, segundo a tabela atuacoes.
+  campos:
+    foco: {rotulo: Fundamentos do treino}

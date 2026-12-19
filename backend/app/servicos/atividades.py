@@ -141,7 +141,11 @@ def _gerar_pacote(db: Session, liga: Liga, aluno: Aluno, rodada: Rodada) -> Paco
         tarefas.append(tarefa)
         usadas[(modulo.id, variacao)] += 1
     sujeira = rng("sujeira")
-    tabelas = {n: (sujar(t, sujeira) if suja else t, modulo.tabelas[n]) for n, t in dados.tabelas.items()}
+    # Tabelas marcadas como "limpa" (o teste das previsões) não recebem sujeira: as linhas precisam bater
+    tabelas = {
+        n: (sujar(t, sujeira) if suja and not modulo.tabelas[n].get("limpa") else t, modulo.tabelas[n])
+        for n, t in dados.tabelas.items()
+    }
 
     # Revisão de um módulo que a turma já viu, seja qual for a ordem em que o professor os abriu
     vistos = select(Rodada.modulo).where(Rodada.liga_id == liga.id, Rodada.status == StatusRodada.PUBLICADA).distinct()
@@ -149,7 +153,9 @@ def _gerar_pacote(db: Session, liga: Liga, aluno: Aluno, rodada: Rodada) -> Paco
         revisado = carregar(vistos[int(sorteio.integers(len(vistos)))])
         contexto = campeonato.contexto_para_modulo(db, liga, clube, rng("aquecimento"))
         dados = _como_o_aluno_le(revisado.gerador.gerar(contexto))
-        variacao, gabarito = _sortear_variacao(revisado, list(revisado.variacoes), dados, usadas, sorteio)
+        # Previsões pedem um modelo inteiro: não servem para uma revisão de 10 minutos
+        curtas = [v for v, d in revisado.variacoes.items() if d["tipo"] != "previsoes"]
+        variacao, gabarito = _sortear_variacao(revisado, curtas, dados, usadas, sorteio)
         tarefa = _montar_tarefa(revisado, AQUECIMENTO, variacao, gabarito, prefixo="aq_")
         tarefa.xp_maximo = xp.XP_AQUECIMENTO
         tarefas.insert(0, tarefa)
@@ -163,7 +169,8 @@ def _gerar_pacote(db: Session, liga: Liga, aluno: Aluno, rodada: Rodada) -> Paco
     db.flush()
     for nome, (tabela, descricao) in tabelas.items():
         csv_gz = gzip.compress(_csv(tabela).encode(), mtime=0)
-        db.add(TabelaPacote(pacote_id=pacote.id, nome=nome, descricao=descricao, csv_gz=csv_gz))
+        publica = {"descricao": descricao["descricao"], "colunas": descricao["colunas"]}
+        db.add(TabelaPacote(pacote_id=pacote.id, nome=nome, descricao=publica, csv_gz=csv_gz))
     return pacote
 
 
@@ -183,7 +190,7 @@ def buscar_tarefa(db: Session, pacote: Pacote, codigo: str, *, travar: bool = Fa
 def entregar(db: Session, pacote: Pacote, codigo: str, resposta) -> tuple[Tarefa, correcao.Correcao]:
     tarefa = buscar_tarefa(db, pacote, codigo, travar=True)
     resultado = correcao.corrigir(tarefa.tipo, tarefa.gabarito, tarefa.correcao, resposta)
-    fracao = 1.0 if resultado.correta else 0.0
+    fracao = resultado.fracao
     db.add(Entrega(tarefa_id=tarefa.id, resposta=resposta, fracao=fracao, mensagem=resultado.mensagem))
     tarefa.tentativas += 1
     tarefa.melhor_fracao = max(tarefa.melhor_fracao, fracao)  # vale a melhor: errar depois não tira nada

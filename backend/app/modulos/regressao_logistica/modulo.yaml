@@ -1,0 +1,231 @@
+notebook: 07-regressao-logistica.ipynb
+
+tabelas:
+  historico_lesoes:
+    descricao: Registros semanais do departamento médico, com o desfecho. Cada linha é um jogador numa semana.
+    colunas:
+      registro_id: número do registro
+      jogador_id: código do jogador
+      posicao: GOL, ZAG, LAT, VOL, MEI ou ATA
+      idade: idade em anos
+      minutos_semana: minutos em campo na semana, em jogos e treinos com bola
+      carga: carga de treino da semana (0 é descanso total; acima de 1,5 é pesada)
+      sprints: corridas em alta velocidade na semana
+      dias_descanso: dias de folga antes do jogo seguinte
+      dor_relatada: dor relatada pelo próprio jogador, de 0 a 10
+      lesoes_anteriores: lesões do jogador até aquela semana
+      lesao: 1 se o jogador se lesionou naquela semana, 0 se não (o alvo)
+  teste_lesoes:
+    limpa: true
+    descricao: Outros registros, sem o desfecho. Preveja quais terminaram em lesão.
+    colunas:
+      registro_id: número do registro
+      jogador_id: código do jogador
+      posicao: GOL, ZAG, LAT, VOL, MEI ou ATA
+      idade: idade em anos
+      minutos_semana: minutos em campo na semana
+      carga: carga de treino da semana
+      sprints: corridas em alta velocidade na semana
+      dias_descanso: dias de folga antes do jogo seguinte
+      dor_relatada: dor relatada, de 0 a 10
+      lesoes_anteriores: lesões do jogador até aquela semana
+  semana:
+    descricao: A situação de cada jogador do elenco nesta semana, antes do próximo jogo.
+    colunas:
+      jogador_id: código do jogador
+      nome: nome do jogador
+      posicao: GOL, ZAG, LAT, VOL, MEI ou ATA
+      idade: idade em anos
+      minutos_semana: minutos em campo na semana
+      carga: carga de treino da semana
+      sprints: corridas em alta velocidade na semana
+      dias_descanso: dias de folga antes do próximo jogo
+      dor_relatada: dor relatada, de 0 a 10
+      lesoes_anteriores: lesões do jogador até agora
+  triagem:
+    descricao: Registros já avaliados pelo modelo do fisiologista, com o desfecho real.
+    colunas:
+      registro_id: número do registro
+      lesao: 1 se houve lesão, 0 se não
+      prob_lesao: probabilidade de lesão estimada pelo modelo do fisiologista
+
+variacoes:
+  falsos_negativos:
+    tarefa: t1
+    tabelas: [triagem]
+    tipo: numero
+    titulo: As lesões que escaparam
+    enunciado: |
+      Na tabela `[[triagem]]`, o fisiologista marca como "vai se lesionar" quem tem `prob_lesao` **maior ou igual a
+      {limiar}**. Monte a matriz de confusão comparando essa previsão com a coluna `lesao`.
+
+      Quantos **falsos negativos** há, ou seja, lesões que o modelo não previu?
+    dicas:
+      - "Crie a previsão com `(df['prob_lesao'] >= limiar).astype(int)`."
+      - "`pd.crosstab(df['lesao'], previsao)` ou `confusion_matrix` mostram a matriz."
+  precisao:
+    tarefa: t1
+    tabelas: [triagem]
+    tipo: numero
+    correcao: {tolerancia: 0.0011}
+    titulo: Precisão do fisiologista
+    enunciado: |
+      Na tabela `[[triagem]]`, o fisiologista marca como "vai se lesionar" quem tem `prob_lesao` **maior ou igual a
+      {limiar}**.
+
+      Qual é a **precisão** dessa previsão para a classe lesão (dos marcados, quantos se lesionaram de fato)? Envie com
+      3 casas decimais.
+    dicas:
+      - "Precisão = verdadeiros positivos / todos os previstos como positivos."
+      - "`precision_score(df['lesao'], previsao)`, de `sklearn.metrics`."
+  recall:
+    tarefa: t1
+    tabelas: [triagem]
+    tipo: numero
+    correcao: {tolerancia: 0.0011}
+    titulo: Quantas lesões o modelo pega
+    enunciado: |
+      Na tabela `[[triagem]]`, o fisiologista marca como "vai se lesionar" quem tem `prob_lesao` **maior ou igual a
+      {limiar}**.
+
+      Qual é o **recall** dessa previsão (das lesões que aconteceram, quantas foram previstas)? Envie com 3 casas
+      decimais.
+    dicas:
+      - "Recall = verdadeiros positivos / todas as lesões reais."
+      - "`recall_score(df['lesao'], previsao)`, de `sklearn.metrics`."
+  acuracia_sem_modelo:
+    tarefa: t1
+    tabelas: [triagem]
+    tipo: numero
+    correcao: {tolerancia: 0.0011}
+    titulo: A armadilha da acurácia
+    enunciado: |
+      Lesões são raras. Na tabela `[[triagem]]`, qual seria a **acurácia** de um "modelo" que responde sempre "sem
+      lesão" (0), sem olhar nada? Envie com 3 casas decimais.
+
+      Compare com o que esse "modelo" faz pelo time e pense por que a acurácia engana com classes desbalanceadas.
+    dicas:
+      - Acurácia = acertos / total.
+      - "`value_counts(normalize=True)` da coluna `lesao` mostra a proporção de cada classe."
+
+  limiar_maior_f1:
+    tarefa: t2
+    tabelas: [triagem]
+    tipo: numero
+    correcao: {tolerancia: 0.001}
+    titulo: O melhor limiar
+    enunciado: |
+      Na tabela `[[triagem]]`, teste os limiares 0,1, 0,2, ..., 0,9 para `prob_lesao` (marque como lesão quem tem
+      probabilidade **maior ou igual** ao limiar).
+
+      Com qual limiar o **F1** da classe lesão é o maior? Envie o limiar, por exemplo `0.3`.
+    dicas:
+      - "Um laço `for limiar in [0.1, 0.2, ...]` com `f1_score(df['lesao'], df['prob_lesao'] >= limiar)`."
+      - O F1 equilibra precisão e recall.
+  maior_limiar_com_recall:
+    tarefa: t2
+    tabelas: [triagem]
+    tipo: numero
+    correcao: {tolerancia: 0.001}
+    titulo: Não deixar lesão passar
+    enunciado: |
+      O médico exige que o modelo pegue pelo menos 80% das lesões (recall de pelo menos 0,8). Na tabela `[[triagem]]`,
+      teste os limiares 0,05, 0,10, ..., 0,95 para `prob_lesao` (marque como lesão quem tem probabilidade **maior ou
+      igual** ao limiar).
+
+      Qual é o **maior** limiar que cumpre a exigência? Envie o limiar, por exemplo `0.25`.
+    dicas:
+      - Quanto menor o limiar, mais jogadores são marcados e maior o recall.
+      - "`np.arange(0.05, 1, 0.05)` gera os limiares, mas arredonde com `round(limiar, 2)`."
+  limiar_menor_custo:
+    tarefa: t2
+    tabelas: [triagem]
+    tipo: numero
+    correcao: {tolerancia: 0.001}
+    titulo: O limiar mais barato
+    enunciado: |
+      Para o clube, uma lesão não prevista custa 5 (o jogador some por semanas) e poupar um jogador sem necessidade
+      custa 1. Na tabela `[[triagem]]`, teste os limiares 0,1, 0,2, ..., 0,9 para `prob_lesao` (marque como lesão quem
+      tem probabilidade **maior ou igual** ao limiar).
+
+      Com qual limiar o **custo total** é o menor? Envie o limiar, por exemplo `0.3`.
+    dicas:
+      - Custo = 5 x falsos negativos + 1 x falsos positivos.
+      - Monte a matriz de confusão para cada limiar.
+  f1_no_limiar:
+    tarefa: t2
+    tabelas: [triagem]
+    tipo: numero
+    correcao: {tolerancia: 0.0011}
+    titulo: F1 do fisiologista
+    enunciado: |
+      Na tabela `[[triagem]]`, marque como lesão quem tem `prob_lesao` **maior ou igual a {limiar}**.
+
+      Qual é o **F1** da classe lesão? Envie com 3 casas decimais.
+    dicas:
+      - "F1 = 2 x precisão x recall / (precisão + recall)."
+      - "`f1_score(df['lesao'], previsao)`, de `sklearn.metrics`."
+
+  prever_lesao_f1:
+    tarefa: t3
+    tabelas: [historico_lesoes, teste_lesoes]
+    tipo: previsoes
+    correcao: {chave: registro_id}
+    titulo: Prever as lesões
+    enunciado: &binaria |
+      Treine uma regressão logística com a tabela `[[historico_lesoes]]` para prever a coluna `lesao`. Depois, preveja
+      as linhas de `[[teste_lesoes]]`, que não têm o desfecho.
+
+      Envie a lista de previsões com **0 ou 1**, na ordem das linhas do teste. A avaliação usa a **{metrica}**: a nota
+      da metade pública aparece na hora, e o XP sai da outra metade. Vale a melhor entrega.
+    dicas:
+      - "Padronize os números (`StandardScaler`) e transforme `posicao` com `pd.get_dummies`."
+      - "As classes são desbalanceadas. Veja o parâmetro `class_weight='balanced'` da `LogisticRegression`."
+      - "Não use `registro_id` como atributo: é só um número de linha."
+  prever_lesao_balanceada:
+    tarefa: t3
+    tabelas: [historico_lesoes, teste_lesoes]
+    tipo: previsoes
+    correcao: {chave: registro_id}
+    titulo: Prever as lesões
+    enunciado: *binaria
+    dicas:
+      - "Padronize os números (`StandardScaler`) e transforme `posicao` com `pd.get_dummies`."
+      - A acurácia balanceada é a média do recall das duas classes. Prever sempre 0 dá 0,5.
+      - "Veja o parâmetro `class_weight='balanced'` da `LogisticRegression`."
+  prever_lesao_auc:
+    tarefa: t3
+    tabelas: [historico_lesoes, teste_lesoes]
+    tipo: previsoes
+    correcao: {chave: registro_id}
+    titulo: Ordenar o risco de lesão
+    enunciado: &probabilidade |
+      Treine uma regressão logística com a tabela `[[historico_lesoes]]` para prever a coluna `lesao`. Depois, estime a
+      **probabilidade de lesão** de cada linha de `[[teste_lesoes]]`, que não tem o desfecho.
+
+      Envie a lista de probabilidades, de 0 a 1, na ordem das linhas do teste. A avaliação usa a **{metrica}**, que
+      mede se o modelo coloca as lesões no topo da lista: a nota da metade pública aparece na hora, e o XP sai da
+      outra metade. Vale a melhor entrega.
+    dicas:
+      - "`modelo.predict_proba(X_teste)[:, 1]` dá a probabilidade da classe 1."
+      - "Padronize os números (`StandardScaler`) e transforme `posicao` com `pd.get_dummies`."
+      - "Não use `registro_id` como atributo: é só um número de linha."
+  prever_lesao_precisao_media:
+    tarefa: t3
+    tabelas: [historico_lesoes, teste_lesoes]
+    tipo: previsoes
+    correcao: {chave: registro_id}
+    titulo: Ordenar o risco de lesão
+    enunciado: *probabilidade
+    dicas:
+      - "`modelo.predict_proba(X_teste)[:, 1]` dá a probabilidade da classe 1."
+      - A precisão média resume a curva de precisão e recall. Com classes raras, é mais exigente que a AUC.
+      - "Não use `registro_id` como atributo: é só um número de linha."
+
+decisao:
+  precisa: [t3]
+  texto: |
+    O jogo é amanhã e o técnico pode poupar três jogadores. Use o seu modelo para estimar o risco de lesão de cada
+    jogador na tabela semana e poupe os três com maior risco.
+  campos:
+    poupar: {rotulo: Jogadores a poupar}

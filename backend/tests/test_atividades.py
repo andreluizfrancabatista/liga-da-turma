@@ -383,3 +383,34 @@ def test_ninguem_ve_relatorio_alheio(prof, liga, ana):
         assert outro.put(f"{url}/relatorios/{r}", json={"nota": 0}).status_code == 404
     for caminho in ("relatorios", "xp", "rodadas/1/entregas"):
         assert outro.get(f"{liga['url']}/{caminho}").status_code == 404
+
+
+# ------------------------------------------------------------ previsões
+def test_previsoes_pela_api(prof, liga, ana, db):
+    abrir(prof, liga, modulo="regressao-linear", com_sujeira=True)
+    rodada = ana.colab.get("colab/rodada").json()
+    t3 = rodada["tarefas"][-1]
+    assert t3["tipo"] == "previsoes" and "atuacao_id" not in t3["enunciado"].split("Envie")[0][-5:]
+    teste = pd.read_csv(io.StringIO(ana.colab.get("colab/dados/teste_atuacoes").text))
+    treino = pd.read_csv(io.StringIO(ana.colab.get("colab/dados/treino_atuacoes").text))
+    assert not teste.duplicated().any() and "nota" not in teste  # o teste nunca recebe sujeira
+    assert treino.duplicated().any()
+    g = db.scalar(select(Tarefa.gabarito).where(Tarefa.codigo == "t3"))["valor"]
+    media = ana.enviar("t3", [7.0] * len(teste)).json()
+    assert "parte pública" in media["mensagem"] and media["xp"] < t3["xp_maximo"]
+    certa = ana.enviar("t3", g["rotulos"]).json()
+    assert (certa["correta"], certa["xp"]) == (True, t3["xp_maximo"])
+    pior = ana.enviar("t3", [0] * len(teste)).json()
+    assert (pior["correta"], pior["xp"]) == (False, t3["xp_maximo"])  # vale a melhor
+    assert "rotulos" not in ana.colab.get("colab/rodada").text
+    entregas = ana.web.get("aluno/atividade").json()["tarefas"][-1]
+    assert (entregas["concluida"], entregas["tentativas"]) == (True, 3)
+
+
+def test_aquecimento_nunca_pede_previsoes(prof, liga, ana, db):
+    for numero in (1, 2, 3, 4, 5):
+        abrir(prof, liga, modulo="regressao-logistica" if numero == 1 else "correlacao")
+        ana.colab.get("colab/rodada")
+        fechar_e_publicar(prof, liga, numero)
+    aquecimentos = db.execute(select(Tarefa.modulo, Tarefa.tipo).where(Tarefa.codigo == "aq")).all()
+    assert len(aquecimentos) == 4 and all(tipo != "previsoes" for _, tipo in aquecimentos)

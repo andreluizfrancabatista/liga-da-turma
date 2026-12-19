@@ -1,0 +1,222 @@
+notebook: 06-regressao-linear.ipynb
+
+tabelas:
+  jogos:
+    descricao: Uma linha por time em cada partida do seu clube e do próximo adversário.
+    colunas:
+      jogo_id: número da linha
+      conjunto: treino ou teste, para avaliar os modelos
+      time: seu clube, adversário (o próximo) ou outro
+      mando: casa ou fora
+      posse: posse de bola, em %
+      finalizacoes: finalizações do time
+      no_alvo: finalizações no alvo
+      escanteios: escanteios a favor
+      passes: passes tentados
+      faltas: faltas cometidas
+      gols: gols marcados pelo time
+  treino_atuacoes:
+    descricao: Atuações de jogadores do seu clube e do adversário, com a nota. Use para treinar o modelo.
+    colunas:
+      atuacao_id: número da atuação
+      posicao: GOL, ZAG, LAT, VOL, MEI ou ATA
+      minutos: minutos em campo
+      gols: gols marcados
+      finalizacoes: finalizações feitas
+      passes: passes tentados
+      desarmes: desarmes feitos
+      distancia_km: distância percorrida, em km
+      sprints: corridas em alta velocidade
+      nota: nota da atuação (o alvo)
+  teste_atuacoes:
+    limpa: true
+    descricao: Atuações sem a nota. Preveja a nota de cada uma.
+    colunas:
+      atuacao_id: número da atuação
+      posicao: GOL, ZAG, LAT, VOL, MEI ou ATA
+      minutos: minutos em campo
+      gols: gols marcados
+      finalizacoes: finalizações feitas
+      passes: passes tentados
+      desarmes: desarmes feitos
+      distancia_km: distância percorrida, em km
+      sprints: corridas em alta velocidade
+
+variacoes:
+  inclinacao_no_alvo:
+    tarefa: t1
+    tabelas: [jogos]
+    tipo: numero
+    correcao: {tolerancia: 0.0011}
+    titulo: Quanto vale um chute no alvo
+    enunciado: |
+      Com todas as linhas da tabela `[[jogos]]`, ajuste uma regressão linear simples de `gols` (alvo) em função de
+      `no_alvo`. Desenhe a reta sobre o gráfico de dispersão.
+
+      Qual é a **inclinação** da reta, ou seja, quantos gols cada finalização no alvo acrescenta em média? Envie com
+      3 casas decimais.
+    dicas:
+      - "`LinearRegression().fit(df[['no_alvo']], df['gols'])`: o X vai com colchetes duplos, porque precisa ser uma tabela."
+      - "A inclinação fica em `modelo.coef_[0]`."
+  intercepto_finalizacoes:
+    tarefa: t1
+    tabelas: [jogos]
+    tipo: numero
+    correcao: {tolerancia: 0.0011}
+    titulo: O ponto de partida da reta
+    enunciado: |
+      Com todas as linhas da tabela `[[jogos]]`, ajuste uma regressão linear simples de `gols` (alvo) em função de
+      `finalizacoes`.
+
+      Qual é o **intercepto** da reta? Envie com 3 casas decimais. Ele faz sentido sozinho, para um time sem nenhuma
+      finalização?
+    dicas:
+      - "`LinearRegression().fit(df[['finalizacoes']], df['gols'])`"
+      - "O intercepto fica em `modelo.intercept_`."
+  previsao_com_no_alvo:
+    tarefa: t1
+    tabelas: [jogos]
+    tipo: numero
+    correcao: {tolerancia: 0.0011}
+    titulo: Uma previsão com a reta
+    enunciado: |
+      Com todas as linhas da tabela `[[jogos]]`, ajuste uma regressão linear simples de `gols` (alvo) em função de
+      `no_alvo`.
+
+      Quantos gols o modelo prevê para um time com **{k} finalizações no alvo**? Envie com 3 casas decimais.
+    dicas:
+      - "`modelo.predict(pd.DataFrame({'no_alvo': [k]}))`, com o mesmo nome de coluna do treino."
+      - "Ou faça a conta: intercepto + inclinação x k."
+  r2_finalizacoes:
+    tarefa: t1
+    tabelas: [jogos]
+    tipo: numero
+    correcao: {tolerancia: 0.0011}
+    titulo: Quanto as finalizações explicam
+    enunciado: |
+      Com todas as linhas da tabela `[[jogos]]`, ajuste uma regressão linear simples de `gols` (alvo) em função de
+      `finalizacoes`.
+
+      Qual é o **R²** do modelo nesses mesmos dados? Envie com 3 casas decimais.
+    dicas:
+      - "`modelo.score(X, y)` devolve o R²."
+      - "Ou use `r2_score(y, modelo.predict(X))`, de `sklearn.metrics`."
+
+  mae_teste:
+    tarefa: t2
+    tabelas: [jogos]
+    tipo: numero
+    correcao: {tolerancia: 0.0011}
+    titulo: Erro no teste
+    enunciado: |
+      A coluna `conjunto` da tabela `[[jogos]]` já separa treino e teste. Treine uma regressão linear de `gols` com
+      `no_alvo` e `finalizacoes`, **só com as linhas de treino**.
+
+      Qual é o **MAE** (erro absoluto médio) nas linhas de **teste**? Envie com 3 casas decimais.
+    dicas:
+      - "Separe com `df[df['conjunto'] == 'treino']` e `df[df['conjunto'] == 'teste']`."
+      - "`mean_absolute_error(y_teste, modelo.predict(X_teste))`, de `sklearn.metrics`."
+  rmse_teste:
+    tarefa: t2
+    tabelas: [jogos]
+    tipo: numero
+    correcao: {tolerancia: 0.0011}
+    titulo: Regressão múltipla
+    enunciado: |
+      A coluna `conjunto` da tabela `[[jogos]]` já separa treino e teste. Treine uma regressão linear de `gols` com
+      `posse`, `finalizacoes`, `no_alvo`, `escanteios` e `faltas`, **só com as linhas de treino**.
+
+      Qual é o **RMSE** (raiz do erro quadrático médio) nas linhas de **teste**? Envie com 3 casas decimais.
+    dicas:
+      - "Passe todas as colunas de uma vez: `df[['posse', 'finalizacoes', ...]]`."
+      - "O RMSE é a raiz do `mean_squared_error`. Há também `root_mean_squared_error`."
+  r2_teste:
+    tarefa: t2
+    tabelas: [jogos]
+    tipo: numero
+    correcao: {tolerancia: 0.0011}
+    titulo: R² fora do treino
+    enunciado: |
+      A coluna `conjunto` da tabela `[[jogos]]` já separa treino e teste. Treine uma regressão linear de `gols` com
+      `no_alvo`, **só com as linhas de treino**.
+
+      Qual é o **R²** nas linhas de **teste**? Envie com 3 casas decimais.
+    dicas:
+      - "`modelo.score(X_teste, y_teste)` devolve o R² no teste."
+      - Compare com o R² no treino. Qual costuma ser maior?
+  ganho_sobre_media:
+    tarefa: t2
+    tabelas: [jogos]
+    tipo: numero
+    correcao: {tolerancia: 0.0011}
+    titulo: O modelo vale a pena?
+    enunciado: |
+      A coluna `conjunto` da tabela `[[jogos]]` já separa treino e teste. Compare dois jeitos de prever os `gols` das
+      linhas de **teste**:
+
+      1. prever para todas a média de `gols` do treino;
+      2. uma regressão linear com `no_alvo` e `finalizacoes`, treinada só com as linhas de treino.
+
+      Quanto o MAE do modelo é **menor** que o da média? Envie o MAE da média menos o MAE do modelo, com 3 casas decimais.
+    dicas:
+      - "Para a média: `np.full(len(teste), treino['gols'].mean())`."
+      - "Calcule os dois com `mean_absolute_error` e subtraia."
+
+  prever_nota_mae:
+    tarefa: t3
+    tabelas: [treino_atuacoes, teste_atuacoes]
+    tipo: previsoes
+    correcao: {chave: atuacao_id}
+    titulo: Prever a nota
+    enunciado: &previsao |
+      Treine um modelo de regressão com a tabela `[[treino_atuacoes]]` para prever a `nota` de cada atuação. Depois,
+      preveja a nota das linhas de `[[teste_atuacoes]]`, que não têm a nota.
+
+      Envie a lista de previsões, na ordem das linhas do teste. A avaliação usa o **{metrica}**: a nota da metade
+      pública aparece na hora, e o XP sai da outra metade. Vale a melhor entrega.
+    dicas:
+      - "A coluna `posicao` é texto: transforme com `pd.get_dummies` antes de treinar, no treino e no teste."
+      - "Não use `atuacao_id` como atributo: é só um número de linha."
+      - "Avalie você mesmo antes de enviar, separando uma parte do treino com `train_test_split`."
+  prever_nota_rmse:
+    tarefa: t3
+    tabelas: [treino_atuacoes, teste_atuacoes]
+    tipo: previsoes
+    correcao: {chave: atuacao_id}
+    titulo: Prever a nota
+    enunciado: *previsao
+    dicas:
+      - "A coluna `posicao` é texto: transforme com `pd.get_dummies` antes de treinar, no treino e no teste."
+      - O RMSE pune mais os erros grandes. Atuações com gols costumam ter notas bem diferentes.
+      - "Avalie você mesmo antes de enviar, separando uma parte do treino com `train_test_split`."
+  prever_nota_r2:
+    tarefa: t3
+    tabelas: [treino_atuacoes, teste_atuacoes]
+    tipo: previsoes
+    correcao: {chave: atuacao_id}
+    titulo: Prever a nota
+    enunciado: *previsao
+    dicas:
+      - "A coluna `posicao` é texto: transforme com `pd.get_dummies` antes de treinar, no treino e no teste."
+      - "O R² compara o seu modelo com prever sempre a média. Abaixo de zero, ele é pior que a média."
+      - "Avalie você mesmo antes de enviar, separando uma parte do treino com `train_test_split`."
+  prever_nota_medae:
+    tarefa: t3
+    tabelas: [treino_atuacoes, teste_atuacoes]
+    tipo: previsoes
+    correcao: {chave: atuacao_id}
+    titulo: Prever a nota
+    enunciado: *previsao
+    dicas:
+      - "A coluna `posicao` é texto: transforme com `pd.get_dummies` antes de treinar, no treino e no teste."
+      - O erro mediano não se importa com poucos erros enormes. Ele mede o erro típico.
+      - "Avalie você mesmo antes de enviar, separando uma parte do treino com `train_test_split`."
+
+decisao:
+  precisa: [t1]
+  texto: |
+    Defina o esquema defensivo contra o próximo adversário. Ajuste gols em função de no_alvo com a tabela jogos e
+    estime quantos gols ele faz por jogo, usando a média de no_alvo das linhas em que time é "adversário". Compare com
+    a média de gols de todos os times: bem abaixo, pressione; bem acima, feche a área; perto, equilibre.
+  campos:
+    esquema: {rotulo: Esquema defensivo}

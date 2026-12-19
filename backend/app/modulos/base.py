@@ -138,3 +138,68 @@ def sujar(tabela: pd.DataFrame, rng: np.random.Generator) -> pd.DataFrame:
             ]
     repetidas = suja.sample(max(3, len(suja) // 25), random_state=int(rng.integers(2**31)))
     return pd.concat([suja, repetidas]).sample(frac=1, random_state=int(rng.integers(2**31))).reset_index(drop=True)
+
+
+def jogos(partidas: list[dict], clube_id: int) -> pd.DataFrame:
+    """Uma linha por partida do clube, com os números do próprio time."""
+    linhas = []
+    for p in partidas:
+        meu, rival = _lado(p, clube_id), "visitante" if _lado(p, clube_id) == "mandante" else "mandante"
+        gols = sum(e.get("resultado") == "gol" for e in p["eventos"] if e["lado"] == meu)
+        sofridos = sum(e.get("resultado") == "gol" for e in p["eventos"] if e["lado"] == rival)
+        e = p["estatisticas"][meu]
+        linhas.append(
+            {
+                "temporada": p["temporada"],
+                "jornada": p["jornada"],
+                "mando": "casa" if meu == "mandante" else "fora",
+                **{c: e[c] for c in ("posse", "finalizacoes", "no_alvo", "escanteios", "passes", "faltas")},
+                "gols_pro": gols,
+                "gols_contra": sofridos,
+                "pontos": 3 if gols > sofridos else 1 if gols == sofridos else 0,
+            }
+        )
+    return pd.DataFrame(linhas)
+
+
+# ------------------------------------------------------------ departamento médico (módulos 7 a 10)
+def _sigmoide(x):
+    return 1 / (1 + np.exp(-x))
+
+
+def _risco(propensao, carga, idade, descanso, dor, anteriores):
+    """Chance de lesão na semana. O aluno não vê a fórmula nem a propensão: é o que os modelos tentam aprender."""
+    logito = -2.5 + 1.3 * propensao + 1.8 * (carga - 1) + 0.08 * (idade - 26) - 0.3 * (descanso - 4)
+    return _sigmoide(logito + 0.3 * (dor - 2) + 0.35 * np.minimum(anteriores, 3))
+
+
+def lesoes(jogadores, rng, semanas: int = 50) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Histórico semanal de cada jogador (com o rótulo) e a semana atual (sem), mais o risco real da semana atual."""
+    linhas, atual = [], []
+    for j in jogadores:
+        anteriores = 0
+        for semana in range(semanas + 1):
+            minutos = float(np.clip(rng.normal(120 if j.posicao == "GOL" else 150, 70), 0, 270))
+            carga = round(float(np.clip(minutos / 90 * 0.55 + rng.normal(0, 0.25), 0, 2.6)), 2)
+            descanso = int(rng.integers(2, 8))
+            dor = int(np.clip(round(rng.normal(2 + 0.9 * j.propensao + 1.2 * (carga - 1), 1.6)), 0, 10))
+            linha = {
+                "jogador_id": j.id,
+                "nome": j.nome,
+                "posicao": j.posicao,
+                "idade": j.idade,
+                "minutos_semana": round(minutos),
+                "carga": carga,
+                "sprints": int(rng.poisson(max(0.5, minutos / 90 * j.atributos["velocidade"] / 5))),
+                "dias_descanso": descanso,
+                "dor_relatada": dor,
+                "lesoes_anteriores": anteriores,
+            }
+            risco = float(_risco(j.propensao, carga, j.idade, descanso, dor, anteriores))
+            if semana == semanas:
+                atual.append(linha | {"risco": risco})
+            else:
+                linha["lesao"] = int(rng.random() < risco)
+                anteriores += linha["lesao"]
+                linhas.append(linha)
+    return pd.DataFrame(linhas), pd.DataFrame(atual)
