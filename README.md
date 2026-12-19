@@ -12,8 +12,8 @@ dados do próprio clube, toma uma decisão a partir das análises e escreve um r
 | 2 | Calendário, simulação das partidas e rodadas | pronta |
 | 3 | Colab, decisão, relatório, XP e módulos 1 a 3 | pronta |
 | 4a | Módulos 4 a 7 e envio de previsões | pronta |
-| 4b | Módulos 8 a 12 e extra | próxima |
-| 5 | Identidade visual de transmissão esportiva, telão e escudos | a fazer |
+| 4b | Módulos 8 a 12 e extra | pronta |
+| 5 | Identidade visual de transmissão esportiva, telão e escudos | próxima |
 | 6 | Privacidade, termos, documentação para professores e revisão | a fazer |
 
 O guia completo para professores entra na etapa 6. Documentação técnica: [README-DEV.md](README-DEV.md).

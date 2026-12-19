@@ -1,6 +1,6 @@
 # Liga da turma: documentação técnica
 
-Cobre o que existe hoje (etapas 1 a 4a). Cada etapa acrescenta a sua parte.
+Cobre o que existe hoje (etapas 1 a 4b). Cada etapa acrescenta a sua parte.
 
 ## Arquitetura
 
@@ -132,7 +132,9 @@ mudar o que o motor produz, aumente `motor.VERSAO`: as partidas já gravadas nã
 
 ## Tarefas, decisão e XP
 
-- **Aquecimento (`aq`):** sorteado entre os módulos já publicados na liga. As suas tabelas têm o prefixo `aq_`.
+- **Aquecimento (`aq`):** sorteado entre os módulos já publicados na liga. As suas tabelas têm o prefixo `aq_`. Ficam
+  de fora as previsões e as variações com `revisao: false` (validação cruzada ou vários ajustes: longas para 10 minutos
+  e caras para o servidor).
 - **Variações:** cada tarefa sorteia uma que o aluno ainda não viu. Se a pergunta não tem resposta única com os dados
   dele, outra é sorteada.
 - **Gabarito:** calculado sobre o CSV relido, como ele chega ao Colab. A sujeira opcional entra depois e pode ser
@@ -154,6 +156,12 @@ Para uma **variação nova**, acrescente em `backend/app/modulos/<modulo>/`:
 3. em `backend/tests/test_modulos.py`, a solução em `SOLUCOES`, escrita como um aluno faria. O teste a compara com o
    gabarito em 12 conjuntos de dados, com e sem sujeira. Nas previsões, a solução precisa chegar a 95% do XP.
 
+Opções do módulo no `modulo.yaml`:
+
+- `ja_vem_sujo: true` quando os dados já vêm sujos (módulo 1): a opção "incluir sujeira" não acrescenta nada.
+- `aceita_sujeira: false` quando a resposta depende da ordem das linhas (validação cruzada, árvores, K-means: módulos 8
+  a 11). A sujeira embaralha a tabela, então o módulo a ignora, e a tela do professor avisa.
+
 | Tipo | Opções em `correcao` |
 |---|---|
 | `numero` | `tolerancia` |
@@ -174,8 +182,10 @@ teste (ou um DataFrame com a `chave` e uma coluna de previsões). O servidor nun
   (`modulos/metricas.py`). A tarefa conta como concluída a partir do baseline.
 - Tabelas de teste levam `limpa: true` no `modulo.yaml`: a opção "incluir sujeira" não mexe nelas.
 - Previsões nunca entram no aquecimento.
-- Os módulos 7 a 10 usam o mesmo problema (risco de lesão), gerado por `base.lesoes(...)`. O risco real da semana
-  atual, que vem da mesma fórmula, define a melhor decisão de quem poupar.
+- Os módulos 7 a 10 e a parte de classificação do 12 usam o mesmo problema (risco de lesão), gerado por
+  `base.lesoes(...)`. O risco real da semana atual, que vem da mesma fórmula, define a melhor decisão de quem poupar.
+- Módulo 12 (PyCaret): a tarefa com o PyCaret é conferida pelo resultado, como as outras. O servidor não instala o
+  PyCaret; o notebook instala a versão 4.0.0a8 (`pip install --pre`), que roda no Python 3.13 do Colab.
 
 Um **módulo novo** precisa também de: entrada em `XP_PADRAO` (`modulos/__init__.py`), `modulos.<id>` no `pt-BR.json`,
 funções `gerar(contexto)` e `decisao(dados)` no gerador e o notebook em `notebooks/gerar.py`. O módulo aparece para o
@@ -237,6 +247,13 @@ curl -s http://127.0.0.1:8096/liga-da-turma/api/v1/saude   # {"ok":true}
 ```
 
 Guarde uma cópia do `.env` fora da VPS. Não troque `POSTGRES_PASSWORD` depois: ela só é lida na criação do banco.
+
+Memória: a API usa uns 700 MB com 2 processos. Se `free -h` mostrar pouca memória livre, acrescente `API_PROCESSOS=1`
+ao `.env` (economiza uns 250 MB; uma turma ainda é atendida) e rode `docker compose up -d`.
+
+Na abertura de uma rodada, cada processo gera um pacote por vez, em fila. Medido com 38 alunos ao mesmo tempo, em 2
+núcleos: no módulo mais pesado (10), metade recebeu o pacote em até 7 s e o último em 16 s; nos demais, até 12 s. O
+site continua respondendo durante a fila. Depois do primeiro acesso, o pacote fica no banco.
 
 ### 3. Conta de professor
 
