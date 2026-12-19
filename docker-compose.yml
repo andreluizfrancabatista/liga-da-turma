@@ -32,6 +32,9 @@ services:
       DATABASE_URL: postgresql+psycopg://liga:${POSTGRES_PASSWORD:?preencha o arquivo .env}@banco:5432/liga
       CHAVE_SECRETA: ${CHAVE_SECRETA:?preencha o arquivo .env}
       API_PROCESSOS: ${API_PROCESSOS:-2}
+    # Teto de memória: se algo sair do controle, só a Liga é reiniciada, e os outros sistemas da VPS não sentem.
+    # Uso medido: cerca de 700 MB com 2 processos, no pico da abertura de rodada.
+    mem_limit: 1g
     depends_on:
       banco:
         condition: service_healthy
