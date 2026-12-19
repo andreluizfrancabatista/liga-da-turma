@@ -164,6 +164,7 @@ def contexto_para_modulo(db: Session, liga: Liga, clube: Clube, rng) -> Contexto
         partidas=de(clube.id),
         partidas_adversario=de(adversario.id),
         nomes={j.id: j.nome for time in times.values() for j in time.jogadores},
+        estilo_adversario=times[adversario.id].estilo,
     )
 
 

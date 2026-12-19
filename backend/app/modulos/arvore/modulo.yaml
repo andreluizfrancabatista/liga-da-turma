@@ -1,0 +1,237 @@
+notebook: 09-arvore.ipynb
+aceita_sujeira: false
+
+tabelas:
+  historico_lesoes:
+    descricao: Registros semanais do departamento médico, com o desfecho. Cada linha é um jogador numa semana.
+    colunas:
+      registro_id: número do registro
+      jogador_id: código do jogador
+      posicao: GOL, ZAG, LAT, VOL, MEI ou ATA
+      idade: idade em anos
+      minutos_semana: minutos em campo na semana, em jogos e treinos com bola
+      carga: carga de treino da semana (0 é descanso total; acima de 1,5 é pesada)
+      sprints: corridas em alta velocidade na semana
+      dias_descanso: dias de folga antes do jogo seguinte
+      dor_relatada: dor relatada pelo próprio jogador, de 0 a 10
+      lesoes_anteriores: lesões do jogador até aquela semana
+      lesao: 1 se o jogador se lesionou naquela semana, 0 se não (o alvo)
+  teste_lesoes:
+    limpa: true
+    descricao: Outros registros, sem o desfecho. Preveja quais terminaram em lesão.
+    colunas:
+      registro_id: número do registro
+      jogador_id: código do jogador
+      posicao: GOL, ZAG, LAT, VOL, MEI ou ATA
+      idade: idade em anos
+      minutos_semana: minutos em campo na semana
+      carga: carga de treino da semana
+      sprints: corridas em alta velocidade na semana
+      dias_descanso: dias de folga antes do jogo seguinte
+      dor_relatada: dor relatada, de 0 a 10
+      lesoes_anteriores: lesões do jogador até aquela semana
+  semana:
+    descricao: A situação de cada jogador do elenco nesta semana, antes do próximo jogo.
+    colunas:
+      jogador_id: código do jogador
+      nome: nome do jogador
+      posicao: GOL, ZAG, LAT, VOL, MEI ou ATA
+      idade: idade em anos
+      minutos_semana: minutos em campo na semana
+      carga: carga de treino da semana
+      sprints: corridas em alta velocidade na semana
+      dias_descanso: dias de folga antes do próximo jogo
+      dor_relatada: dor relatada, de 0 a 10
+      lesoes_anteriores: lesões do jogador até agora
+
+variacoes:
+  atributo_da_raiz:
+    tarefa: t1
+    tabelas: [historico_lesoes]
+    tipo: categoria
+    titulo: A primeira pergunta da árvore
+    enunciado: |
+      Use a tabela `[[historico_lesoes]]` com estes atributos: `idade`, `minutos_semana`, `carga`, `sprints`,
+      `dias_descanso`, `dor_relatada` e `lesoes_anteriores`. O alvo é `lesao`.
+
+      Treine `DecisionTreeClassifier(max_depth=1, class_weight='balanced', random_state=0)` com todas as linhas. Qual
+      atributo a árvore usa na **raiz**? Envie o nome da coluna.
+    dicas:
+      - "`plot_tree(modelo, feature_names=colunas)` desenha a árvore; `export_text` escreve as regras."
+      - "A raiz é a primeira pergunta: `modelo.tree_.feature[0]` dá a posição do atributo na lista."
+  limiar_da_raiz:
+    tarefa: t1
+    tabelas: [historico_lesoes]
+    tipo: numero
+    correcao: {tolerancia: 0.0011}
+    titulo: O limite da primeira regra
+    enunciado: |
+      Use a tabela `[[historico_lesoes]]` com estes atributos: `idade`, `minutos_semana`, `carga`, `sprints`,
+      `dias_descanso`, `dor_relatada` e `lesoes_anteriores`. O alvo é `lesao`.
+
+      Treine `DecisionTreeClassifier(max_depth=1, class_weight='balanced', random_state=0)` com todas as linhas. A raiz
+      usa `{atributo}`. Qual é o **limiar** da regra (o valor depois do `<=`)? Envie com 3 casas decimais.
+    dicas:
+      - "`export_text(modelo, feature_names=colunas, decimals=4)` mostra a regra."
+      - "Ou `modelo.tree_.threshold[0]`."
+  folhas_de_lesao:
+    tarefa: t1
+    tabelas: [historico_lesoes]
+    tipo: numero
+    titulo: Quando a árvore diz lesão
+    enunciado: |
+      Use a tabela `[[historico_lesoes]]` com estes atributos: `idade`, `minutos_semana`, `carga`, `sprints`,
+      `dias_descanso`, `dor_relatada` e `lesoes_anteriores`. O alvo é `lesao`.
+
+      Treine `DecisionTreeClassifier(max_depth=2, class_weight='balanced', random_state=0)` com todas as linhas e
+      desenhe a árvore. Quantas **folhas** preveem lesão (classe 1)?
+    dicas:
+      - "`plot_tree(modelo, feature_names=colunas, class_names=['ok', 'lesão'], filled=True)`"
+      - "Com profundidade 2, há no máximo 4 folhas. Olhe a classe escrita em cada uma."
+  mais_importante:
+    tarefa: t1
+    tabelas: [historico_lesoes]
+    tipo: categoria
+    titulo: O atributo que mais pesa
+    enunciado: |
+      Use a tabela `[[historico_lesoes]]` com estes atributos: `idade`, `minutos_semana`, `carga`, `sprints`,
+      `dias_descanso`, `dor_relatada` e `lesoes_anteriores`. O alvo é `lesao`.
+
+      Treine `DecisionTreeClassifier(max_depth=3, class_weight='balanced', random_state=0)` com todas as linhas. Qual
+      atributo tem a maior **importância** (`feature_importances_`)? Envie o nome da coluna.
+    dicas:
+      - "`pd.Series(modelo.feature_importances_, index=colunas).sort_values()`"
+      - A importância soma o quanto cada atributo reduz a impureza nas divisões em que aparece.
+
+  melhor_profundidade:
+    # Validação cruzada ou vários ajustes: longa demais para o aquecimento e cara para o servidor
+    revisao: false
+    tarefa: t2
+    tabelas: [historico_lesoes]
+    tipo: numero
+    titulo: A profundidade certa
+    enunciado: |
+      Use a tabela `[[historico_lesoes]]` com estes atributos: `idade`, `minutos_semana`, `carga`, `sprints`,
+      `dias_descanso`, `dor_relatada` e `lesoes_anteriores`. O alvo é `lesao`.
+
+      Teste `DecisionTreeClassifier(max_depth=p, class_weight='balanced', random_state=0)` para p de 1 a 8, avaliando
+      com `cross_val_score(..., cv=5, scoring='f1')`. Qual profundidade dá o maior **F1 médio**?
+    dicas:
+      - "Um laço `for p in range(1, 9)` guardando a média de cada um."
+      - Árvores fundas decoram o treino. Validação cruzada mostra isso.
+  sobreajuste:
+    # Validação cruzada ou vários ajustes: longa demais para o aquecimento e cara para o servidor
+    revisao: false
+    tarefa: t2
+    tabelas: [historico_lesoes]
+    tipo: numero
+    correcao: {tolerancia: 0.006}
+    titulo: A árvore que decora
+    enunciado: |
+      Use a tabela `[[historico_lesoes]]` com estes atributos: `idade`, `minutos_semana`, `carga`, `sprints`,
+      `dias_descanso`, `dor_relatada` e `lesoes_anteriores`. O alvo é `lesao`.
+
+      Avalie `DecisionTreeClassifier(class_weight='balanced', random_state=0)`, **sem limite de profundidade**, com
+      `cross_validate(..., cv=5, scoring='balanced_accuracy', return_train_score=True)`. Envie a média no **treino**
+      menos a média na **validação**, com 2 casas decimais.
+    dicas:
+      - "`cross_validate` devolve `train_score` e `test_score`."
+      - Uma diferença grande é sinal de sobreajuste.
+  arvore_contra_logistica:
+    # Validação cruzada ou vários ajustes: longa demais para o aquecimento e cara para o servidor
+    revisao: false
+    tarefa: t2
+    tabelas: [historico_lesoes]
+    tipo: numero
+    correcao: {tolerancia: 0.006}
+    titulo: Árvore contra a logística
+    enunciado: |
+      Use a tabela `[[historico_lesoes]]` com estes atributos: `idade`, `minutos_semana`, `carga`, `sprints`,
+      `dias_descanso`, `dor_relatada` e `lesoes_anteriores`. O alvo é `lesao`.
+
+      Compare, com `cross_val_score(..., cv=5, scoring='f1')`:
+      `DecisionTreeClassifier(max_depth=4, class_weight='balanced', random_state=0)` e um pipeline de `StandardScaler`
+      com `LogisticRegression(class_weight='balanced', max_iter=2000)`.
+
+      Envie o F1 médio da árvore **menos** o da logística, com 2 casas decimais.
+    dicas:
+      - A árvore não precisa de padronização. A logística, sim.
+      - Um valor negativo quer dizer que a logística foi melhor.
+  folhas_sem_limite:
+    tarefa: t2
+    tabelas: [historico_lesoes]
+    tipo: numero
+    titulo: Uma árvore sem limites
+    enunciado: |
+      Use a tabela `[[historico_lesoes]]` com estes atributos: `idade`, `minutos_semana`, `carga`, `sprints`,
+      `dias_descanso`, `dor_relatada` e `lesoes_anteriores`. O alvo é `lesao`.
+
+      Treine `DecisionTreeClassifier(class_weight='balanced', random_state=0)`, sem limite de profundidade, com todas
+      as linhas. Quantas **folhas** ela tem? Pense se o técnico conseguiria seguir essas regras.
+    dicas:
+      - "`modelo.get_n_leaves()`"
+      - Compare com o total de linhas do treino.
+
+  prever_lesao_arvore_f1:
+    tarefa: t3
+    tabelas: [historico_lesoes, teste_lesoes]
+    tipo: previsoes
+    correcao: {chave: registro_id}
+    titulo: Prever as lesões com uma árvore
+    enunciado: &binaria |
+      Treine uma árvore de decisão com a tabela `[[historico_lesoes]]` para prever a coluna `lesao` e preveja as linhas
+      de `[[teste_lesoes]]`. Escolha a profundidade com validação cruzada.
+
+      Envie a lista de previsões com **0 ou 1**, na ordem das linhas do teste. A avaliação usa a **{metrica}**, e a
+      régua é a mesma do módulo de regressão logística. Vale a melhor entrega.
+    dicas:
+      - "`class_weight='balanced'` ajuda com as lesões, que são raras."
+      - "Limite a árvore com `max_depth` ou `min_samples_leaf`."
+      - "Não use `registro_id` como atributo: é só um número de linha."
+  prever_lesao_arvore_balanceada:
+    tarefa: t3
+    tabelas: [historico_lesoes, teste_lesoes]
+    tipo: previsoes
+    correcao: {chave: registro_id}
+    titulo: Prever as lesões com uma árvore
+    enunciado: *binaria
+    dicas:
+      - "`class_weight='balanced'` ajuda com as lesões, que são raras."
+      - A acurácia balanceada cobra acertar as duas classes.
+      - "Limite a árvore com `max_depth` ou `min_samples_leaf`."
+  prever_lesao_arvore_auc:
+    tarefa: t3
+    tabelas: [historico_lesoes, teste_lesoes]
+    tipo: previsoes
+    correcao: {chave: registro_id}
+    titulo: Ordenar o risco com uma árvore
+    enunciado: &probabilidade |
+      Treine uma árvore de decisão com a tabela `[[historico_lesoes]]` para prever a coluna `lesao` e estime a
+      **probabilidade de lesão** de cada linha de `[[teste_lesoes]]`.
+
+      Envie a lista de probabilidades, de 0 a 1, na ordem das linhas do teste. A avaliação usa a **{metrica}**, e a
+      régua é a mesma do módulo de regressão logística. Vale a melhor entrega.
+    dicas:
+      - "`predict_proba(X)[:, 1]` dá a proporção de lesões na folha."
+      - Árvores rasas dão poucas probabilidades diferentes, e isso limita a ordenação.
+      - "`min_samples_leaf` maior deixa as probabilidades mais confiáveis."
+  prever_lesao_arvore_precisao_media:
+    tarefa: t3
+    tabelas: [historico_lesoes, teste_lesoes]
+    tipo: previsoes
+    correcao: {chave: registro_id}
+    titulo: Ordenar o risco com uma árvore
+    enunciado: *probabilidade
+    dicas:
+      - "`predict_proba(X)[:, 1]` dá a proporção de lesões na folha."
+      - Árvores rasas dão poucas probabilidades diferentes, e isso limita a ordenação.
+      - "`min_samples_leaf` maior deixa as probabilidades mais confiáveis."
+
+decisao:
+  precisa: [t1, t3]
+  texto: |
+    Poupe os três jogadores com maior risco de lesão, segundo o seu modelo, na tabela semana. Depois, escolha a regra
+    simples que o departamento médico vai seguir: a do atributo que mais pesa numa árvore de profundidade 3.
+  campos:
+    poupar: {rotulo: Jogadores a poupar}
+    regra: {rotulo: Regra para o técnico}

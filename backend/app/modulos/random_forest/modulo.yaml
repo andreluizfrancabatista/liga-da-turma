@@ -1,0 +1,248 @@
+notebook: 10-random-forest.ipynb
+aceita_sujeira: false
+
+tabelas:
+  historico_lesoes:
+    descricao: Registros semanais do departamento médico, com o desfecho. Cada linha é um jogador numa semana.
+    colunas:
+      registro_id: número do registro
+      jogador_id: código do jogador
+      posicao: GOL, ZAG, LAT, VOL, MEI ou ATA
+      idade: idade em anos
+      minutos_semana: minutos em campo na semana, em jogos e treinos com bola
+      carga: carga de treino da semana (0 é descanso total; acima de 1,5 é pesada)
+      sprints: corridas em alta velocidade na semana
+      dias_descanso: dias de folga antes do jogo seguinte
+      dor_relatada: dor relatada pelo próprio jogador, de 0 a 10
+      lesoes_anteriores: lesões do jogador até aquela semana
+      lesao: 1 se o jogador se lesionou naquela semana, 0 se não (o alvo)
+  teste_lesoes:
+    limpa: true
+    descricao: Outros registros, sem o desfecho. Preveja quais terminaram em lesão.
+    colunas:
+      registro_id: número do registro
+      jogador_id: código do jogador
+      posicao: GOL, ZAG, LAT, VOL, MEI ou ATA
+      idade: idade em anos
+      minutos_semana: minutos em campo na semana
+      carga: carga de treino da semana
+      sprints: corridas em alta velocidade na semana
+      dias_descanso: dias de folga antes do jogo seguinte
+      dor_relatada: dor relatada, de 0 a 10
+      lesoes_anteriores: lesões do jogador até aquela semana
+  semana:
+    descricao: A situação de cada jogador do elenco nesta semana, antes do próximo jogo.
+    colunas:
+      jogador_id: código do jogador
+      nome: nome do jogador
+      posicao: GOL, ZAG, LAT, VOL, MEI ou ATA
+      idade: idade em anos
+      minutos_semana: minutos em campo na semana
+      carga: carga de treino da semana
+      sprints: corridas em alta velocidade na semana
+      dias_descanso: dias de folga antes do próximo jogo
+      dor_relatada: dor relatada, de 0 a 10
+      lesoes_anteriores: lesões do jogador até agora
+
+variacoes:
+  mais_importante:
+    tarefa: t1
+    tabelas: [historico_lesoes]
+    tipo: categoria
+    titulo: O que mais pesa para a floresta
+    enunciado: |
+      Use a tabela `[[historico_lesoes]]` com estes atributos: `idade`, `minutos_semana`, `carga`, `sprints`,
+      `dias_descanso`, `dor_relatada` e `lesoes_anteriores`. O alvo é `lesao`.
+
+      Treine `RandomForestClassifier(n_estimators=50, min_samples_leaf=5, class_weight='balanced', random_state=0)` com todas as linhas. Qual atributo tem a maior **importância**? Envie o nome da coluna.
+    dicas:
+      - "`pd.Series(modelo.feature_importances_, index=colunas).sort_values()`"
+      - "Um gráfico de barras das importâncias é ótimo para o relatório."
+  tres_mais_importantes:
+    tarefa: t1
+    tabelas: [historico_lesoes]
+    tipo: lista
+    titulo: O pódio das importâncias
+    enunciado: |
+      Use a tabela `[[historico_lesoes]]` com estes atributos: `idade`, `minutos_semana`, `carga`, `sprints`,
+      `dias_descanso`, `dor_relatada` e `lesoes_anteriores`. O alvo é `lesao`.
+
+      Treine `RandomForestClassifier(n_estimators=50, min_samples_leaf=5, class_weight='balanced', random_state=0)` com todas as linhas. Quais são os **três atributos mais importantes**? Envie uma lista com os nomes,
+      do primeiro ao terceiro.
+    dicas:
+      - "`pd.Series(modelo.feature_importances_, index=colunas).nlargest(3)`"
+      - "Os nomes ficam no índice: `.index.tolist()`."
+  menos_importante:
+    tarefa: t1
+    tabelas: [historico_lesoes]
+    tipo: categoria
+    titulo: O que quase não pesa
+    enunciado: |
+      Use a tabela `[[historico_lesoes]]` com estes atributos: `idade`, `minutos_semana`, `carga`, `sprints`,
+      `dias_descanso`, `dor_relatada` e `lesoes_anteriores`. O alvo é `lesao`.
+
+      Treine `RandomForestClassifier(n_estimators=50, min_samples_leaf=5, class_weight='balanced', random_state=0)` com todas as linhas. Qual atributo tem a **menor importância**? Envie o nome da coluna.
+    dicas:
+      - "`pd.Series(modelo.feature_importances_, index=colunas).idxmin()`"
+      - Importância baixa não prova que o atributo é inútil. Pode ser redundante com outro.
+  carga_e_minutos:
+    tarefa: t1
+    tabelas: [historico_lesoes]
+    tipo: numero
+    correcao: {tolerancia: 0.011}
+    titulo: O peso do que o clube controla
+    enunciado: |
+      Use a tabela `[[historico_lesoes]]` com estes atributos: `idade`, `minutos_semana`, `carga`, `sprints`,
+      `dias_descanso`, `dor_relatada` e `lesoes_anteriores`. O alvo é `lesao`.
+
+      Treine `RandomForestClassifier(n_estimators=50, min_samples_leaf=5, class_weight='balanced', random_state=0)` com
+      todas as linhas. Quanto somam as importâncias de `carga` e `minutos_semana`, os dois fatores que o clube controla
+      diretamente? Envie com 2 casas decimais.
+    dicas:
+      - As importâncias de todos os atributos somam 1.
+      - "`pd.Series(modelo.feature_importances_, index=colunas)[['carga', 'minutos_semana']].sum()`"
+
+  melhor_modelo:
+    # Validação cruzada ou vários ajustes: longa demais para o aquecimento e cara para o servidor
+    revisao: false
+    tarefa: t2
+    tabelas: [historico_lesoes]
+    tipo: categoria
+    titulo: O melhor modelo
+    enunciado: |
+      Use a tabela `[[historico_lesoes]]` com estes atributos: `idade`, `minutos_semana`, `carga`, `sprints`,
+      `dias_descanso`, `dor_relatada` e `lesoes_anteriores`. O alvo é `lesao`.
+
+      Compare quatro modelos com `cross_val_score(..., cv=5, scoring='f1')`:
+
+      - `logistica`: pipeline de `StandardScaler` e `LogisticRegression(class_weight='balanced', max_iter=2000)`
+      - `knn`: pipeline de `StandardScaler` e `KNeighborsClassifier(n_neighbors=5)`
+      - `arvore`: `DecisionTreeClassifier(max_depth=4, class_weight='balanced', random_state=0)`
+      - `floresta`: `RandomForestClassifier(n_estimators=50, min_samples_leaf=5, class_weight='balanced', random_state=0)`
+
+      Qual tem o maior **F1 médio**? Envie o nome: `logistica`, `knn`, `arvore` ou `floresta`.
+    dicas:
+      - "Guarde os modelos num dicionário e faça um laço sobre ele."
+      - A árvore e a floresta não precisam de padronização.
+  ordem_dos_modelos:
+    # Validação cruzada ou vários ajustes: longa demais para o aquecimento e cara para o servidor
+    revisao: false
+    tarefa: t2
+    tabelas: [historico_lesoes]
+    tipo: lista
+    titulo: O ranking dos modelos
+    enunciado: |
+      Use a tabela `[[historico_lesoes]]` com estes atributos: `idade`, `minutos_semana`, `carga`, `sprints`,
+      `dias_descanso`, `dor_relatada` e `lesoes_anteriores`. O alvo é `lesao`.
+
+      Compare quatro modelos com `cross_val_score(..., cv=5, scoring='f1')`:
+
+      - `logistica`: pipeline de `StandardScaler` e `LogisticRegression(class_weight='balanced', max_iter=2000)`
+      - `knn`: pipeline de `StandardScaler` e `KNeighborsClassifier(n_neighbors=5)`
+      - `arvore`: `DecisionTreeClassifier(max_depth=4, class_weight='balanced', random_state=0)`
+      - `floresta`: `RandomForestClassifier(n_estimators=50, min_samples_leaf=5, class_weight='balanced', random_state=0)`
+
+      Envie uma lista com os quatro nomes (`logistica`, `knn`, `arvore` e `floresta`), do maior para o menor **F1
+      médio**.
+    dicas:
+      - "Guarde as médias num dicionário e ordene: `sorted(notas, key=notas.get, reverse=True)`."
+      - A árvore e a floresta não precisam de padronização.
+  f1_da_floresta:
+    # Validação cruzada ou vários ajustes: longa demais para o aquecimento e cara para o servidor
+    revisao: false
+    tarefa: t2
+    tabelas: [historico_lesoes]
+    tipo: numero
+    correcao: {tolerancia: 0.011}
+    titulo: F1 da floresta
+    enunciado: |
+      Use a tabela `[[historico_lesoes]]` com estes atributos: `idade`, `minutos_semana`, `carga`, `sprints`,
+      `dias_descanso`, `dor_relatada` e `lesoes_anteriores`. O alvo é `lesao`.
+
+      Avalie `RandomForestClassifier(n_estimators=50, min_samples_leaf=5, class_weight='balanced', random_state=0)` com `cross_val_score(..., cv=5, scoring='f1')`. Qual é o **F1 médio**? Envie com 2 casas decimais.
+    dicas:
+      - "`cross_val_score` devolve um valor por parte. Tire a média."
+      - "Compare com o F1 da árvore sozinha, com `max_depth=4`."
+  floresta_contra_arvore:
+    # Validação cruzada ou vários ajustes: longa demais para o aquecimento e cara para o servidor
+    revisao: false
+    tarefa: t2
+    tabelas: [historico_lesoes]
+    tipo: numero
+    correcao: {tolerancia: 0.011}
+    titulo: Muitas árvores contra uma
+    enunciado: |
+      Use a tabela `[[historico_lesoes]]` com estes atributos: `idade`, `minutos_semana`, `carga`, `sprints`,
+      `dias_descanso`, `dor_relatada` e `lesoes_anteriores`. O alvo é `lesao`.
+
+      Compare, com `cross_val_score(..., cv=5, scoring='f1')`, `RandomForestClassifier(n_estimators=50, min_samples_leaf=5, class_weight='balanced', random_state=0)` e
+      `DecisionTreeClassifier(max_depth=4, class_weight='balanced', random_state=0)`.
+
+      Envie o F1 médio da floresta **menos** o da árvore, com 2 casas decimais.
+    dicas:
+      - Calcule as duas médias e subtraia.
+      - A floresta combina árvores diferentes, e isso costuma reduzir os erros de uma árvore sozinha.
+
+  prever_lesao_floresta_f1:
+    tarefa: t3
+    tabelas: [historico_lesoes, teste_lesoes]
+    tipo: previsoes
+    correcao: {chave: registro_id}
+    titulo: Prever as lesões com o modelo oficial
+    enunciado: &binaria |
+      Treine o modelo que você escolheria como oficial (Random Forest ou outro) com a tabela `[[historico_lesoes]]` e
+      preveja as linhas de `[[teste_lesoes]]`.
+
+      Envie a lista de previsões com **0 ou 1**, na ordem das linhas do teste. A avaliação usa a **{metrica}**, e a
+      régua é a mesma do módulo de regressão logística. Vale a melhor entrega.
+    dicas:
+      - "`class_weight='balanced'` ajuda com as lesões, que são raras."
+      - "`min_samples_leaf` maior deixa a floresta menos presa ao treino."
+      - "Não use `registro_id` como atributo: é só um número de linha."
+  prever_lesao_floresta_balanceada:
+    tarefa: t3
+    tabelas: [historico_lesoes, teste_lesoes]
+    tipo: previsoes
+    correcao: {chave: registro_id}
+    titulo: Prever as lesões com o modelo oficial
+    enunciado: *binaria
+    dicas:
+      - "`class_weight='balanced'` ajuda com as lesões, que são raras."
+      - A acurácia balanceada cobra acertar as duas classes.
+      - "Não use `registro_id` como atributo: é só um número de linha."
+  prever_lesao_floresta_auc:
+    tarefa: t3
+    tabelas: [historico_lesoes, teste_lesoes]
+    tipo: previsoes
+    correcao: {chave: registro_id}
+    titulo: Ordenar o risco com o modelo oficial
+    enunciado: &probabilidade |
+      Treine o modelo que você escolheria como oficial (Random Forest ou outro) com a tabela `[[historico_lesoes]]` e
+      estime a **probabilidade de lesão** de cada linha de `[[teste_lesoes]]`.
+
+      Envie a lista de probabilidades, de 0 a 1, na ordem das linhas do teste. A avaliação usa a **{metrica}**, e a
+      régua é a mesma do módulo de regressão logística. Vale a melhor entrega.
+    dicas:
+      - "`predict_proba(X)[:, 1]` dá a fração de árvores (ponderada) que votaram em lesão."
+      - "`min_samples_leaf` maior deixa as probabilidades mais suaves."
+      - "Não use `registro_id` como atributo: é só um número de linha."
+  prever_lesao_floresta_precisao_media:
+    tarefa: t3
+    tabelas: [historico_lesoes, teste_lesoes]
+    tipo: previsoes
+    correcao: {chave: registro_id}
+    titulo: Ordenar o risco com o modelo oficial
+    enunciado: *probabilidade
+    dicas:
+      - "`predict_proba(X)[:, 1]` dá a fração de árvores (ponderada) que votaram em lesão."
+      - "`min_samples_leaf` maior deixa as probabilidades mais suaves."
+      - "Não use `registro_id` como atributo: é só um número de linha."
+
+decisao:
+  precisa: [t1, t2]
+  texto: |
+    Escolha o modelo oficial do clube, o que teve o melhor F1 médio em validação cruzada, e o foco do trabalho
+    preventivo, entre os fatores que o clube controla: o que mais pesa na Random Forest.
+  campos:
+    modelo: {rotulo: Modelo oficial}
+    foco: {rotulo: Foco do trabalho preventivo}

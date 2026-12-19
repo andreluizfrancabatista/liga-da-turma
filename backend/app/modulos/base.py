@@ -24,6 +24,7 @@ class Contexto:
     partidas: list[dict]
     partidas_adversario: list[dict]
     nomes: dict[int, str]  # jogadores dos dois clubes
+    estilo_adversario: str = ""  # oculto: posse, contra_ataque, bola_aerea ou pressao
 
 
 @dataclass

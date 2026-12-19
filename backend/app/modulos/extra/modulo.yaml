@@ -1,0 +1,188 @@
+notebook: 13-extra.ipynb
+
+tabelas:
+  partidas:
+    descricao: Uma linha por partida do clube, em ordem, com os números do próprio time.
+    colunas:
+      ordem: posição da partida na sequência (1 é a mais antiga)
+      temporada: 0 para a temporada passada, 1 para a liga
+      jornada: jornada da partida
+      mando: casa ou fora
+      posse: posse de bola, em %
+      finalizacoes: finalizações do time
+      no_alvo: finalizações no alvo
+      escanteios: escanteios a favor
+      passes: passes tentados
+      faltas: faltas cometidas
+      gols_pro: gols marcados
+      gols_contra: gols sofridos
+      pontos: 3 na vitória, 1 no empate, 0 na derrota
+  carga_diaria:
+    descricao: Carga total do elenco em cada dia, medida pelos coletes de GPS. O sensor falha de vez em quando.
+    colunas:
+      dia: número do dia (1 é o primeiro)
+      data: data, no formato ano-mês-dia
+      dia_semana: seg, ter, qua, qui, sex, sab ou dom (jogo no domingo)
+      carga: carga do dia, em unidades arbitrárias
+  proximos_dias:
+    limpa: true
+    descricao: Os próximos dias, sem a carga. Preveja a carga de cada um.
+    colunas:
+      dia: número do dia
+      data: data, no formato ano-mês-dia
+      dia_semana: seg, ter, qua, qui, sex, sab ou dom
+
+variacoes:
+  media_movel_finalizacoes:
+    tarefa: t1
+    tabelas: [partidas]
+    tipo: numero
+    correcao: {tolerancia: 0.006}
+    titulo: A tendência recente do ataque
+    enunciado: |
+      Na tabela `[[partidas]]`, em ordem pela coluna `ordem`, calcule a **média móvel de 5 partidas** de `finalizacoes`
+      e desenhe as duas séries juntas.
+
+      Qual é o valor da média móvel na partida mais recente? Envie com 2 casas decimais.
+    dicas:
+      - "`df.sort_values('ordem')['finalizacoes'].rolling(5).mean()`"
+      - "`plot` da série e da média móvel no mesmo gráfico mostra a tendência."
+  tendencia_posse:
+    tarefa: t1
+    tabelas: [partidas]
+    tipo: numero
+    correcao: {tolerancia: 0.0011}
+    titulo: A posse subiu ou caiu?
+    enunciado: |
+      Na tabela `[[partidas]]`, ajuste uma reta de `posse` em função de `ordem` (a tendência linear da série). Qual é a
+      **inclinação** da reta, em pontos de posse por partida? Envie com 3 casas decimais.
+    dicas:
+      - "`np.polyfit(df['ordem'], df['posse'], 1)` devolve a inclinação e o intercepto, nessa ordem."
+      - Uma inclinação perto de zero quer dizer série estável.
+  maior_queda_posse:
+    tarefa: t1
+    tabelas: [partidas]
+    tipo: numero
+    correcao: {tolerancia: 0.006}
+    titulo: A maior queda
+    enunciado: |
+      Na tabela `[[partidas]]`, em ordem pela coluna `ordem`, calcule a variação de `posse` de uma partida para a
+      seguinte. Qual foi a **maior queda**? Envie o valor negativo, com 2 casas decimais.
+    dicas:
+      - "`diff()` calcula a diferença para a linha anterior."
+      - "A maior queda é o menor valor: `min()`."
+  acima_da_forma:
+    tarefa: t1
+    tabelas: [partidas]
+    tipo: numero
+    titulo: Acima da forma recente
+    enunciado: |
+      Na tabela `[[partidas]]`, em ordem pela coluna `ordem`, compare as `finalizacoes` de cada partida com a média das
+      **5 partidas anteriores** (sem contar a própria). Em quantas partidas o time finalizou **mais** que essa média?
+      As primeiras, sem 5 anteriores, não contam.
+    dicas:
+      - "`rolling(5).mean().shift(1)` dá a média das 5 anteriores."
+      - Compare e some os True. Comparações com NaN dão False.
+
+  anomalias_zscore:
+    tarefa: t2
+    tabelas: [carga_diaria]
+    tipo: numero
+    titulo: Falhas pelo z-score
+    enunciado: |
+      Na tabela `[[carga_diaria]]`, calcule o z-score de `carga` com a média e o desvio-padrão amostral de toda a série.
+      Quantos dias ficam a **mais de 3 desvios** da média, para cima ou para baixo?
+    dicas:
+      - "`(c - c.mean()) / c.std()`"
+      - Desenhe a série. O z-score pega todas as falhas?
+  anomalias_iqr:
+    tarefa: t2
+    tabelas: [carga_diaria]
+    tipo: numero
+    titulo: Falhas pelo intervalo interquartil
+    enunciado: |
+      Na tabela `[[carga_diaria]]`, quantos dias têm `carga` abaixo de Q1 - 1,5 x IQR ou acima de Q3 + 1,5 x IQR,
+      calculando os quartis com toda a série?
+    dicas:
+      - "`quantile(0.25)` e `quantile(0.75)`"
+      - Um boxplot por dia da semana mostra por que a série inteira engana.
+  maior_anomalia:
+    tarefa: t2
+    tabelas: [carga_diaria]
+    tipo: categoria
+    titulo: O dia mais estranho
+    enunciado: |
+      Na tabela `[[carga_diaria]]`, calcule o z-score de `carga` com a média e o desvio-padrão amostral de toda a série.
+      Em que **data** está o maior z-score em valor absoluto? Envie a data como está na coluna `data`.
+    dicas:
+      - "`z.abs().idxmax()` dá a linha."
+      - "Depois, `df.loc[linha, 'data']`."
+  anomalias_por_dia_da_semana:
+    tarefa: t2
+    tabelas: [carga_diaria]
+    tipo: numero
+    titulo: Falhas comparando dias iguais
+    enunciado: |
+      A carga muda muito com o dia da semana, e isso esconde falhas. Na tabela `[[carga_diaria]]`, compare cada dia com
+      a **mediana do seu dia da semana**. Quantos dias ficam a **mais de 200** unidades dessa mediana, para cima ou
+      para baixo?
+    dicas:
+      - "`groupby('dia_semana')['carga'].transform('median')` põe a mediana do dia da semana em cada linha."
+      - "Subtraia, tire o valor absoluto com `abs()` e compare com 200."
+
+  prever_carga_mae:
+    tarefa: t3
+    tabelas: [carga_diaria, proximos_dias]
+    tipo: previsoes
+    correcao: {chave: dia}
+    titulo: Prever a carga
+    enunciado: &previsao |
+      Com a série da tabela `[[carga_diaria]]`, preveja a carga de cada dia de `[[proximos_dias]]`.
+
+      Envie a lista de previsões, na ordem das linhas. A avaliação usa o **{metrica}**: a nota da metade pública aparece
+      na hora, e o XP sai da outra metade. Vale a melhor entrega.
+    dicas:
+      - O dia da semana explica quase tudo. Comece pela média ou mediana de cada dia da semana.
+      - As falhas do sensor puxam a média. A mediana resiste melhor, ou tire as falhas antes.
+      - Dias recentes dizem mais sobre o nível atual que dias antigos.
+  prever_carga_rmse:
+    tarefa: t3
+    tabelas: [carga_diaria, proximos_dias]
+    tipo: previsoes
+    correcao: {chave: dia}
+    titulo: Prever a carga
+    enunciado: *previsao
+    dicas:
+      - O dia da semana explica quase tudo. Comece pela média ou mediana de cada dia da semana.
+      - O RMSE pune os erros grandes. Cuidado com as falhas do sensor no treino.
+      - Dias recentes dizem mais sobre o nível atual que dias antigos.
+  prever_carga_r2:
+    tarefa: t3
+    tabelas: [carga_diaria, proximos_dias]
+    tipo: previsoes
+    correcao: {chave: dia}
+    titulo: Prever a carga
+    enunciado: *previsao
+    dicas:
+      - O dia da semana explica quase tudo. Comece pela média ou mediana de cada dia da semana.
+      - As falhas do sensor puxam a média. A mediana resiste melhor, ou tire as falhas antes.
+      - "O R² compara com prever sempre a média. Abaixo de zero, ele é pior que a média."
+  prever_carga_medae:
+    tarefa: t3
+    tabelas: [carga_diaria, proximos_dias]
+    tipo: previsoes
+    correcao: {chave: dia}
+    titulo: Prever a carga
+    enunciado: *previsao
+    dicas:
+      - O dia da semana explica quase tudo. Comece pela média ou mediana de cada dia da semana.
+      - O erro mediano mede o erro típico, sem se importar com poucos erros enormes.
+      - Dias recentes dizem mais sobre o nível atual que dias antigos.
+
+decisao:
+  precisa: [t2]
+  texto: |
+    Defina a carga de treino da semana. Tire as falhas do sensor e compare a carga das últimas três semanas com a das
+    semanas anteriores, dia da semana com dia da semana: se subiu, alivie; se caiu, aperte; se ficou igual, siga normal.
+  campos:
+    carga: {rotulo: Carga da semana}

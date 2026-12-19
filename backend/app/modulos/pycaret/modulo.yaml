@@ -1,0 +1,265 @@
+notebook: 12-pycaret.ipynb
+
+tabelas:
+  historico_lesoes:
+    descricao: Registros semanais do departamento médico, com o desfecho. Cada linha é um jogador numa semana.
+    colunas:
+      registro_id: número do registro
+      jogador_id: código do jogador
+      posicao: GOL, ZAG, LAT, VOL, MEI ou ATA
+      idade: idade em anos
+      minutos_semana: minutos em campo na semana, em jogos e treinos com bola
+      carga: carga de treino da semana (0 é descanso total; acima de 1,5 é pesada)
+      sprints: corridas em alta velocidade na semana
+      dias_descanso: dias de folga antes do jogo seguinte
+      dor_relatada: dor relatada pelo próprio jogador, de 0 a 10
+      lesoes_anteriores: lesões do jogador até aquela semana
+      lesao: 1 se o jogador se lesionou naquela semana, 0 se não (o alvo)
+  teste_lesoes:
+    limpa: true
+    descricao: Outros registros, sem o desfecho. Preveja quais terminaram em lesão.
+    colunas:
+      registro_id: número do registro
+      jogador_id: código do jogador
+      posicao: GOL, ZAG, LAT, VOL, MEI ou ATA
+      idade: idade em anos
+      minutos_semana: minutos em campo na semana
+      carga: carga de treino da semana
+      sprints: corridas em alta velocidade na semana
+      dias_descanso: dias de folga antes do jogo seguinte
+      dor_relatada: dor relatada, de 0 a 10
+      lesoes_anteriores: lesões do jogador até aquela semana
+  semana:
+    descricao: A situação de cada jogador do elenco nesta semana, antes do próximo jogo.
+    colunas:
+      jogador_id: código do jogador
+      nome: nome do jogador
+      posicao: GOL, ZAG, LAT, VOL, MEI ou ATA
+      idade: idade em anos
+      minutos_semana: minutos em campo na semana
+      carga: carga de treino da semana
+      sprints: corridas em alta velocidade na semana
+      dias_descanso: dias de folga antes do próximo jogo
+      dor_relatada: dor relatada, de 0 a 10
+      lesoes_anteriores: lesões do jogador até agora
+  treino_atuacoes:
+    descricao: Atuações de jogadores do seu clube e do adversário, com a nota. Use para treinar o modelo.
+    colunas:
+      atuacao_id: número da atuação
+      posicao: GOL, ZAG, LAT, VOL, MEI ou ATA
+      minutos: minutos em campo
+      gols: gols marcados
+      finalizacoes: finalizações feitas
+      passes: passes tentados
+      desarmes: desarmes feitos
+      distancia_km: distância percorrida, em km
+      sprints: corridas em alta velocidade
+      nota: nota da atuação (o alvo)
+  teste_atuacoes:
+    limpa: true
+    descricao: Atuações sem a nota. Preveja a nota de cada uma.
+    colunas:
+      atuacao_id: número da atuação
+      posicao: GOL, ZAG, LAT, VOL, MEI ou ATA
+      minutos: minutos em campo
+      gols: gols marcados
+      finalizacoes: finalizações feitas
+      passes: passes tentados
+      desarmes: desarmes feitos
+      distancia_km: distância percorrida, em km
+      sprints: corridas em alta velocidade
+
+
+variacoes:
+  manual_f1:
+    tarefa: t1
+    tabelas: [historico_lesoes, teste_lesoes]
+    tipo: previsoes
+    correcao: {chave: registro_id}
+    titulo: "Round 1: o seu modelo"
+    enunciado: |
+      Primeiro round do duelo: o **seu modelo**, feito à mão (logística, KNN, árvore, floresta ou o que preferir). Treine
+      com a tabela `[[historico_lesoes]]` para prever `lesao` e preveja as linhas de `[[teste_lesoes]]`.
+
+      Envie a lista de previsões com **0 ou 1**, na ordem das linhas do teste. A avaliação usa a **{metrica}**. Anote a sua nota pública para
+      comparar com o PyCaret.
+    dicas:
+      - "Use `class_weight='balanced'`: as lesões são raras."
+      - "Não use `registro_id` como atributo: é só um número de linha."
+  manual_balanceada:
+    tarefa: t1
+    tabelas: [historico_lesoes, teste_lesoes]
+    tipo: previsoes
+    correcao: {chave: registro_id}
+    titulo: "Round 1: o seu modelo"
+    enunciado: |
+      Primeiro round do duelo: o **seu modelo**, feito à mão (logística, KNN, árvore, floresta ou o que preferir). Treine
+      com a tabela `[[historico_lesoes]]` para prever `lesao` e preveja as linhas de `[[teste_lesoes]]`.
+
+      Envie a lista de previsões com **0 ou 1**, na ordem das linhas do teste. A avaliação usa a **{metrica}**. Anote a sua nota pública para
+      comparar com o PyCaret.
+    dicas:
+      - "Use `class_weight='balanced'`: as lesões são raras."
+      - A acurácia balanceada cobra acertar as duas classes.
+  manual_auc:
+    tarefa: t1
+    tabelas: [historico_lesoes, teste_lesoes]
+    tipo: previsoes
+    correcao: {chave: registro_id}
+    titulo: "Round 1: o seu modelo"
+    enunciado: |
+      Primeiro round do duelo: o **seu modelo**, feito à mão (logística, KNN, árvore, floresta ou o que preferir). Treine
+      com a tabela `[[historico_lesoes]]` para prever `lesao` e preveja as linhas de `[[teste_lesoes]]`.
+
+      Envie a lista de probabilidades de lesão, de 0 a 1, na ordem das linhas do teste. A avaliação usa a **{metrica}**. Anote a sua nota pública para
+      comparar com o PyCaret.
+    dicas:
+      - "`modelo.predict_proba(X)[:, 1]` dá a probabilidade de lesão."
+      - Padronize os números para a logística e o KNN.
+  manual_precisao_media:
+    tarefa: t1
+    tabelas: [historico_lesoes, teste_lesoes]
+    tipo: previsoes
+    correcao: {chave: registro_id}
+    titulo: "Round 1: o seu modelo"
+    enunciado: |
+      Primeiro round do duelo: o **seu modelo**, feito à mão (logística, KNN, árvore, floresta ou o que preferir). Treine
+      com a tabela `[[historico_lesoes]]` para prever `lesao` e preveja as linhas de `[[teste_lesoes]]`.
+
+      Envie a lista de probabilidades de lesão, de 0 a 1, na ordem das linhas do teste. A avaliação usa a **{metrica}**. Anote a sua nota pública para
+      comparar com o PyCaret.
+    dicas:
+      - "`modelo.predict_proba(X)[:, 1]` dá a probabilidade de lesão."
+      - Padronize os números para a logística e o KNN.
+  pycaret_f1:
+    tarefa: t2
+    tabelas: [historico_lesoes, teste_lesoes]
+    tipo: previsoes
+    correcao: {chave: registro_id}
+    titulo: "Round 2: o PyCaret"
+    enunciado: |
+      Segundo round do duelo: o **PyCaret**. Com a tabela `[[historico_lesoes]]` (sem `registro_id`), monte um
+      `ClassificationExperiment(target='lesao', session_id=1, fold=5)`, rode `fit` e `compare_models`, e preveja as
+      linhas de `[[teste_lesoes]]` com o melhor modelo.
+
+      Envie a lista de previsões com **0 ou 1**, na ordem das linhas do teste. A avaliação usa a **{metrica}**, a mesma régua do primeiro round.
+      Quem venceu na parte pública?
+    dicas:
+      - "`compare_models(sort='F1')` ordena pelo F1."
+      - "`resultado.best` é o melhor modelo; `predict_model(...).predictions` traz a coluna `prediction_label`."
+  pycaret_balanceada:
+    tarefa: t2
+    tabelas: [historico_lesoes, teste_lesoes]
+    tipo: previsoes
+    correcao: {chave: registro_id}
+    titulo: "Round 2: o PyCaret"
+    enunciado: |
+      Segundo round do duelo: o **PyCaret**. Com a tabela `[[historico_lesoes]]` (sem `registro_id`), monte um
+      `ClassificationExperiment(target='lesao', session_id=1, fold=5)`, rode `fit` e `compare_models`, e preveja as
+      linhas de `[[teste_lesoes]]` com o melhor modelo.
+
+      Envie a lista de previsões com **0 ou 1**, na ordem das linhas do teste. A avaliação usa a **{metrica}**, a mesma régua do primeiro round.
+      Quem venceu na parte pública?
+    dicas:
+      - "`compare_models(sort='Recall')` prioriza achar as lesões."
+      - "`predict_model(...).predictions` traz a coluna `prediction_label`."
+  pycaret_auc:
+    tarefa: t2
+    tabelas: [historico_lesoes, teste_lesoes]
+    tipo: previsoes
+    correcao: {chave: registro_id}
+    titulo: "Round 2: o PyCaret"
+    enunciado: |
+      Segundo round do duelo: o **PyCaret**. Com a tabela `[[historico_lesoes]]` (sem `registro_id`), monte um
+      `ClassificationExperiment(target='lesao', session_id=1, fold=5)`, rode `fit` e `compare_models`, e preveja as
+      linhas de `[[teste_lesoes]]` com o melhor modelo.
+
+      Envie a lista de probabilidades de lesão, de 0 a 1, na ordem das linhas do teste. A avaliação usa a **{metrica}**, a mesma régua do primeiro round.
+      Quem venceu na parte pública?
+    dicas:
+      - "`compare_models(sort='AUC')` ordena pela AUC."
+      - "`predict_model(..., raw_score=True)` traz as probabilidades de cada classe."
+  pycaret_precisao_media:
+    tarefa: t2
+    tabelas: [historico_lesoes, teste_lesoes]
+    tipo: previsoes
+    correcao: {chave: registro_id}
+    titulo: "Round 2: o PyCaret"
+    enunciado: |
+      Segundo round do duelo: o **PyCaret**. Com a tabela `[[historico_lesoes]]` (sem `registro_id`), monte um
+      `ClassificationExperiment(target='lesao', session_id=1, fold=5)`, rode `fit` e `compare_models`, e preveja as
+      linhas de `[[teste_lesoes]]` com o melhor modelo.
+
+      Envie a lista de probabilidades de lesão, de 0 a 1, na ordem das linhas do teste. A avaliação usa a **{metrica}**, a mesma régua do primeiro round.
+      Quem venceu na parte pública?
+    dicas:
+      - "`compare_models(sort='AUC')` é um bom critério para ordenar risco."
+      - "`predict_model(..., raw_score=True)` traz as probabilidades de cada classe."
+  nota_mae:
+    tarefa: t3
+    tabelas: [treino_atuacoes, teste_atuacoes]
+    tipo: previsoes
+    correcao: {chave: atuacao_id}
+    titulo: "Round 3: prever a nota"
+    enunciado: |
+      Terceiro round, agora em regressão: use o `RegressionExperiment` do PyCaret (ou o seu modelo, se ele ganhar) para
+      prever a `nota` das atuações. Treine com `[[treino_atuacoes]]` (sem `atuacao_id`) e preveja `[[teste_atuacoes]]`.
+
+      Envie a lista de previsões, na ordem das linhas do teste. A avaliação usa o **{metrica}**.
+    dicas:
+      - "`RegressionExperiment(target='nota', session_id=1, fold=5).fit(treino)`"
+      - "`compare_models(sort='MAE')` ordena pelo erro."
+      - "`predict_model(...).predictions` traz a coluna `prediction_label`."
+  nota_rmse:
+    tarefa: t3
+    tabelas: [treino_atuacoes, teste_atuacoes]
+    tipo: previsoes
+    correcao: {chave: atuacao_id}
+    titulo: "Round 3: prever a nota"
+    enunciado: |
+      Terceiro round, agora em regressão: use o `RegressionExperiment` do PyCaret (ou o seu modelo, se ele ganhar) para
+      prever a `nota` das atuações. Treine com `[[treino_atuacoes]]` (sem `atuacao_id`) e preveja `[[teste_atuacoes]]`.
+
+      Envie a lista de previsões, na ordem das linhas do teste. A avaliação usa o **{metrica}**.
+    dicas:
+      - "`RegressionExperiment(target='nota', session_id=1, fold=5).fit(treino)`"
+      - "`compare_models(sort='MAE')` ordena pelo erro."
+      - "`predict_model(...).predictions` traz a coluna `prediction_label`."
+  nota_r2:
+    tarefa: t3
+    tabelas: [treino_atuacoes, teste_atuacoes]
+    tipo: previsoes
+    correcao: {chave: atuacao_id}
+    titulo: "Round 3: prever a nota"
+    enunciado: |
+      Terceiro round, agora em regressão: use o `RegressionExperiment` do PyCaret (ou o seu modelo, se ele ganhar) para
+      prever a `nota` das atuações. Treine com `[[treino_atuacoes]]` (sem `atuacao_id`) e preveja `[[teste_atuacoes]]`.
+
+      Envie a lista de previsões, na ordem das linhas do teste. A avaliação usa o **{metrica}**.
+    dicas:
+      - "`RegressionExperiment(target='nota', session_id=1, fold=5).fit(treino)`"
+      - "`compare_models(sort='MAE')` ordena pelo erro."
+      - "`predict_model(...).predictions` traz a coluna `prediction_label`."
+  nota_medae:
+    tarefa: t3
+    tabelas: [treino_atuacoes, teste_atuacoes]
+    tipo: previsoes
+    correcao: {chave: atuacao_id}
+    titulo: "Round 3: prever a nota"
+    enunciado: |
+      Terceiro round, agora em regressão: use o `RegressionExperiment` do PyCaret (ou o seu modelo, se ele ganhar) para
+      prever a `nota` das atuações. Treine com `[[treino_atuacoes]]` (sem `atuacao_id`) e preveja `[[teste_atuacoes]]`.
+
+      Envie a lista de previsões, na ordem das linhas do teste. A avaliação usa o **{metrica}**.
+    dicas:
+      - "`RegressionExperiment(target='nota', session_id=1, fold=5).fit(treino)`"
+      - "`compare_models(sort='MAE')` ordena pelo erro."
+      - "`predict_model(...).predictions` traz a coluna `prediction_label`."
+
+decisao:
+  precisa: [t1]
+  texto: |
+    Use o vencedor do duelo para estimar o risco de lesão de cada jogador na tabela semana e poupe os três com maior
+    risco para o próximo jogo.
+  campos:
+    poupar: {rotulo: Jogadores a poupar}

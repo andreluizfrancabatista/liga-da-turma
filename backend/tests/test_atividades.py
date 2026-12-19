@@ -131,8 +131,11 @@ def test_sujeira_avisa_e_nao_muda_o_gabarito(prof, liga, ana, db):
     assert ana.enviar("t2", gabarito(db, "t2")).json()["correta"]
 
 
-def test_rodada_aberta_na_versao_anterior_sem_conteudo(prof, liga, ana, db):
+def test_rodada_aberta_na_versao_anterior_sem_conteudo(prof, liga, ana, db, monkeypatch):
     from app.modelos import Rodada
+    from app.servicos import atividades
+
+    monkeypatch.setattr(atividades, "disponivel", lambda m: m != "knn")
 
     db.add(Rodada(liga_id=liga["id"], numero=1, modulo="knn", valor_xp=0))
     db.commit()

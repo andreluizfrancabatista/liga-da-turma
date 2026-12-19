@@ -42,6 +42,9 @@ class Modulo:
     gerador: ModuleType
     # True quando os dados do módulo já vêm sujos: a opção "incluir sujeira" não acrescenta nada
     ja_vem_sujo: bool = False
+    # False quando as respostas dependem da ordem das linhas (validação cruzada, árvores, K-means): a sujeira
+    # embaralha a tabela e mudaria a resposta certa
+    aceita_sujeira: bool = True
 
     def da_tarefa(self, codigo: str) -> list[str]:
         return [v for v, dados in self.variacoes.items() if dados["tarefa"] == codigo]

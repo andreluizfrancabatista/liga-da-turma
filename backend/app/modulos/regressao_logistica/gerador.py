@@ -173,7 +173,8 @@ def modelo_de_referencia(historico: pd.DataFrame):
     return modelo.fit(x, historico["lesao"]), list(x.columns)
 
 
-def _previsoes(d: Dados, rng, metrica: str) -> Gabarito:
+def previsoes_de_lesao(d: Dados, rng, metrica: str) -> Gabarito:
+    """Usado também pelos módulos 8 a 12: a referência é sempre a regressão logística, para o XP ter a mesma régua."""
     historico, teste = d.tabelas["historico_lesoes"], d.tabelas["teste_lesoes"]
     modelo, colunas = modelo_de_referencia(historico)
     x = pd.get_dummies(teste[["posicao", *ATRIBUTOS]], columns=["posicao"], dtype=int).reindex(
@@ -190,6 +191,9 @@ def _previsoes(d: Dados, rng, metrica: str) -> Gabarito:
     if min(reais[publico].sum(), reais[~publico].sum()) < 5:
         raise Indefinida
     return Gabarito(valor, textos={"metrica": metricas.METRICAS[metrica][0]})
+
+
+_previsoes = previsoes_de_lesao
 
 
 def prever_lesao_f1(d: Dados, rng) -> Gabarito:
@@ -209,11 +213,15 @@ def prever_lesao_precisao_media(d: Dados, rng) -> Gabarito:
 
 
 # ------------------------------------------------------------ decisão
-def decisao(d: Dados) -> list[Campo]:
+def poupar(d: Dados) -> Campo:
     s = d.tabelas["semana"]
     valores = {str(i): float(r) for i, r in zip(s["jogador_id"], d.oculto["risco_semana"], strict=True)}
     opcoes = [
         (str(i), f"{n} ({p})")
         for i, n, p in sorted(zip(s["jogador_id"], s["nome"], s["posicao"], strict=True), key=lambda x: x[1])
     ]
-    return [Campo("poupar", opcoes, valores, neutro=3 * float(np.mean(list(valores.values()))), maximo=3)]
+    return Campo("poupar", opcoes, valores, neutro=3 * float(np.mean(list(valores.values()))), maximo=3)
+
+
+def decisao(d: Dados) -> list[Campo]:
+    return [poupar(d)]

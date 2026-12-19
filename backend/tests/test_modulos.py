@@ -49,7 +49,7 @@ def gerar(temporada, modulo_id: str, semente: int) -> Dados:
     contexto = Contexto(
         rng=gerador(derivar("teste", modulo_id, semente)), clube_id=clube.id, adversario_id=rival.id,
         jogadores=clube.jogadores, partidas=de(clube.id), partidas_adversario=de(rival.id),
-        nomes={j.id: j.nome for t in (clube, rival) for j in t.jogadores},
+        nomes={j.id: j.nome for t in (clube, rival) for j in t.jogadores}, estilo_adversario=rival.estilo,
     )  # fmt: skip
     return atividades._como_o_aluno_le(modulos.carregar(modulo_id).gerador.gerar(contexto))
 
@@ -342,6 +342,193 @@ SOLUCOES |= {
 }  # fmt: skip
 
 
+# ------------------------------------------------------------ módulos 8 a 12 e extra
+from sklearn.cluster import KMeans  # noqa: E402
+from sklearn.ensemble import RandomForestClassifier  # noqa: E402
+from sklearn.metrics import silhouette_score  # noqa: E402
+from sklearn.model_selection import cross_val_score, cross_validate  # noqa: E402
+from sklearn.neighbors import KNeighborsClassifier, NearestNeighbors  # noqa: E402
+from sklearn.tree import DecisionTreeClassifier  # noqa: E402
+
+LESAO = ["idade", "minutos_semana", "carga", "sprints", "dias_descanso", "dor_relatada", "lesoes_anteriores"]
+P90 = ["gols_90", "finalizacoes_90", "passes_90", "desarmes_90", "sprints_90", "distancia_90"]
+GRUPO = ["posse", "precisao_passe", "faltas", "desarmes", "bola_parada"]
+
+
+def xy(t):
+    return t["historico_lesoes"][LESAO], t["historico_lesoes"].lesao
+
+
+def cv(modelo, t, scoring="f1"):
+    return cross_val_score(modelo, *xy(t), cv=5, scoring=scoring).mean()
+
+
+def knn(k):
+    return make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=k))
+
+
+def logistica():
+    return make_pipeline(StandardScaler(), LogisticRegression(class_weight="balanced", max_iter=2000))
+
+
+def arvore(p=None):
+    return DecisionTreeClassifier(max_depth=p, class_weight="balanced", random_state=0)
+
+
+def floresta():
+    return RandomForestClassifier(n_estimators=50, min_samples_leaf=5, class_weight="balanced", random_state=0)
+
+
+def perfil(t, padronizar):
+    p = t["perfil"].set_index(t["perfil"].nome.str.lower())[P90]
+    return pd.DataFrame(StandardScaler().fit_transform(p), index=p.index) if padronizar else p
+
+
+def distancia(t, x, padronizar):
+    p = perfil(t, padronizar)
+    return np.linalg.norm(p.loc[x["a"].lower()] - p.loc[x["b"].lower()])
+
+
+def vizinho(t, x):
+    p = perfil(t, True)
+    _, idx = NearestNeighbors(n_neighbors=2).fit(p).kneighbors(p.loc[[x["nome"].lower()]])
+    return p.index[idx[0][1]]
+
+
+def importancias(t):
+    return pd.Series(floresta().fit(*xy(t)).feature_importances_, index=LESAO)
+
+
+def quatro(t, scoring="f1"):
+    return pd.Series(
+        {
+            "logistica": cv(logistica(), t, scoring),
+            "knn": cv(knn(5), t, scoring),
+            "arvore": cv(arvore(4), t, scoring),
+            "floresta": cv(floresta(), t, scoring),
+        }
+    )
+
+
+def times(t, k):
+    df = t["times"].copy()
+    x = StandardScaler().fit_transform(df[GRUPO])
+    m = KMeans(n_clusters=k, n_init=10, random_state=0).fit(x)
+    return df.assign(grupo=m.labels_), m, x
+
+
+def atual(df):
+    return df[df.quem == "adversário"].sort_values("fase").index[-1]
+
+
+def do_adversario(df):
+    return df[df.grupo == df.loc[atual(df), "grupo"]]
+
+
+def carga_prevista(t, x):
+    c = t["carga_diaria"]
+    mediana = c[c.dia > c.dia.max() - 42].groupby("dia_semana").carga.median()
+    return t["proximos_dias"].dia_semana.map(mediana).to_numpy()
+
+
+def serie(t, coluna):
+    return t["partidas"].sort_values("ordem")[coluna].reset_index(drop=True)
+
+
+def zscore(t):
+    c = t["carga_diaria"].carga
+    return (c - c.mean()) / c.std()
+
+
+SOLUCOES |= {
+    "distancia_crua": lambda t, x: round(distancia(t, x, False), 3),
+    "distancia_padronizada": lambda t, x: round(distancia(t, x, True), 3),
+    "mais_parecido": vizinho,
+    "atributo_que_domina": lambda t, x: t["perfil"][P90].std().idxmax(),
+    "f1_knn": lambda t, x: round(cv(knn(x["k"]), t), 2),
+    "melhor_k": lambda t, x: max([1, 3, 5, 7, 9, 11, 13, 15], key=lambda k: cv(knn(k), t, "balanced_accuracy")),
+    "knn_contra_logistica": lambda t, x: round(cv(logistica(), t) - cv(knn(5), t), 2),
+    "balanceada_sem_escala": lambda t, x: round(
+        cv(knn(x["k"]), t, "balanced_accuracy") - cv(KNeighborsClassifier(n_neighbors=x["k"]), t, "balanced_accuracy"), 2
+    ),
+    "atributo_da_raiz": lambda t, x: LESAO[arvore(1).fit(*xy(t)).tree_.feature[0]],
+    "limiar_da_raiz": lambda t, x: round(arvore(1).fit(*xy(t)).tree_.threshold[0], 3),
+    "melhor_profundidade": lambda t, x: max(range(1, 9), key=lambda p: cv(arvore(p), t)),
+    "sobreajuste": lambda t, x: round(
+        (lambda r: r["train_score"].mean() - r["test_score"].mean())(
+            cross_validate(arvore(), *xy(t), cv=5, scoring="balanced_accuracy", return_train_score=True)
+        ), 2,
+    ),
+    "arvore_contra_logistica": lambda t, x: round(cv(arvore(4), t) - cv(logistica(), t), 2),
+    "folhas_sem_limite": lambda t, x: arvore().fit(*xy(t)).get_n_leaves(),
+    "tres_mais_importantes": lambda t, x: importancias(t).nlargest(3).index.tolist(),
+    "menos_importante": lambda t, x: importancias(t).idxmin(),
+    "carga_e_minutos": lambda t, x: round(importancias(t)[["carga", "minutos_semana"]].sum(), 2),
+    "melhor_modelo": lambda t, x: quatro(t).idxmax(),
+    "ordem_dos_modelos": lambda t, x: quatro(t).sort_values(ascending=False).index.tolist(),
+    "f1_da_floresta": lambda t, x: round(cv(floresta(), t), 2),
+    "floresta_contra_arvore": lambda t, x: round(cv(floresta(), t) - cv(arvore(4), t), 2),
+    "grupo_do_adversario": lambda t, x: len(do_adversario(times(t, 4)[0])),
+    "maior_grupo": lambda t, x: times(t, 3)[0].grupo.value_counts().max(),
+    "inercia": lambda t, x: round(times(t, 4)[1].inertia_, 1),
+    "suas_fases_no_grupo_do_adversario": lambda t, x: (do_adversario(times(t, 4)[0]).quem == "seu clube").sum(),
+    "melhor_k_silhueta": lambda t, x: max(range(2, 7), key=lambda k: silhouette_score(times(t, k)[2], times(t, k)[1].labels_)),
+    "silhueta_k3": lambda t, x: round(silhouette_score(times(t, 3)[2], times(t, 3)[1].labels_), 2),
+    "cotovelo": lambda t, x: round(times(t, 2)[1].inertia_ - times(t, 3)[1].inertia_, 1),
+    "silhueta_k4_menos_k2": lambda t, x: round(
+        silhouette_score(times(t, 4)[2], times(t, 4)[1].labels_) - silhouette_score(times(t, 2)[2], times(t, 2)[1].labels_), 2
+    ),
+    "atributo_do_grupo_do_adversario": lambda t, x: GRUPO[
+        int(np.argmax(times(t, 4)[1].cluster_centers_[times(t, 4)[0].loc[atual(times(t, 4)[0]), "grupo"]]))
+    ],
+    "posse_do_grupo_do_adversario": lambda t, x: round(do_adversario(times(t, 4)[0]).posse.mean(), 1),
+    "faltas_no_grupo_de_mais_posse": lambda t, x: round(
+        (lambda g: g.loc[g.posse.idxmax(), "faltas"])(times(t, 4)[0].groupby("grupo")[["posse", "faltas"]].mean()), 1
+    ),
+    "times_no_grupo_de_menos_posse": lambda t, x: (
+        (lambda df: (df.grupo == df.groupby("grupo").posse.mean().idxmin()).sum())(times(t, 4)[0])
+    ),
+    "media_movel_finalizacoes": lambda t, x: round(serie(t, "finalizacoes").rolling(5).mean().iloc[-1], 2),
+    "tendencia_posse": lambda t, x: round(np.polyfit(t["partidas"].ordem, t["partidas"].posse, 1)[0], 3),
+    "maior_queda_posse": lambda t, x: round(serie(t, "posse").diff().min(), 2),
+    "acima_da_forma": lambda t, x: (serie(t, "finalizacoes") > serie(t, "finalizacoes").rolling(5).mean().shift(1)).sum(),
+    "anomalias_zscore": lambda t, x: (zscore(t).abs() > 3).sum(),
+    "anomalias_iqr": lambda t, x: (
+        (lambda c, q1, q3: ((c < q1 - 1.5 * (q3 - q1)) | (c > q3 + 1.5 * (q3 - q1))).sum())(
+            t["carga_diaria"].carga, *np.percentile(t["carga_diaria"].carga, [25, 75])
+        )
+    ),
+    "maior_anomalia": lambda t, x: t["carga_diaria"].data[zscore(t).abs().idxmax()],
+    "anomalias_por_dia_da_semana": lambda t, x: (
+        (t["carga_diaria"].carga - t["carga_diaria"].groupby("dia_semana").carga.transform("median")).abs() > 200
+    ).sum(),
+}  # fmt: skip
+for variacao in ("knn", "arvore", "floresta"):
+    for sufixo, prob in (("f1", False), ("balanceada", False), ("auc", True), ("precisao_media", True)):
+        SOLUCOES[f"prever_lesao_{variacao}_{sufixo}"] = lambda t, x, prob=prob: lesao_prevista(t, prob)
+for sufixo, prob in (("f1", False), ("balanceada", False), ("auc", True), ("precisao_media", True)):
+    SOLUCOES[f"manual_{sufixo}"] = SOLUCOES[f"pycaret_{sufixo}"] = lambda t, x, prob=prob: lesao_prevista(t, prob)
+for sufixo in ("mae", "rmse", "r2", "medae"):
+    SOLUCOES[f"nota_{sufixo}"] = nota_prevista
+    SOLUCOES[f"prever_carga_{sufixo}"] = carga_prevista
+
+
+def solucao(modulo_id: str, variacao: str):
+    """Nomes repetidos entre módulos (mais_importante) têm uma solução por módulo."""
+    if variacao == "mais_importante":
+        if modulo_id == "arvore":
+            return lambda t, x: pd.Series(arvore(3).fit(*xy(t)).feature_importances_, index=LESAO).idxmax()
+        return lambda t, x: importancias(t).idxmax()
+    if variacao == "folhas_de_lesao":
+
+        def folhas(t, x):
+            arv = arvore(2).fit(*xy(t)).tree_
+            return sum(v[0][1] > v[0][0] for f, v in zip(arv.children_left, arv.value, strict=True) if f == -1)
+
+        return folhas
+    return SOLUCOES[variacao]
+
+
 def em_json(r):
     """Como a biblioteca do Colab envia."""
     if isinstance(r, pd.DataFrame):
@@ -376,18 +563,18 @@ def test_solucao_do_aluno_bate_com_o_gabarito(temporada, modulo_id, variacao):
             continue
         feitas += 1
         gabarito = correcao.serializar(v["tipo"], g)
-        resposta = em_json(SOLUCOES[variacao]({n: ler(t) for n, t in dados.tabelas.items()}, g.textos))
+        resposta = em_json(solucao(modulo_id, variacao)({n: ler(t) for n, t in dados.tabelas.items()}, g.textos))
         r = correcao.corrigir(v["tipo"], gabarito, v.get("correcao", {}), resposta)
         assert r.correta, (semente, resposta, g.valor if v["tipo"] != "previsoes" else "", g.aceitos, r.mensagem)
         if v["tipo"] == "previsoes":
             assert r.fracao >= 0.95, r.mensagem  # uma solução comum chega ao modelo de referência
-        if not modulo.ja_vem_sujo:
+        if modulo.aceita_sujeira and not modulo.ja_vem_sujo:
             rng = gerador(derivar("sujeira", semente))
             sujas = {
                 n: t if modulo.tabelas[n].get("limpa") else limpar_sujeira(ler(sujar(t, rng)), t)
                 for n, t in dados.tabelas.items()
             }
-            resposta = em_json(SOLUCOES[variacao](sujas, g.textos))
+            resposta = em_json(solucao(modulo_id, variacao)(sujas, g.textos))
             r = correcao.corrigir(v["tipo"], gabarito, v.get("correcao", {}), resposta)
             assert r.correta, ("com sujeira", semente, r.mensagem, g.aceitos)
     assert feitas >= 4  # a maioria dos clubes consegue receber esta variação
@@ -407,6 +594,7 @@ def test_modulo_bem_formado(temporada, modulo_id):
         assert v["dicas"] and set(v["tabelas"]) <= set(modulo.tabelas), nome
         assert all(f"[[{t}]]" in v["enunciado"] for t in v["tabelas"]), nome
         assert "—" not in v["enunciado"] and "–" not in v["enunciado"]
+        assert set(v) <= {"tarefa", "tabelas", "tipo", "correcao", "titulo", "enunciado", "dicas", "revisao"}, nome
 
 
 @pytest.mark.parametrize("modulo_id", COM_CONTEUDO)

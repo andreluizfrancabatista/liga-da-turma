@@ -220,7 +220,7 @@
     "uma_vez": "rodado 1 vez",
     "vezes": "rodado {total} vezes",
     "sujeira": "Incluir sujeira nos dados",
-    "sujeira_ajuda": "Acrescenta linhas repetidas, espaços e vírgulas decimais aos dados. O módulo 1 já vem sujo.",
+    "sujeira_ajuda": "Acrescenta linhas repetidas, espaços e vírgulas decimais aos dados. O módulo 1 já vem sujo, e os módulos 8 a 11 ignoram esta opção, porque os modelos dependem da ordem das linhas.",
     "jornadas": "Partidas por clube ao fechar",
     "jornadas_ajuda": "De 1 a 5. Normalmente 1.",
     "em_andamento": "Rodada {numero}: {modulo}",
@@ -355,7 +355,7 @@
     },
     "pycaret": {
       "titulo": "PyCaret",
-      "decisao": "Escolher entre os seus modelos e o AutoML"
+      "decisao": "Poupar os jogadores com o modelo vencedor do duelo contra o AutoML"
     },
     "extra": {
       "titulo": "Extra: séries temporais e anomalias",

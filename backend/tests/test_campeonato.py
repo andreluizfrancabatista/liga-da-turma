@@ -81,7 +81,10 @@ def test_resultados_so_aparecem_para_a_turma_depois_de_publicar(prof, ativa):
     assert aluno.get("aluno/rodada").json()["jogos"][0]["jornada"] == 2
 
 
-def test_fluxo_da_rodada(prof, ativa):
+def test_fluxo_da_rodada(prof, ativa, monkeypatch):
+    from app.servicos import campeonato
+
+    monkeypatch.setattr(campeonato, "disponivel", lambda m: m != "knn")
     url = ativa["url"]
     assert prof.post(f"{url}/rodadas/1/fechar", json={}).json()["erro"] == "sem_rodada"
     assert abrir(prof, ativa, modulo="inexistente").json()["erro"] == "dados_invalidos"

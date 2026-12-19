@@ -2,6 +2,7 @@
 
 import gzip
 import io
+import threading
 from collections import Counter
 from dataclasses import asdict
 
@@ -55,12 +56,24 @@ def buscar_pacote(db: Session, aluno: Aluno, rodada: Rodada) -> Pacote | None:
     return db.scalar(select(Pacote).where(Pacote.aluno_id == aluno.id, Pacote.rodada_id == rodada.id))
 
 
+# Um pacote por vez em cada processo da API. Quando a turma toda abre a rodada junta, gerar em fila é mais rápido
+# que gerar tudo ao mesmo tempo (as threads disputariam a CPU) e os primeiros da fila recebem logo o seu.
+_FILA = threading.Lock()
+
+
 def obter_pacote(db: Session, aluno: Aluno, rodada: Rodada) -> Pacote:
     """Cria o pacote no primeiro acesso. Faz commit, porque o site e o Colab podem pedir ao mesmo tempo."""
     if pacote := buscar_pacote(db, aluno, rodada):
         return pacote
     if not disponivel(rodada.modulo):
         raise ErroApi("modulo_indisponivel")
+    # Devolve a conexão ao pool enquanto espera a vez, para não prender o banco das outras rotas
+    db.rollback()
+    with _FILA:
+        return _criar_pacote(db, aluno, rodada)
+
+
+def _criar_pacote(db: Session, aluno: Aluno, rodada: Rodada) -> Pacote:
     db.execute(select(Aluno.id).where(Aluno.id == aluno.id).with_for_update())
     if pacote := buscar_pacote(db, aluno, rodada):
         db.commit()
@@ -119,6 +132,11 @@ def _montar_tarefa(modulo: Modulo, codigo: str, variacao: str, gabarito, prefixo
     )
 
 
+def _curtas(modulo: Modulo) -> list[str]:
+    """Variações que cabem no aquecimento: sem previsões e sem as marcadas com revisao: false."""
+    return [v for v, d in modulo.variacoes.items() if d["tipo"] != "previsoes" and d.get("revisao", True)]
+
+
 def _gerar_pacote(db: Session, liga: Liga, aluno: Aluno, rodada: Rodada) -> Pacote:
     clube = next(c for c in liga.clubes if c.id == aluno.clube_id)
 
@@ -130,7 +148,7 @@ def _gerar_pacote(db: Session, liga: Liga, aluno: Aluno, rodada: Rodada) -> Paco
     contexto = campeonato.contexto_para_modulo(db, liga, clube, rng("dados"))
     dados = _como_o_aluno_le(modulo.gerador.gerar(contexto))
     campos = [asdict(c) for c in modulo.gerador.decisao(dados)]
-    suja = rodada.com_sujeira and not modulo.ja_vem_sujo
+    suja = rodada.com_sujeira and modulo.aceita_sujeira and not modulo.ja_vem_sujo
     sorteio = rng("variacoes")
 
     tarefas = []
@@ -149,13 +167,13 @@ def _gerar_pacote(db: Session, liga: Liga, aluno: Aluno, rodada: Rodada) -> Paco
 
     # Revisão de um módulo que a turma já viu, seja qual for a ordem em que o professor os abriu
     vistos = select(Rodada.modulo).where(Rodada.liga_id == liga.id, Rodada.status == StatusRodada.PUBLICADA).distinct()
-    if vistos := sorted(m for m in db.scalars(vistos) if disponivel(m)):
+    # Só módulos com alguma tarefa curta: previsões não servem para uma revisão de 10 minutos
+    vistos = [m for m in db.scalars(vistos) if disponivel(m) and _curtas(carregar(m))]
+    if vistos := sorted(vistos):
         revisado = carregar(vistos[int(sorteio.integers(len(vistos)))])
         contexto = campeonato.contexto_para_modulo(db, liga, clube, rng("aquecimento"))
         dados = _como_o_aluno_le(revisado.gerador.gerar(contexto))
-        # Previsões pedem um modelo inteiro: não servem para uma revisão de 10 minutos
-        curtas = [v for v, d in revisado.variacoes.items() if d["tipo"] != "previsoes"]
-        variacao, gabarito = _sortear_variacao(revisado, curtas, dados, usadas, sorteio)
+        variacao, gabarito = _sortear_variacao(revisado, _curtas(revisado), dados, usadas, sorteio)
         tarefa = _montar_tarefa(revisado, AQUECIMENTO, variacao, gabarito, prefixo="aq_")
         tarefa.xp_maximo = xp.XP_AQUECIMENTO
         tarefas.insert(0, tarefa)
