@@ -148,10 +148,14 @@ def enviar(codigo: str, resposta) -> None:
     if str(codigo).strip().lower() == "aq" and _tarefa(codigo) is None:
         return
     r = _conectado().pedir("POST", f"entregas/{str(codigo).strip()}", {"resposta": converter(resposta)}).json()
+    # Mensagens curtas ("Correto!") em negrito; as das previsões, longas, em texto normal
+    destaque = f"**{r['mensagem']}**" if len(r["mensagem"]) <= 60 else r["mensagem"]
     if r["correta"]:
-        _mostrar(f"✅ **{r['mensagem']}** XP desta tarefa: {_xp(r['xp'])} de {_xp(r['xp_maximo'])}.")
+        _mostrar(f"✅ {destaque} XP desta tarefa: {_xp(r['xp'])} de {_xp(r['xp_maximo'])}.")
     else:
         _mostrar(f"❌ {r['mensagem']}")
+        if r["xp"] and not r["ja_concluida"]:
+            print(f"XP desta tarefa até agora: {_xp(r['xp'])} de {_xp(r['xp_maximo'])}.")
         if r["ja_concluida"]:
             print(f"Você já tinha acertado esta tarefa. Os seus {_xp(r['xp'])} XP continuam valendo.")
     if r["decisao_liberada"]:

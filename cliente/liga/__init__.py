@@ -15,4 +15,4 @@ from liga._api import ErroLiga
 from liga._sessao import baixar, conectar, dados, dica, enunciado, enviar, tabelas, tarefas
 
 __all__ = ["ErroLiga", "baixar", "conectar", "dados", "dica", "enunciado", "enviar", "tabelas", "tarefas"]
-__version__ = "1.0.0"
+__version__ = "1.0.1"

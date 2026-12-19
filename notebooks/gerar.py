@@ -63,6 +63,66 @@ MODULOS = {
         "tarefas": ["t1", "t2", "t3"],
         "grafico": True,
     },
+    "04-correlacao.ipynb": {
+        "titulo": "Correlação e relações",
+        "lembretes": """\
+| Para | Use |
+|---|---|
+| Correlação entre duas colunas | `df["a"].corr(df["b"])`, ou `method="spearman"` |
+| Várias colunas contra uma | `df[colunas].corrwith(df["alvo"])` |
+| Matriz de correlação | `df[colunas].corr()` |
+| Heatmap | `plt.imshow(m, cmap="coolwarm", vmin=-1, vmax=1)` e `plt.colorbar()` |
+| Dispersão | `df.plot.scatter(x="a", y="b")` |
+| Todos contra todos | `pd.plotting.scatter_matrix(df[colunas])` |""",
+        "explorar": "atuacoes = liga.dados('atuacoes')\npartidas = liga.dados('partidas')\natuacoes.describe()",
+        "tarefas": ["t1", "t2", "t3"],
+        "grafico": True,
+    },
+    "05-atributos.ipynb": {
+        "titulo": "Engenharia de atributos",
+        "lembretes": """\
+| Para | Use |
+|---|---|
+| Somar por grupo | `df.groupby("nome")[["gols", "minutos"]].sum()` |
+| Taxa por 90 minutos | `soma["gols"] / soma["minutos"] * 90` |
+| Ordenar no tempo | `df.sort_values(["temporada", "jornada"])` |
+| Média móvel | `serie.rolling(5).mean()` |
+| One-hot encoding | `pd.get_dummies(df["coluna"], prefix="x", dtype=int)` |
+| Normalizar e padronizar | `(x - x.min()) / (x.max() - x.min())`, `(x - x.mean()) / x.std()` |
+| Faixas | `pd.cut(x, limites, labels=[...])` |""",
+        "explorar": "atuacoes = liga.dados('atuacoes')\njogadores = liga.dados('jogadores')\natuacoes.head()",
+        "tarefas": ["t1", "t2", "t3"],
+    },
+    "06-regressao-linear.ipynb": {
+        "titulo": "Regressão linear",
+        "lembretes": """\
+| Para | Use |
+|---|---|
+| Ajustar | `from sklearn.linear_model import LinearRegression`; `modelo = LinearRegression().fit(X, y)` |
+| X e y | `X = df[["a", "b"]]` (colchetes duplos) e `y = df["alvo"]` |
+| Coeficientes | `modelo.coef_`, `modelo.intercept_` |
+| Prever | `modelo.predict(X_novo)` |
+| Métricas | `from sklearn.metrics import mean_absolute_error, root_mean_squared_error, r2_score` |
+| Separar treino e teste | `from sklearn.model_selection import train_test_split` |
+| Texto em números | `pd.get_dummies(df, columns=["posicao"], dtype=int)` |""",
+        "explorar": "jogos = liga.dados('jogos')\ntreino = liga.dados('treino_atuacoes')\nteste = liga.dados('teste_atuacoes')\njogos.head()",
+        "tarefas": ["t1", "t2", "t3"],
+        "grafico": True,
+    },
+    "07-regressao-logistica.ipynb": {
+        "titulo": "Regressão logística",
+        "lembretes": """\
+| Para | Use |
+|---|---|
+| Ajustar | `from sklearn.linear_model import LogisticRegression` |
+| Padronizar e ajustar juntos | `from sklearn.pipeline import make_pipeline`; `make_pipeline(StandardScaler(), LogisticRegression())` |
+| Classes desbalanceadas | `LogisticRegression(class_weight="balanced")` |
+| Classe ou probabilidade | `modelo.predict(X)`, `modelo.predict_proba(X)[:, 1]` |
+| Matriz de confusão | `from sklearn.metrics import confusion_matrix`, ou `pd.crosstab(real, previsto)` |
+| Métricas | `precision_score`, `recall_score`, `f1_score`, `roc_auc_score`, de `sklearn.metrics` |""",
+        "explorar": "historico = liga.dados('historico_lesoes')\nteste = liga.dados('teste_lesoes')\nsemana = liga.dados('semana')\ntriagem = liga.dados('triagem')\nhistorico['lesao'].value_counts(normalize=True)",
+        "tarefas": ["t1", "t2", "t3"],
+    },
 }
 
 
