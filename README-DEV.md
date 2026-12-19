@@ -1,6 +1,6 @@
 # Liga da turma: documentação técnica
 
-Cobre o que existe hoje (etapas 1 a 3). Cada etapa acrescenta a sua parte.
+Cobre o que existe hoje (etapas 1 a 4a). Cada etapa acrescenta a sua parte.
 
 ## Arquitetura
 
@@ -152,7 +152,7 @@ Para uma **variação nova**, acrescente em `backend/app/modulos/<modulo>/`:
 2. em `gerador.py`, uma função com o mesmo nome, que recebe `(dados, rng)` e devolve um `Gabarito`. Lance `Indefinida`
    se não houver resposta única. Em `erros_comuns`, liste respostas erradas típicas e a explicação de cada uma;
 3. em `backend/tests/test_modulos.py`, a solução em `SOLUCOES`, escrita como um aluno faria. O teste a compara com o
-   gabarito em 12 conjuntos de dados, com e sem sujeira.
+   gabarito em 12 conjuntos de dados, com e sem sujeira. Nas previsões, a solução precisa chegar a 95% do XP.
 
 | Tipo | Opções em `correcao` |
 |---|---|
@@ -160,6 +160,22 @@ Para uma **variação nova**, acrescente em `backend/app/modulos/<modulo>/`:
 | `categoria` | nenhuma; ignora maiúsculas e acentos |
 | `lista` | `tolerancia`; a ordem sempre conta |
 | `tabela` | `chave` (coluna que identifica a linha) e `tolerancia` |
+| `previsoes` | `chave` (coluna de identificação do teste) |
+
+### Tarefas de previsão
+
+No estilo Kaggle: o aluno recebe o treino com o alvo e o teste sem ele, e envia uma lista de previsões na ordem do
+teste (ou um DataFrame com a `chave` e uma coluna de previsões). O servidor nunca executa o código do aluno.
+
+- O gerador monta o gabarito com `metricas.gabarito(...)`: rótulos ocultos, previsões de um baseline (a média, ou o
+  mesmo valor para todos) e de um modelo de referência treinado no servidor.
+- O teste é dividido em duas metades sorteadas. A mensagem mostra a métrica da metade pública; o XP sai da privada.
+- XP: 20% abaixo do baseline, 40% ao igualá-lo e, daí, em linha reta até 100% no modelo de referência
+  (`modulos/metricas.py`). A tarefa conta como concluída a partir do baseline.
+- Tabelas de teste levam `limpa: true` no `modulo.yaml`: a opção "incluir sujeira" não mexe nelas.
+- Previsões nunca entram no aquecimento.
+- Os módulos 7 a 10 usam o mesmo problema (risco de lesão), gerado por `base.lesoes(...)`. O risco real da semana
+  atual, que vem da mesma fórmula, define a melhor decisão de quem poupar.
 
 Um **módulo novo** precisa também de: entrada em `XP_PADRAO` (`modulos/__init__.py`), `modulos.<id>` no `pt-BR.json`,
 funções `gerar(contexto)` e `decisao(dados)` no gerador e o notebook em `notebooks/gerar.py`. O módulo aparece para o
