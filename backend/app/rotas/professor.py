@@ -202,6 +202,11 @@ def ver_campeonato(liga: LigaLeitura, db: Banco) -> s.CampeonatoSaida:
     return saidas.tabela_e_jornadas(db, liga, so_publicadas=False)
 
 
+@rotas.get("/ligas/{liga_id}/telao")
+def ver_telao(liga: LigaLeitura, db: Banco) -> s.TelaoSaida:
+    return saidas.telao(db, liga)
+
+
 @rotas.get("/ligas/{liga_id}/partidas/{partida_id}")
 def ver_partida(partida_id: int, liga: LigaLeitura, db: Banco) -> s.PartidaSaida:
     return saidas.partida(db, liga, campeonato.buscar_partida(db, liga, partida_id, so_publicadas=False))

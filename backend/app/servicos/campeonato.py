@@ -334,6 +334,26 @@ def buscar_partida(db: Session, liga: Liga, partida_id: int, *, so_publicadas: b
     return partida
 
 
+def rodada_do_telao(db: Session, liga: Liga) -> Rodada | None:
+    """A rodada fechada que espera publicação ou, se não houver, a última publicada (para rever)."""
+    consulta = (
+        select(Rodada)
+        .where(Rodada.liga_id == liga.id, Rodada.status.in_([StatusRodada.FECHADA, StatusRodada.PUBLICADA]))
+        .order_by(Rodada.numero.desc())
+    )
+    return db.scalars(consulta).first()
+
+
+def partidas_da_rodada(db: Session, rodada: Rodada) -> list[Partida]:
+    consulta = (
+        select(Partida)
+        .where(Partida.rodada_id == rodada.id, Partida.temporada == ATUAL)
+        .options(undefer(Partida.estatisticas), undefer(Partida.eventos))
+        .order_by(Partida.jornada, Partida.id)
+    )
+    return list(db.scalars(consulta))
+
+
 def elenco_com_numeros(db: Session, clube: Clube, *, so_publicadas: bool) -> list[dict]:
     """Jogadores do clube com os números somados nas partidas da liga que quem consulta já pode ver."""
     consulta = (

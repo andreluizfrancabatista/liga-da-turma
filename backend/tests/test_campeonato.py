@@ -153,6 +153,8 @@ def test_resetar_apaga_o_campeonato_e_permite_recomecar(prof, ativa, db):
     assert ativa["aluno"].get("aluno/elenco").json() == []
     assert ativa["aluno"].get("aluno/campeonato").json()["jornadas"] == []
     assert prof.post(f"{ativa['url']}/ativar").json()["status"] == "ativa"
+    # A 0004 dá um escudo sorteado a cada clube que já existia
+    assert all(a["clube"]["escudo"]["forma"] for a in prof.get(ativa["url"]).json()["alunos"])
     jogar(prof, ativa, 1)
 
 
@@ -193,6 +195,7 @@ def test_outro_professor_e_outra_liga_nao_alcancam(prof, ativa):
     respostas = [
         outro.get(f"{url}/rodadas"),
         outro.get(f"{url}/campeonato"),
+        outro.get(f"{url}/telao"),
         outro.get(f"{url}/partidas/{partida}"),
         outro.post(f"{url}/rodadas", json={"modulo": "visualizacao"}),
         outro.post(f"{url}/rodadas/1/fechar", json={}),
@@ -223,3 +226,32 @@ def test_migracao_devolve_ligas_da_etapa_1_a_preparacao(prof, ativa, db):
     assert prof.get(ativa["url"]).json()["status"] == "preparacao"
     assert prof.get(ativa["url"]).json()["total_alunos"] == 1
     assert prof.post(f"{ativa['url']}/ativar").json()["status"] == "ativa"
+
+
+def test_telao_mostra_o_fechamento_e_a_tabela_antes_e_depois(prof, ativa):
+    url = ativa["url"]
+    vazio = prof.get(f"{url}/telao").json()
+    assert vazio["rodada"] is None and vazio["jornadas"] == [] and not vazio["pode_publicar"]
+    jogar(prof, ativa, 1)
+    abrir(prof, ativa, jornadas=2)
+    assert prof.get(f"{url}/telao").json()["rodada"]["numero"] == 1  # a aberta ainda não tem partidas
+    prof.post(f"{url}/rodadas/2/fechar", json={})
+    telao = prof.get(f"{url}/telao").json()
+    assert telao["rodada"] == {"numero": 2, "modulo": "limpeza-1", "status": "fechada"} and telao["pode_publicar"]
+    assert [j["numero"] for j in telao["jornadas"]] == [2, 3]
+    assert all(len(j["partidas"]) == 3 for j in telao["jornadas"])
+    assert {lin["jogos"] for lin in telao["tabela_antes"]} == {1}
+    assert {lin["jogos"] for lin in telao["tabela_depois"]} == {3}
+    assert telao["tabela_depois"] == prof.get(f"{url}/campeonato").json()["tabela"]
+    for jornada in telao["jornadas"]:
+        for p in jornada["partidas"]:
+            gols = [lance for lance in p["lances"] if lance["tipo"] == "gol"]
+            assert sum(g["lado"] == "mandante" for g in gols) == p["gols_mandante"]
+            assert sum(g["lado"] == "visitante" for g in gols) == p["gols_visitante"]
+            assert all(g["jogador"] for g in gols)
+            assert [lance["minuto"] for lance in p["lances"]] == sorted(lance["minuto"] for lance in p["lances"])
+            assert set(p["numeros"]) == {"posse", "finalizacoes", "no_alvo", "xg"}
+    # Nome de aluno nunca vai para o telão
+    assert "Ana Souza" not in str(telao)
+    prof.post(f"{url}/rodadas/2/publicar")
+    assert not prof.get(f"{url}/telao").json()["pode_publicar"]

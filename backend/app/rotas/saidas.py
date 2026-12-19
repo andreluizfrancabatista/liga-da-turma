@@ -24,7 +24,12 @@ from app.servicos import atividades, campeonato, correcao, ligas, xp
 
 def clube(c: Clube) -> s.ClubeSaida:
     return s.ClubeSaida(
-        id=c.id, nome=c.nome, cor_primaria=c.cor_primaria, cor_secundaria=c.cor_secundaria, bot=c.aluno is None
+        id=c.id,
+        nome=c.nome,
+        cor_primaria=c.cor_primaria,
+        cor_secundaria=c.cor_secundaria,
+        escudo=c.escudo,
+        bot=c.aluno is None,
     )
 
 
@@ -106,6 +111,81 @@ def tabela_e_jornadas(db: Session, liga: Liga, *, so_publicadas: bool) -> s.Camp
     return s.CampeonatoSaida(
         tabela=[s.LinhaTabela(**linha | {"clube": clube(linha["clube"])}) for linha in linhas],
         jornadas=list(jornadas.values()),
+    )
+
+
+NUMEROS_TELAO = ("posse", "finalizacoes", "no_alvo", "xg")
+
+
+def _lances_telao(p: Partida, nomes: dict[int, str]) -> list[s.LanceTelao]:
+    """Só o que vale narrar: gols, bolas na trave, grandes defesas, expulsões e lesões."""
+    lances = []
+    for e in p.eventos:
+        tipo = e["tipo"]
+        if tipo == "finalizacao":
+            resultado = e.get("resultado")
+            if resultado == "gol":
+                tipo = "gol"
+            elif resultado == "na_trave":
+                tipo = "trave"
+            elif resultado == "defendida" and e.get("xg", 0) >= 0.25:
+                tipo = "defesa"
+            else:
+                continue
+        elif tipo not in ("cartao_vermelho", "lesao"):
+            continue
+        lances.append(
+            s.LanceTelao(
+                minuto=e["minuto"],
+                tipo=tipo,
+                lado=e["lado"],
+                jogador=nomes.get(e.get("jogador_id")),
+                assistencia=nomes.get(e.get("assistencia_id")) if tipo == "gol" else None,
+                origem=e.get("origem") if tipo == "gol" else None,
+            )
+        )
+    return lances
+
+
+def telao(db: Session, liga: Liga) -> s.TelaoSaida:
+    rodada = campeonato.rodada_do_telao(db, liga)
+    todas = [p for p, _ in campeonato.partidas(db, liga, so_publicadas=False)]
+
+    def tabela(ate: int | None = None) -> list[s.LinhaTabela]:
+        linhas = campeonato.classificacao(liga, [p for p in todas if ate is None or p.jornada <= ate])
+        return [s.LinhaTabela(**linha | {"clube": clube(linha["clube"])}) for linha in linhas]
+
+    if rodada is None:
+        linhas = tabela()
+        return s.TelaoSaida(
+            liga=liga.nome, rodada=None, pode_publicar=False, jornadas=[], tabela_antes=linhas, tabela_depois=linhas
+        )
+    da_rodada = campeonato.partidas_da_rodada(db, rodada)
+    ultima = max((p.jornada for p in da_rodada), default=0)
+    primeira = min((p.jornada for p in da_rodada), default=ultima + 1)
+    clubes = {c.id: c for c in liga.clubes}
+    ids = {i for p in da_rodada for i in (p.mandante_id, p.visitante_id)}
+    nomes = dict(db.execute(select(Jogador.id, Jogador.nome).where(Jogador.clube_id.in_(ids))).all()) if ids else {}
+    jornadas: dict[int, s.JornadaTelao] = {}
+    for p in da_rodada:
+        jornadas.setdefault(p.jornada, s.JornadaTelao(numero=p.jornada, partidas=[])).partidas.append(
+            s.PartidaTelao(
+                id=p.id,
+                mandante=clube(clubes[p.mandante_id]),
+                visitante=clube(clubes[p.visitante_id]),
+                gols_mandante=p.gols_mandante,
+                gols_visitante=p.gols_visitante,
+                numeros={n: [p.estatisticas["mandante"][n], p.estatisticas["visitante"][n]] for n in NUMEROS_TELAO},
+                lances=_lances_telao(p, nomes),
+            )
+        )
+    return s.TelaoSaida(
+        liga=liga.nome,
+        rodada=s.RodadaTelao(numero=rodada.numero, modulo=rodada.modulo, status=rodada.status.value),
+        pode_publicar=rodada.status is StatusRodada.FECHADA and liga.status is StatusLiga.ATIVA,
+        jornadas=list(jornadas.values()),
+        tabela_antes=tabela(primeira - 1),
+        tabela_depois=tabela(ultima),
     )
 
 
