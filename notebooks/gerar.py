@@ -123,6 +123,92 @@ MODULOS = {
         "explorar": "historico = liga.dados('historico_lesoes')\nteste = liga.dados('teste_lesoes')\nsemana = liga.dados('semana')\ntriagem = liga.dados('triagem')\nhistorico['lesao'].value_counts(normalize=True)",
         "tarefas": ["t1", "t2", "t3"],
     },
+    "08-knn.ipynb": {
+        "titulo": "KNN",
+        "lembretes": """\\
+| Para | Use |
+|---|---|
+| KNN | `from sklearn.neighbors import KNeighborsClassifier, NearestNeighbors` |
+| Padronizar e ajustar juntos | `make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=5))` |
+| Distância entre duas linhas | `np.linalg.norm(a - b)` |
+| Validação cruzada | `from sklearn.model_selection import cross_val_score`; `cross_val_score(modelo, X, y, cv=5, scoring="f1").mean()` |
+| Vizinhos mais próximos | `NearestNeighbors(n_neighbors=2).fit(X).kneighbors(X_linha)` |""",
+        "explorar": "historico = liga.dados('historico_lesoes')\nteste = liga.dados('teste_lesoes')\nsemana = liga.dados('semana')\nATRIBUTOS = ['idade', 'minutos_semana', 'carga', 'sprints', 'dias_descanso', 'dor_relatada', 'lesoes_anteriores']\nhistorico.head()\nperfil = liga.dados('perfil')",
+        "tarefas": ["t1", "t2", "t3"],
+    },
+    "09-arvore.ipynb": {
+        "titulo": "Árvore de decisão",
+        "lembretes": """\\
+| Para | Use |
+|---|---|
+| Árvore | `from sklearn.tree import DecisionTreeClassifier, plot_tree, export_text` |
+| Limitar o tamanho | `max_depth=3`, `min_samples_leaf=10` |
+| Desenhar | `plot_tree(modelo, feature_names=ATRIBUTOS, class_names=["ok", "lesão"], filled=True)` |
+| Regras em texto | `print(export_text(modelo, feature_names=ATRIBUTOS))` |
+| Importância | `pd.Series(modelo.feature_importances_, index=ATRIBUTOS)` |
+| Treino e validação | `from sklearn.model_selection import cross_validate` |""",
+        "explorar": "historico = liga.dados('historico_lesoes')\nteste = liga.dados('teste_lesoes')\nsemana = liga.dados('semana')\nATRIBUTOS = ['idade', 'minutos_semana', 'carga', 'sprints', 'dias_descanso', 'dor_relatada', 'lesoes_anteriores']\nhistorico.head()",
+        "tarefas": ["t1", "t2", "t3"],
+        "grafico": True,
+    },
+    "10-random-forest.ipynb": {
+        "titulo": "Random Forest",
+        "lembretes": """\\
+| Para | Use |
+|---|---|
+| Floresta | `from sklearn.ensemble import RandomForestClassifier` |
+| Configuração | `RandomForestClassifier(n_estimators=50, min_samples_leaf=5, class_weight="balanced", random_state=0)` |
+| Importância | `pd.Series(modelo.feature_importances_, index=ATRIBUTOS).sort_values().plot.barh()` |
+| Comparar modelos | um dicionário de modelos e um laço com `cross_val_score(..., cv=5, scoring="f1")` |""",
+        "explorar": "historico = liga.dados('historico_lesoes')\nteste = liga.dados('teste_lesoes')\nsemana = liga.dados('semana')\nATRIBUTOS = ['idade', 'minutos_semana', 'carga', 'sprints', 'dias_descanso', 'dor_relatada', 'lesoes_anteriores']\nhistorico.head()",
+        "tarefas": ["t1", "t2", "t3"],
+        "grafico": True,
+    },
+    "11-agrupamento.ipynb": {
+        "titulo": "Agrupamento",
+        "lembretes": """\\
+| Para | Use |
+|---|---|
+| K-means | `from sklearn.cluster import KMeans`; `KMeans(n_clusters=4, n_init=10, random_state=0).fit(X)` |
+| Padronizar | `X = StandardScaler().fit_transform(df[colunas])` |
+| Grupo de cada linha | `modelo.labels_` |
+| Centros e inércia | `modelo.cluster_centers_`, `modelo.inertia_` |
+| Silhueta | `from sklearn.metrics import silhouette_score`; `silhouette_score(X, modelo.labels_)` |
+| Perfil dos grupos | `df.assign(grupo=modelo.labels_).groupby("grupo")[colunas].mean()` |""",
+        "explorar": "times = liga.dados('times')\nATRIBUTOS = ['posse', 'precisao_passe', 'faltas', 'desarmes', 'bola_parada']\ntimes.head()",
+        "tarefas": ["t1", "t2", "t3"],
+        "grafico": True,
+    },
+    "12-pycaret.ipynb": {
+        "titulo": "PyCaret",
+        "pycaret": True,
+        "lembretes": """\\
+| Para | Use |
+|---|---|
+| Preparar | `from pycaret.classification import ClassificationExperiment` |
+| Configurar e ajustar | `exp = ClassificationExperiment(target="lesao", session_id=1, fold=5)`; `exp.fit(treino)` |
+| Comparar modelos | `resultado = exp.compare_models(sort="F1")`; `resultado.leaderboard` |
+| Melhor modelo | `resultado.best` |
+| Prever | `exp.predict_model(resultado.best, teste).predictions["prediction_label"]` |
+| Regressão | `from pycaret.regression import RegressionExperiment` |""",
+        "explorar": "historico = liga.dados('historico_lesoes')\nteste = liga.dados('teste_lesoes')\nsemana = liga.dados('semana')\nATRIBUTOS = ['idade', 'minutos_semana', 'carga', 'sprints', 'dias_descanso', 'dor_relatada', 'lesoes_anteriores']\nhistorico.head()\ntreino_atuacoes = liga.dados('treino_atuacoes')\nteste_atuacoes = liga.dados('teste_atuacoes')",
+        "tarefas": ["t1", "t2", "t3"],
+    },
+    "13-extra.ipynb": {
+        "titulo": "Séries temporais e anomalias",
+        "lembretes": """\\
+| Para | Use |
+|---|---|
+| Média móvel | `serie.rolling(5).mean()`; só as anteriores: `.shift(1)` |
+| Diferença entre seguidas | `serie.diff()` |
+| Tendência linear | `np.polyfit(x, y, 1)` |
+| Z-score | `(c - c.mean()) / c.std()` |
+| Comparar com o mesmo dia da semana | `df.groupby("dia_semana")["carga"].transform("median")` |
+| Desenhar a série | `df.plot(x="dia", y="carga")` |""",
+        "explorar": "partidas = liga.dados('partidas')\ncarga = liga.dados('carga_diaria')\nproximos = liga.dados('proximos_dias')\ncarga.plot(x='dia', y='carga', figsize=(12, 3))",
+        "tarefas": ["t1", "t2", "t3"],
+        "grafico": True,
+    },
 }
 
 
@@ -144,6 +230,12 @@ def montar(modulo: dict) -> dict:
         "jogo. O token é pessoal: não escreva ele numa célula."
     )
     codigo(INSTALAR)
+    if modulo.get("pycaret"):
+        texto(
+            "Instale também o PyCaret. Leva um ou dois minutos. Se o Colab pedir para reiniciar a sessão, reinicie e rode "
+            "as células de novo, de cima para baixo."
+        )
+        codigo('%pip install -q --pre "pycaret==4.0.0a8"')
     texto("## A rodada\n\nVeja as tarefas e as tabelas que o seu clube recebeu.")
     codigo("liga.tarefas()")
     codigo("liga.tabelas()")

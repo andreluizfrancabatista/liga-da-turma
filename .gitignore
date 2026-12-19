@@ -11,3 +11,6 @@ backups/
 build/
 *.egg-info/
 .ipynb_checkpoints/
+
+# Registro que o PyCaret grava na pasta atual
+logs.log
