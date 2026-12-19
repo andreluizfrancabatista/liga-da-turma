@@ -14,6 +14,14 @@
     "tentar_de_novo": "Tentar de novo",
     "pagina_inexistente": "Esta página não existe."
   },
+  "marca": {
+    "liga": "Liga",
+    "da_turma": "da turma",
+    "emissora": "Rede Meia-Lua",
+    "emissora_apresenta": "Rede Meia-Lua apresenta",
+    "narrador": "Tonico Lance, narração",
+    "comentarista": "Dra. Mediana, comentarista de dados"
+  },
   "inicio": {
     "chamada": "Cada aluno comanda os dados de um clube. Boas análises viram boas decisões em campo.",
     "aluno_titulo": "Sou aluno",
@@ -22,7 +30,8 @@
     "ja_tenho": "Já tenho um clube",
     "professor_titulo": "Sou professor",
     "professor_texto": "Crie ligas e acompanhe as turmas.",
-    "professor_entrar": "Abrir o painel"
+    "professor_entrar": "Abrir o painel",
+    "selo": "Ao vivo na Rede Meia-Lua"
   },
   "entrar": {
     "titulo": "Entrar numa liga",
@@ -94,7 +103,14 @@
       "vale": "Valor em XP"
     },
     "xp": "{xp} XP, {nivel}",
-    "proximo_nivel": "Faltam {falta} XP para {nivel}."
+    "proximo_nivel": "Faltam {falta} XP para {nivel}.",
+    "progresso_nivel": "Progresso até o próximo nível",
+    "fim": {
+      "titulo": "Fim da liga",
+      "campeao": "Campeão com {pontos} pontos.",
+      "posicao": "O seu clube terminou em {posicao}º lugar, com {pontos} pontos.",
+      "voce_campeao": "O seu clube é o campeão!"
+    }
   },
   "login_professor": {
     "titulo": "Painel do professor",
@@ -234,7 +250,9 @@
     "voltar": "Manter aberta",
     "publicar": "Publicar resultados",
     "historico": "Rodadas publicadas ({total})",
-    "em_breve": "em breve"
+    "em_breve": "em breve",
+    "telao_transmitir": "Transmitir no telão",
+    "telao_rever": "Rever o último fechamento no telão"
   },
   "campeonato": {
     "tabela": "Classificação",
@@ -264,7 +282,11 @@
     "anterior": "Jornada anterior",
     "proxima": "Próxima jornada",
     "oculta": "não publicada",
-    "ver": "Ver {casa} {gols_casa} x {gols_fora} {fora}"
+    "ver": "Ver {casa} {gols_casa} x {gols_fora} {fora}",
+    "variacao": "Variação de posição",
+    "manteve": "Manteve a posição",
+    "subiu": "Subiu {total}",
+    "desceu": "Caiu {total}"
   },
   "partida": {
     "lances": "Principais lances",
@@ -470,5 +492,118 @@
     "tabela": "Valor de cada módulo em XP",
     "tabela_ajuda": "70% vêm das tarefas e até 30% do relatório. As mudanças valem para as próximas rodadas que você abrir.",
     "sem_conteudo": "em breve"
+  },
+  "escudo": {
+    "previa": "Escudo do {nome}",
+    "forma": "Forma",
+    "padrao": "Padrão",
+    "simbolo": "Símbolo",
+    "cor_simbolo": "Cor do símbolo",
+    "formas": {
+      "classico": "Clássico",
+      "frances": "Francês",
+      "redondo": "Redondo",
+      "hexagono": "Hexágono",
+      "losango": "Losango",
+      "flamula": "Flâmula"
+    },
+    "padroes": {
+      "liso": "Liso",
+      "listras": "Listras",
+      "faixa_diagonal": "Faixa diagonal",
+      "metade": "Metade e metade",
+      "cruz": "Cruz",
+      "xadrez": "Xadrez",
+      "faixa_horizontal": "Faixa horizontal",
+      "chevron": "Divisa em V"
+    },
+    "simbolos": {
+      "nenhum": "Sem símbolo",
+      "bola": "Bola",
+      "estrela": "Estrela",
+      "raio": "Raio",
+      "coroa": "Coroa",
+      "leao": "Leão",
+      "aguia": "Águia",
+      "lobo": "Lobo",
+      "touro": "Touro",
+      "tubarao": "Tubarão",
+      "coruja": "Coruja",
+      "castelo": "Castelo",
+      "ancora": "Âncora",
+      "arvore": "Árvore",
+      "montanha": "Montanha",
+      "chama": "Chama",
+      "onda": "Onda",
+      "engrenagem": "Engrenagem",
+      "grafico": "Gráfico"
+    },
+    "cores": {
+      "primaria": "Cor primária",
+      "secundaria": "Cor secundária",
+      "branco": "Branco",
+      "preto": "Preto"
+    }
+  },
+  "vinheta": {
+    "rodada": "Rodada {numero}",
+    "pular": "Pular"
+  },
+  "letreiro": {
+    "rotulo": "Resultados da última jornada",
+    "titulo": "Jornada {numero}"
+  },
+  "telao": {
+    "iniciar": "Iniciar a transmissão",
+    "atalhos": "Atalhos: espaço pausa, seta para a direita pula, + acelera, F deixa em tela cheia.",
+    "sem_rodada": "Ainda não há rodada fechada nesta liga. Feche uma rodada e volte aqui.",
+    "reprise": "Reprise: estes resultados já foram publicados.",
+    "ao_vivo": "Ao vivo",
+    "jornada": "Jornada {numero}",
+    "jornadas": "Jornadas {numero}",
+    "e": " e ",
+    "fim_jornada": "Fim da jornada {numero}",
+    "fim": "Fim",
+    "intervalo": "Intervalo",
+    "gol": "Gol!",
+    "um_jogador": "um jogador",
+    "classificacao": "Classificação",
+    "lider": "Líder com {pontos} pontos",
+    "comentario_jogo": "{casa} {gc} x {gf} {fora} foi o jogo com mais gols. Os números da partida:",
+    "comentario_tabela": "Quem mais subiu foi o {clube}: {total} posições a mais. Será que as análises da semana fizeram diferença?",
+    "comentario_tabela_estavel": "Ninguém subiu nesta rodada. A disputa continua apertada.",
+    "publicar_texto": "A turma ainda não vê estes resultados.",
+    "publicar": "Publicar para a turma",
+    "publicada": "Resultados publicados para a turma.",
+    "controles": "Controles da transmissão",
+    "pausar": "Pausar",
+    "continuar": "Continuar",
+    "velocidade": "Velocidade {valor}x. Trocar",
+    "pular": "Pular",
+    "recomecar": "Recomeçar",
+    "tela_cheia": "Tela cheia",
+    "sair": "Sair",
+    "narracao": {
+      "inicio": "Bola rolando em todos os campos! Vamos acompanhar a jornada ao vivo.",
+      "gol_1": "Gooool do {clube}! {jogador} balança a rede aos {minuto} minutos!",
+      "gol_2": "É dele! {jogador} marca para o {clube}!",
+      "gol_3": "Lá dentro! {jogador} não perdoa e o {clube} comemora!",
+      "gol_4": "Que gol! {jogador} deixa a sua marca pelo {clube}!",
+      "gol_penalti_1": "Pênalti convertido! {jogador} bate firme e marca para o {clube}.",
+      "gol_penalti_2": "{jogador} vai para a cobrança... e é gol do {clube}!",
+      "gol_assistencia_1": "Gol do {clube}! Passe de {assistencia} e {jogador} completa!",
+      "gol_assistencia_2": "{assistencia} serve e {jogador} manda para o fundo da rede! Gol do {clube}!",
+      "gol_assistencia_3": "Tabela perfeita: {assistencia} para {jogador}, e o {clube} marca!",
+      "trave_1": "Na trave! {jogador} quase marca para o {clube}!",
+      "trave_2": "Uuuh! A bola de {jogador} explode no poste!",
+      "trave_3": "Por centímetros! {jogador} acerta a trave do {rival}.",
+      "defesa_1": "Que defesa! O goleiro do {rival} pega a finalização de {jogador}.",
+      "defesa_2": "{jogador} bateu bem, mas o goleiro do {rival} estava lá!",
+      "defesa_3": "Milagre do goleiro do {rival} na cara de {jogador}!",
+      "cartao_vermelho_1": "Vermelho! {jogador} é expulso e o {clube} fica com um a menos.",
+      "cartao_vermelho_2": "O árbitro não hesita: cartão vermelho para {jogador}, do {clube}.",
+      "lesao_1": "Preocupação no {clube}: {jogador} sente e pede para sair.",
+      "lesao_2": "{jogador} fica no gramado. O departamento médico do {clube} entra em campo."
+    }
   }
 }

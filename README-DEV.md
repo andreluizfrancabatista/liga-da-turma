@@ -1,6 +1,6 @@
 # Liga da turma: documentação técnica
 
-Cobre o que existe hoje (etapas 1 a 4b). Cada etapa acrescenta a sua parte.
+Cobre o que existe hoje (etapas 1 a 5). Cada etapa acrescenta a sua parte.
 
 ## Arquitetura
 
@@ -19,10 +19,15 @@ O prefixo `/liga-da-turma/` é mantido em todo o caminho. O banco fica numa rede
 | `backend/app/servicos/` | regras do jogo, sem `commit` |
 | `backend/app/simulacao/` | calendário, elencos, força e motor das partidas, sem acesso ao banco |
 | `backend/app/modulos/` | catálogo e conteúdo dos módulos: `modulo.yaml` e `gerador.py` de cada um |
-| `backend/app/dados/` | filtro de palavras, nomes dos clubes bots e dos jogadores |
+| `backend/app/dados/` | filtro de palavras, nomes dos clubes bots e dos jogadores, peças do escudo |
 | `backend/app/cli.py` | administração das contas de professor |
 | `backend/migracoes/` | migrações Alembic |
 | `frontend/src/paginas/` | telas |
+| `frontend/src/telao/` | telão: `roteiro.js` (lógica da transmissão, testada) e `Telao.jsx` |
+| `frontend/src/escudo/` | escudo em vetor, editor e `pecas.json` (lista de peças, igual à do backend) |
+| `frontend/src/transmissao.jsx` | vinheta, letreiro de resultados e tabela animada |
+| `frontend/public/arte/` | toda a arte do jogo (placeholders até a arte final chegar) |
+| `sprites/` | lista da arte, gerador dos placeholders e do `SPRITES.md`, folhas de referência |
 | `frontend/src/i18n/pt-BR.json` | todos os textos da interface |
 | `cliente/` | biblioteca `liga`, que os alunos instalam no Colab |
 | `notebooks/` | um notebook-modelo por módulo, gerados por `gerar.py` |
@@ -201,6 +206,36 @@ professor assim que a pasta tiver um `modulo.yaml`.
 - O botão "Abrir no Colab" usa a branch `main`. Mudou `notebooks/gerar.py`? Rode `python notebooks/gerar.py` e faça o
   commit dos `.ipynb`.
 
+## Identidade visual, arte e telão
+
+A interface imita uma transmissão esportiva da emissora fictícia Rede Meia-Lua (narrador Tonico Lance, comentarista
+Dra. Mediana). Paleta e tipografia ficam em variáveis no início de `frontend/src/estilo.css`; a paleta é a mesma do
+guia de estilo do `SPRITES.md`.
+
+**Arte.** Cada imagem é referenciada por `arte('caminho')` ou `<Arte caminho=... largura=... altura=...>`
+(`frontend/src/arte.jsx`), sempre em `/liga-da-turma/arte/`. Para trocar um placeholder pela arte final, basta
+substituir o arquivo com o mesmo nome. O Nginx do container serve essa pasta com `Cache-Control: no-cache`, então o
+navegador pega a arte nova sem limpar o cache. Para acrescentar uma arte: inclua em `sprites/lista.py`, rode
+`python sprites/gerar.py` (cria o placeholder e atualiza o `SPRITES.md`; nunca sobrescreve arte de verdade) e use
+o caminho no código.
+
+**Escudo.** Forma e padrão são desenhados em SVG com as cores do clube (`escudo/Escudo.jsx`). O símbolo é uma imagem
+branca com fundo transparente usada como máscara, por isso pode ter qualquer cor. A escolha fica em `clube.escudo`
+(JSON com `forma`, `padrao`, `simbolo`, `cor_simbolo`). As listas de peças existem no backend
+(`app/dados/escudos.py`, para validar) e no frontend (`escudo/pecas.json`); um teste confere que são iguais.
+
+**Telão.** `/liga-da-turma/professor/ligas/<id>/telao`, aberto pelo botão "Transmitir no telão" no painel de
+rodadas. Usa `GET ligas/<id>/telao`: a rodada fechada que espera publicação (ou a última publicada, como reprise),
+as partidas com os lances que valem narração e a classificação antes e depois. O roteiro (`telao/roteiro.js`) é uma
+sequência de blocos: abertura, cada jornada com o relógio de 0 a 90 e uma pausa por gol, o fim de cada jornada com
+os números da comentarista e, por último, a tabela animada com o botão de publicar. Ritmo em `SEGUNDOS_POR_MINUTO` e
+`PAUSA`; as falas do narrador ficam em `telao.narracao` no `pt-BR.json` (a quantidade de variantes de cada uma está
+em `FALAS`, e um teste confere).
+
+**Vinheta e letreiro.** A vinheta de abertura de rodada aparece uma vez por rodada em cada navegador (guardado no
+`localStorage`). A tabela de classificação anima as posições quando chegam jornadas novas desde a última visita.
+Tudo respeita a preferência do sistema por menos movimento.
+
 ## API
 
 Prefixo `/liga-da-turma/api/v1`. Erros vêm como `{"erro": "<codigo>", "detalhes": {...}}`. Os códigos ficam em
@@ -248,7 +283,8 @@ curl -s http://127.0.0.1:8096/liga-da-turma/api/v1/saude   # {"ok":true}
 
 Guarde uma cópia do `.env` fora da VPS. Não troque `POSTGRES_PASSWORD` depois: ela só é lida na criação do banco.
 
-Memória: a API usa uns 700 MB com 2 processos. Se `free -h` mostrar pouca memória livre, acrescente `API_PROCESSOS=1`
+Memória: a API usa uns 700 MB com 2 processos e tem teto de 1 GB (`mem_limit` no `docker-compose.yml`): se passar
+disso, só a Liga é reiniciada. Se `free -h` mostrar pouca memória livre, acrescente `API_PROCESSOS=1`
 ao `.env` (economiza uns 250 MB; uma turma ainda é atendida) e rode `docker compose up -d`.
 
 Na abertura de uma rodada, cada processo gera um pacote por vez, em fila. Medido com 38 alunos ao mesmo tempo, em 2

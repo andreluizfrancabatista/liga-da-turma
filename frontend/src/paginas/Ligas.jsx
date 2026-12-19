@@ -49,11 +49,11 @@ export default function Ligas() {
     const liga = await api('POST', 'ligas', { nome, configuracoes: lerConfiguracao(campos) });
     navegar(`/professor/ligas/${liga.id}`);
   };
-  if (!ligas) return <Pagina>{erro ? <Erro>{erro}</Erro> : <p>{t('geral.carregando')}</p>}</Pagina>;
+  if (!ligas) return <Pagina fundo="estudio">{erro ? <Erro>{erro}</Erro> : <p>{t('geral.carregando')}</p>}</Pagina>;
   const arquivadas = ligas.filter((l) => l.status === 'arquivada');
   const atuais = ligas.filter((l) => l.status !== 'arquivada');
   return (
-    <Pagina contexto={t('login_professor.titulo')} aoSair={sair}>
+    <Pagina fundo="estudio" contexto={t('login_professor.titulo')} aoSair={sair}>
       <div className="titulo-acao">
         <h1>{t('ligas.titulo')}</h1>
         <button type="button" onClick={() => setCriando(true)}>{t('ligas.nova')}</button>

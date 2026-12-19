@@ -15,7 +15,7 @@ export default function LoginProfessor() {
     });
   };
   return (
-    <Pagina>
+    <Pagina fundo="estudio">
       <form className="painel estreito" onSubmit={enviar}>
         <h1>{t('login_professor.titulo')}</h1>
         <Campo name="email" type="email" rotulo={t('login_professor.email')} autoComplete="username" autoFocus />

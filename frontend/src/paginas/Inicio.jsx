@@ -1,11 +1,18 @@
 import { Link } from 'react-router-dom';
+import { Arte } from '../arte.jsx';
 import { Pagina } from '../componentes.jsx';
 import { t } from '../i18n/index.js';
 
 export default function Inicio() {
   return (
     <Pagina>
-      <h1 className="chamada">{t('inicio.chamada')}</h1>
+      <div className="vitrine">
+        <div>
+          <span className="selo"><Arte caminho="marca/logo-emissora.png" largura={512} altura={512} />{t('inicio.selo')}</span>
+          <h1 className="chamada">{t('inicio.chamada')}</h1>
+        </div>
+        <Arte caminho="jogadores/chute.png" largura={800} altura={800} />
+      </div>
       <div className="duas-colunas">
         <section className="painel">
           <h2>{t('inicio.aluno_titulo')}</h2>

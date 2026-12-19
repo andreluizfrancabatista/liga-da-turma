@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api, BASE_API, linkColab } from '../api.js';
+import { Arte } from '../arte.jsx';
 import { Erro, Feito, useAcao } from '../componentes.jsx';
 import { numero, t } from '../i18n/index.js';
 
@@ -9,13 +10,24 @@ function situacao(tarefa) {
   return tarefa.tentativas === 1 ? t('atividade.tentando_um') : t('atividade.tentando', { total: tarefa.tentativas });
 }
 
+function Icone({ nome }) {
+  return <Arte caminho={`icones/${nome}.png`} largura={128} altura={128} className="icone" />;
+}
+
 export function Tarefas({ atividade }) {
   return (
     <section className="painel">
-      <h2>{t('atividade.tarefas')}</h2>
-      <p>{t('atividade.colab_texto')}</p>
-      <div className="botoes">
-        <a className="botao" href={linkColab(atividade.notebook)} target="_blank" rel="noreferrer">{t('atividade.abrir_colab')}</a>
+      <h2><Icone nome="tarefa" />{t('atividade.tarefas')}</h2>
+      <div className="com-personagem">
+        <div>
+          <p>{t('atividade.colab_texto')}</p>
+          <div className="botoes">
+            <a className="botao" href={linkColab(atividade.notebook)} target="_blank" rel="noreferrer">
+              <Icone nome="colab" />{t('atividade.abrir_colab')}
+            </a>
+          </div>
+        </div>
+        <Arte caminho="personagens/comentarista-analise.png" largura={600} altura={600} />
       </div>
       <table>
         <thead><tr><th>{t('atividade.tarefa')}</th><th>{t('atividade.situacao')}</th><th className="numero">{t('atividade.xp')}</th></tr></thead>
@@ -72,8 +84,11 @@ export function Decisao({ decisao, aoMudar }) {
   };
   return (
     <form className="painel" onSubmit={enviar}>
-      <h2>{t('atividade.decisao')}</h2>
-      <p>{decisao.texto}</p>
+      <h2><Icone nome="decisao" />{t('atividade.decisao')}</h2>
+      <div className="com-personagem">
+        <p>{decisao.texto}</p>
+        <Arte caminho="personagens/tecnico.png" largura={800} altura={1000} />
+      </div>
       {!decisao.liberada ? <p className="aviso">{t('atividade.bloqueada', { tarefas: decisao.faltam.join(', ') })}</p> : (
         <>
           <h3>{t('atividade.suas_respostas')}</h3>
@@ -126,7 +141,7 @@ export function Relatorio({ relatorio, aoMudar }) {
   };
   return (
     <form className="painel" onSubmit={enviar}>
-      <h2>{t('atividade.relatorio')}</h2>
+      <h2><Icone nome="relatorio" />{t('atividade.relatorio')}</h2>
       <p>{t('atividade.relatorio_texto')}</p>
       {relatorio && <Avaliacao relatorio={relatorio} />}
       {relatorio && relatorio.nota !== null && <p className="aviso">{t('atividade.reavaliar')}</p>}

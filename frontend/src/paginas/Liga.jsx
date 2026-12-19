@@ -80,7 +80,7 @@ export default function Liga() {
     await api('POST', 'professor/logout').catch(() => {});
     navegar('/');
   };
-  if (!liga) return <Pagina>{erro ? <Erro>{erro}</Erro> : <p>{t('geral.carregando')}</p>}</Pagina>;
+  if (!liga) return <Pagina fundo="estudio">{erro ? <Erro>{erro}</Erro> : <p>{t('geral.carregando')}</p>}</Pagina>;
 
   const fechar = () => setJanela(null);
   const abrir = (tipo, aluno) => setJanela({ tipo, aluno });
@@ -161,7 +161,7 @@ export default function Liga() {
   const arquivada = liga.status === 'arquivada';
 
   return (
-    <Pagina contexto={t('login_professor.titulo')} aoSair={sair}>
+    <Pagina fundo="estudio" contexto={t('login_professor.titulo')} aoSair={sair}>
       <p><Link to="/professor">{t('liga.voltar')}</Link></p>
       <div className="titulo-acao">
         <h1>{liga.nome}</h1>

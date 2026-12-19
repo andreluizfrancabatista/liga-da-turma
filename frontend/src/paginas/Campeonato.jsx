@@ -1,38 +1,10 @@
 import { useState } from 'react';
-import { Erro, Escudo, Janela, useDados } from '../componentes.jsx';
+import { Arte } from '../arte.jsx';
+import { Comparacao, Erro, Escudo, Janela, useDados } from '../componentes.jsx';
 import { t } from '../i18n/index.js';
+import { TabelaClassificacao, usePosicoesAnteriores } from '../transmissao.jsx';
 
-const COLUNAS = [
-  ['p', 'pontos'], ['j', 'jogos'], ['v', 'vitorias'], ['e', 'empates'], ['d', 'derrotas'],
-  ['gp', 'gols_pro'], ['gc', 'gols_contra'], ['sg', 'saldo'],
-];
-
-function Tabela({ linhas, meuClube }) {
-  return (
-    <div className="rolagem">
-      <table className="classificacao">
-        <thead>
-          <tr>
-            <th>{t('campeonato.pos')}</th>
-            <th>{t('campeonato.clube')}</th>
-            {COLUNAS.map(([sigla]) => <th key={sigla} className="numero"><abbr title={t(`campeonato.${sigla}_longo`)}>{t(`campeonato.${sigla}`)}</abbr></th>)}
-            <th>{t('campeonato.ultimos')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {linhas.map((l) => (
-            <tr key={l.clube.id} className={l.clube.id === meuClube ? 'meu' : undefined}>
-              <td className="numero">{l.posicao}</td>
-              <td className="nome-clube"><Escudo clube={l.clube} /> {l.clube.nome}</td>
-              {COLUNAS.map(([sigla, campo]) => <td key={sigla} className="numero">{l[campo]}</td>)}
-              <td className="ultimos">{l.ultimos.map((r, i) => <span key={i} className={`resultado ${r}`}>{r}</span>)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
+const ICONES = { gol: 'gol', cartao_vermelho: 'cartao-vermelho', lesao: 'lesao' };
 
 function descreverLance(e, nomes) {
   const nome = nomes[e.jogador_id];
@@ -43,7 +15,6 @@ function descreverLance(e, nomes) {
 }
 
 const NUMEROS = ['posse', 'finalizacoes', 'no_alvo', 'xg', 'passes_certos', 'escanteios', 'faltas', 'amarelos'];
-const decimal = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
 
 function Partida({ caminho, aoFechar }) {
   const { dados: p, erro } = useDados(caminho);
@@ -58,23 +29,16 @@ function Partida({ caminho, aoFechar }) {
       <ul className="lances">
         {lances.map((e, i) => (
           <li key={i} className={e.resultado === 'gol' ? 'gol' : undefined}>
-            <span className="minuto">{e.minuto}&prime;</span> <Escudo clube={p[e.lado]} /> {descreverLance(e, p.jogadores)}
+            <span className="minuto">{e.minuto}&prime;</span>
+            <Arte caminho={`icones/${ICONES[e.resultado === 'gol' ? 'gol' : e.tipo]}.png`} largura={128} altura={128} className="icone" />
+            <Escudo clube={p[e.lado]} /> <span>{descreverLance(e, p.jogadores)}</span>
           </li>
         ))}
       </ul>
       <h3>{t('partida.numeros')}</h3>
-      <table className="comparacao">
-        <thead><tr><th className="numero">{p.mandante.nome}</th><th /><th>{p.visitante.nome}</th></tr></thead>
-        <tbody>
-          {NUMEROS.map((n) => (
-            <tr key={n}>
-              <td className="numero">{decimal.format(mandante[n])}</td>
-              <th scope="row">{t(`partida.${n}`)}</th>
-              <td>{decimal.format(visitante[n])}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="comparacao-topo"><span>{p.mandante.nome}</span><span>{p.visitante.nome}</span></div>
+      <Comparacao cores={['var(--eletrico)', 'var(--amarelo)']}
+        linhas={NUMEROS.map((n) => ({ rotulo: t(`partida.${n}`), casa: mandante[n], fora: visitante[n] }))} />
     </Janela>
   );
 }
@@ -117,20 +81,25 @@ function Resultados({ jornadas, clubes, meuClube, abrir }) {
 /** Classificação e resultados. `base` é "aluno" ou "ligas/<id>"; `versao` muda quando há resultados novos. */
 export default function Campeonato({ base, versao, meuClube }) {
   const { dados, erro } = useDados(`${base}/campeonato`, { versao });
-  const [partida, setPartida] = useState(null);
   if (!dados) return erro ? <Erro>{erro}</Erro> : <p>{t('geral.carregando')}</p>;
+  // A chave remonta a tela quando saem jornadas novas: a tabela anima a partir das posições anteriores
+  return <Conteudo key={dados.jornadas.length} base={base} dados={dados} meuClube={meuClube} />;
+}
+
+function Conteudo({ base, dados, meuClube }) {
+  const [partida, setPartida] = useState(null);
+  const anteriores = usePosicoesAnteriores(`liga-tabela-${base}`, dados.tabela, dados.jornadas.length);
   const clubes = Object.fromEntries(dados.tabela.map((l) => [l.clube.id, l.clube]));
   return (
     <>
       <section className="painel">
-        <h2>{t('campeonato.resultados')}</h2>
-        {/* A chave volta para a última jornada quando saem resultados novos */}
-        <Resultados key={dados.jornadas.length} jornadas={dados.jornadas} clubes={clubes} meuClube={meuClube} abrir={setPartida} />
+        <h2>{t('campeonato.tabela')}</h2>
+        <TabelaClassificacao linhas={dados.tabela} meuClube={meuClube} anteriores={anteriores} atraso={300} />
+        <small>{t('campeonato.criterio')}</small>
       </section>
       <section className="painel">
-        <h2>{t('campeonato.tabela')}</h2>
-        <Tabela linhas={dados.tabela} meuClube={meuClube} />
-        <small>{t('campeonato.criterio')}</small>
+        <h2>{t('campeonato.resultados')}</h2>
+        <Resultados jornadas={dados.jornadas} clubes={clubes} meuClube={meuClube} abrir={setPartida} />
       </section>
       {partida && <Partida caminho={`${base}/partidas/${partida}`} aoFechar={() => setPartida(null)} />}
     </>

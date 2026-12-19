@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
+import { Arte } from '../arte.jsx';
 import { Abas, Campo, CampoPin, Copiar, Erro, Escudo, Feito, Janela, Pagina, useAcao, useDados } from '../componentes.jsx';
+import EditorEscudo from '../escudo/Editor.jsx';
 import { numero, t } from '../i18n/index.js';
+import { Letreiro, Vinheta } from '../transmissao.jsx';
 import { Decisao, Historico, Relatorio, Tarefas } from './Atividade.jsx';
 import Campeonato from './Campeonato.jsx';
 import Elenco from './Elenco.jsx';
@@ -10,23 +13,29 @@ import Elenco from './Elenco.jsx';
 function Identidade({ clube, aoSalvar }) {
   const { ocupado, erro, executar } = useAcao();
   const [salvo, setSalvo] = useState(false);
+  const [rascunho, setRascunho] = useState({ nome: clube.nome, cor_primaria: clube.cor_primaria, cor_secundaria: clube.cor_secundaria });
+  const [escudo, setEscudo] = useState(clube.escudo);
+  const mudar = (evento) => {
+    setSalvo(false);
+    setRascunho({ ...rascunho, [evento.target.name]: evento.target.value });
+  };
   const enviar = (evento) => {
     evento.preventDefault();
-    const dados = Object.fromEntries(new FormData(evento.currentTarget));
     setSalvo(false);
     executar(async () => {
-      aoSalvar(await api('PUT', 'aluno/clube', dados));
+      aoSalvar(await api('PUT', 'aluno/clube', { ...rascunho, escudo }));
       setSalvo(true);
     });
   };
   return (
     <form className="painel" onSubmit={enviar}>
       <h2>{t('aluno.identidade.titulo')}</h2>
-      <Campo name="nome" rotulo={t('entrar.clube')} ajuda={t('aluno.identidade.aviso')} defaultValue={clube.nome} minLength={3} maxLength={30} />
+      <Campo name="nome" rotulo={t('entrar.clube')} ajuda={t('aluno.identidade.aviso')} value={rascunho.nome} onChange={mudar} minLength={3} maxLength={30} />
       <div className="cores">
-        <Campo name="cor_primaria" type="color" rotulo={t('aluno.identidade.cor_primaria')} defaultValue={clube.cor_primaria} />
-        <Campo name="cor_secundaria" type="color" rotulo={t('aluno.identidade.cor_secundaria')} defaultValue={clube.cor_secundaria} />
+        <Campo name="cor_primaria" type="color" rotulo={t('aluno.identidade.cor_primaria')} value={rascunho.cor_primaria} onChange={mudar} />
+        <Campo name="cor_secundaria" type="color" rotulo={t('aluno.identidade.cor_secundaria')} value={rascunho.cor_secundaria} onChange={mudar} />
       </div>
+      <EditorEscudo clube={{ ...clube, ...rascunho }} escudo={escudo} aoMudar={(novo) => { setSalvo(false); setEscudo(novo); }} />
       <Erro>{erro}</Erro>
       {salvo && <Feito>{t('geral.salvo')}</Feito>}
       <button disabled={ocupado}>{t('geral.salvar')}</button>
@@ -94,7 +103,7 @@ function TrocarPin() {
   );
 }
 
-function Rodada({ atual, liga }) {
+function Rodada({ atual, liga, clube }) {
   const { rodada, jogos } = atual;
   return (
     <section className="painel">
@@ -113,14 +122,19 @@ function Rodada({ atual, liga }) {
       {jogos.length > 0 && (
         <>
           <h3>{t(jogos.length > 1 ? 'aluno.rodada.proximos' : 'aluno.rodada.proximo')}</h3>
-          <ul className="clubes">
-            {jogos.map((j) => (
-              <li key={j.jornada}>
-                <Escudo clube={j.adversario} /> <b>{j.adversario.nome}</b>{' '}
+          {jogos.map((j) => {
+            const [casa, fora] = j.mando ? [clube, j.adversario] : [j.adversario, clube];
+            return (
+              <div key={j.jornada}>
+                <div className="placar-proximo">
+                  <span className="lado">{casa.nome} <Escudo clube={casa} tamanho="medio" /></span>
+                  <span className="x">x</span>
+                  <span className="lado"><Escudo clube={fora} tamanho="medio" /> {fora.nome}</span>
+                </div>
                 <small>{t('aluno.rodada.jornada', { numero: j.jornada })}, {t(j.mando ? 'aluno.rodada.em_casa' : 'aluno.rodada.fora')}</small>
-              </li>
-            ))}
-          </ul>
+              </div>
+            );
+          })}
         </>
       )}
     </section>
@@ -143,11 +157,39 @@ function Atividade({ versao }) {
 }
 
 function Nivel({ progresso: p }) {
+  const parte = p.proximo_nivel ? (p.xp - p.nivel.a_partir) / (p.proximo_nivel.a_partir - p.nivel.a_partir) : 1;
   return (
-    <p>
-      <b>{t('aluno.xp', { xp: numero(p.xp), nivel: t(`niveis.${p.nivel.id}`) })}</b>{' '}
-      {p.proximo_nivel && <small>{t('aluno.proximo_nivel', { falta: numero(p.proximo_nivel.a_partir - p.xp), nivel: t(`niveis.${p.proximo_nivel.id}`) })}</small>}
-    </p>
+    <div className="nivel">
+      <Arte caminho={`niveis/${p.nivel.id}.png`} largura={256} altura={256} alt={t(`niveis.${p.nivel.id}`)} />
+      <div>
+        <b>{t('aluno.xp', { xp: numero(p.xp), nivel: t(`niveis.${p.nivel.id}`) })}</b>
+        <div className="barra-xp" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(100 * parte)}
+          aria-label={t('aluno.progresso_nivel')}><span style={{ width: `${Math.min(100, 100 * parte)}%` }} /></div>
+        {p.proximo_nivel && <small>{t('aluno.proximo_nivel', { falta: numero(p.proximo_nivel.a_partir - p.xp), nivel: t(`niveis.${p.proximo_nivel.id}`) })}</small>}
+      </div>
+    </div>
+  );
+}
+
+/** Liga encerrada: o campeão e a posição final do clube, com o troféu. */
+function FimDaLiga({ versao, meuClube }) {
+  const { dados } = useDados('aluno/campeonato', { versao });
+  if (!dados?.tabela.length) return null;
+  const [campeao] = dados.tabela;
+  const meu = dados.tabela.find((l) => l.clube.id === meuClube);
+  return (
+    <section className="painel">
+      <h2>{t('aluno.fim.titulo')}</h2>
+      <div className="com-personagem">
+        <div>
+          <p className="placar-campeao"><Escudo clube={campeao.clube} tamanho="grande" /> <b>{campeao.clube.nome}</b></p>
+          <p>{t('aluno.fim.campeao', { pontos: campeao.pontos })}</p>
+          {meu && meu !== campeao && <p>{t('aluno.fim.posicao', { posicao: meu.posicao, pontos: meu.pontos })}</p>}
+          {meu === campeao && <p><b>{t('aluno.fim.voce_campeao')}</b></p>}
+        </div>
+        <Arte caminho="trofeu.png" largura={800} altura={1000} />
+      </div>
+    </section>
   );
 }
 
@@ -166,12 +208,13 @@ export default function Clube() {
     await api('POST', 'aluno/logout').catch(() => {});
     navegar('/');
   };
-  if (!estado || !atual) return <Pagina>{erro ? <Erro>{erro}</Erro> : <p>{t('geral.carregando')}</p>}</Pagina>;
+  if (!estado || !atual) return <Pagina fundo="sala-de-analise">{erro ? <Erro>{erro}</Erro> : <p>{t('geral.carregando')}</p>}</Pagina>;
   const { clube, liga } = estado;
   return (
-    <Pagina contexto={liga.nome} aoSair={sair}>
+    <Pagina contexto={liga.nome} aoSair={sair} fundo="sala-de-analise">
+      {liga.status === 'ativa' && atual.rodada?.status === 'aberta' && <Vinheta rodada={atual.rodada} />}
       <div className="cabecalho-clube">
-        <Escudo clube={clube} />
+        <Escudo clube={clube} tamanho="grande" />
         <div>
           <h1>{clube.nome}</h1>
           <p>{t('aluno.ola', { nome: estado.nome })}</p>
@@ -182,7 +225,8 @@ export default function Clube() {
       {aba === 'rodada' && (
         <>
           {liga.status !== 'ativa' && <p className="aviso">{t(`aluno.status.${liga.status}`)}</p>}
-          {liga.status === 'ativa' && <Rodada atual={atual} liga={liga} />}
+          {liga.status === 'encerrada' && <FimDaLiga versao={versao} meuClube={clube.id} />}
+          {liga.status === 'ativa' && <Rodada atual={atual} liga={liga} clube={clube} />}
           {liga.status === 'ativa' && atual.rodada?.status === 'aberta' && <Atividade key={atual.rodada.id} versao={atual.versao} />}
           {progresso && <Historico rodadas={progresso.rodadas} />}
         </>
@@ -190,11 +234,12 @@ export default function Clube() {
       {aba === 'campeonato' && <Campeonato base="aluno" versao={versao} meuClube={clube.id} />}
       {aba === 'elenco' && <Elenco versao={versao} />}
       {aba === 'clube' && (
-        <div className="estreito">
+        <div>
           {liga.status !== 'encerrada' && <Identidade clube={clube} aoSalvar={setEstado} />}
           <TrocarPin />
         </div>
       )}
+      <Letreiro versao={versao} meuClube={clube.id} />
     </Pagina>
   );
 }

@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from './api.js';
+import { Arte } from './arte.jsx';
 import { t } from './i18n/index.js';
+
+export { Escudo } from './escudo/Escudo.jsx';
 
 /** Executa uma ação assíncrona controlando "ocupado" e a mensagem de erro. */
 export function useAcao() {
@@ -63,11 +66,16 @@ export function useDados(caminho, { intervalo, aoDeslogar, versao } = {}) {
   return { dados, erro, setDados };
 }
 
-export function Pagina({ contexto, aoSair, children }) {
+/** Moldura das telas. `fundo` é um cenário de public/arte/cenarios/ (sem a extensão). */
+export function Pagina({ contexto, aoSair, fundo = 'estadio-dia', children }) {
   return (
     <>
+      <div className="fundo" aria-hidden="true"><Arte caminho={`cenarios/${fundo}.webp`} largura={1920} altura={1080} /></div>
       <header className="topo">
-        <Link to="/" className="marca">{t('geral.jogo')}</Link>
+        <Link to="/" className="marca">
+          <Arte caminho="marca/logo-jogo.png" largura={512} altura={512} />
+          {t('marca.liga')} <span>{t('marca.da_turma')}</span>
+        </Link>
         {contexto && <span className="topo-contexto">{contexto}</span>}
         {aoSair && <button type="button" className="topo-sair" onClick={aoSair}>{t('geral.sair')}</button>}
       </header>
@@ -97,13 +105,6 @@ export function Erro({ children }) {
 
 export function Feito({ children }) {
   return <p className="feito" role="status">{children}</p>;
-}
-
-export function Escudo({ clube }) {
-  return (
-    <span className="escudo" aria-hidden="true"
-      style={{ background: `linear-gradient(90deg, ${clube.cor_primaria} 50%, ${clube.cor_secundaria} 50%)` }} />
-  );
 }
 
 export function Copiar({ texto }) {
@@ -154,4 +155,36 @@ export function Abas({ opcoes, atual, aoMudar, prefixo }) {
       ))}
     </nav>
   );
+}
+
+/** Barras de comparação no estilo das transmissões: valor da casa, barras proporcionais e valor de fora. */
+export function Comparacao({ linhas, cores }) {
+  const decimal = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
+  return (
+    <div className="comparacao">
+      {linhas.map(({ rotulo, casa, fora }) => {
+        const total = casa + fora || 1;
+        return (
+          <div key={rotulo} className="linha">
+            <span className="rotulo">{rotulo}</span>
+            <span className="valor">{decimal.format(casa)}</span>
+            <span className="barras" aria-hidden="true">
+              <span style={{ width: `${(100 * casa) / total}%`, background: cores[0] }} />
+              <span style={{ width: `${(100 * fora) / total}%`, background: cores[1] }} />
+            </span>
+            <span className="valor">{decimal.format(fora)}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Cor do clube que aparece bem sobre fundo escuro: a primária, ou a secundária se a primária for escura demais. */
+export function corVisivel(clube) {
+  const luz = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  return luz(clube.cor_primaria) < 45 ? clube.cor_secundaria : clube.cor_primaria;
 }

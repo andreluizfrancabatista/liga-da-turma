@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { Campo, Erro, Janela, useAcao } from '../componentes.jsx';
 import { data, t } from '../i18n/index.js';
@@ -36,6 +37,15 @@ function Abrir({ painel, aoFechar, aoAbrir }) {
   );
 }
 
+/** Abre o telão numa aba nova, para projetar em aula. */
+function Telao({ liga, principal }) {
+  return (
+    <Link className={principal ? 'botao' : 'botao secundario'} to={`/professor/ligas/${liga.id}/telao`} target="_blank">
+      {t(principal ? 'rodadas.telao_transmitir' : 'rodadas.telao_rever')}
+    </Link>
+  );
+}
+
 /** Painel do professor: abrir, fechar, publicar e cancelar. `aoMudar` recebe o painel atualizado. */
 export default function Rodadas({ liga, painel, aoMudar }) {
   const [janela, setJanela] = useState(null);
@@ -63,14 +73,16 @@ export default function Rodadas({ liga, painel, aoMudar }) {
             <div className="botoes">
               {atual.status === 'aberta' && <button type="button" onClick={() => setJanela('fechar')}>{t('rodadas.fechar')}</button>}
               {atual.status === 'aberta' && <button type="button" className="secundario" onClick={() => setJanela('cancelar')}>{t('rodadas.cancelar')}</button>}
+              {atual.status === 'fechada' && <Telao liga={liga} principal />}
               {atual.status === 'fechada' && (
-                <button type="button" disabled={ocupado} onClick={() => executar(() => mudar('POST', `${url}/${atual.numero}/publicar`))}>{t('rodadas.publicar')}</button>
+                <button type="button" className="secundario" disabled={ocupado} onClick={() => executar(() => mudar('POST', `${url}/${atual.numero}/publicar`))}>{t('rodadas.publicar')}</button>
               )}
             </div>
           )}
           <Erro>{erro}</Erro>
         </div>
       )}
+      {atual?.status !== 'fechada' && painel.historico.length > 0 && <div className="botoes"><Telao liga={liga} /></div>}
       {painel.historico.length > 0 && (
         <details>
           <summary>{t('rodadas.historico', { total: painel.historico.length })}</summary>

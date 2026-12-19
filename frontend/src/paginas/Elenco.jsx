@@ -1,3 +1,4 @@
+import { Arte } from '../arte.jsx';
 import { Erro, useDados } from '../componentes.jsx';
 import { t } from '../i18n/index.js';
 
@@ -32,7 +33,9 @@ export default function Elenco({ versao }) {
                   <td className="numero">{j.idade}</td><td className="numero">{j.jogos}</td><td className="numero">{j.gols}</td>
                   <td className="numero">{j.assistencias}</td>
                   <td className="numero">{j.nota_media === null ? '-' : decimal.format(j.nota_media)}</td>
-                  <td className={j.fora_por ? 'lesionado' : undefined}>{situacao(j)}</td>
+                  <td className={j.fora_por ? 'lesionado' : undefined}>
+                    {j.fora_por > 0 && <Arte caminho="icones/lesao.png" largura={128} altura={128} className="icone" />}{situacao(j)}
+                  </td>
                 </tr>
               ))}
             </tbody>
