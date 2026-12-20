@@ -110,6 +110,11 @@
       "campeao": "Campeão com {pontos} pontos.",
       "posicao": "O seu clube terminou em {posicao}º lugar, com {pontos} pontos.",
       "voce_campeao": "O seu clube é o campeão!"
+    },
+    "meus_dados": {
+      "titulo": "Seus dados",
+      "texto": "Baixe uma cópia de tudo o que o jogo guarda sobre você: nome, clube, envios, decisões e relatórios. Para corrigir ou apagar algum dado, fale com o professor ou escreva para andre.iftm@gmail.com.",
+      "baixar": "Baixar meus dados"
     }
   },
   "login_professor": {
@@ -136,7 +141,8 @@
     "criar": "Criar liga",
     "vazio": "Você ainda não tem ligas. Crie a primeira para receber um código de entrada.",
     "resumo": "{alunos} alunos em {clubes} clubes",
-    "ver_arquivadas": "Arquivadas ({total})"
+    "ver_arquivadas": "Arquivadas ({total})",
+    "excluir_em": "Será excluída em {data}"
   },
   "liga": {
     "voltar": "Suas ligas",
@@ -605,5 +611,19 @@
       "lesao_1": "Preocupação no {clube}: {jogador} sente e pede para sair.",
       "lesao_2": "{jogador} fica no gramado. O departamento médico do {clube} entra em campo."
     }
+  },
+  "privacidade": {
+    "aviso_titulo": "Estatísticas de uso.",
+    "aviso_texto": "Podemos contar, de forma anônima, quantas pessoas usam o jogo e quais telas abrem, para melhorá-lo? Sem cookies, sem nome e sem nada do que você escreve.",
+    "saiba_mais": "Saiba mais",
+    "aceitar": "Aceitar estatísticas",
+    "recusar": "Agora não",
+    "politica": "Política de privacidade",
+    "termos": "Termos de uso",
+    "ligar": "Ligar estatísticas anônimas",
+    "desligar": "Desligar estatísticas anônimas",
+    "concordo_1": "Ao entrar, você concorda com os",
+    "concordo_2": "e com a",
+    "concordo_3": ". Seu nome aparece só para o professor; a turma vê o clube."
   }
 }

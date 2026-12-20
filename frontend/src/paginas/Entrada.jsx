@@ -3,6 +3,8 @@ import { api } from '../api.js';
 import { Campo, CampoPin, Erro, Pagina, useAcao } from '../componentes.jsx';
 import { t } from '../i18n/index.js';
 
+const LEGAL = `${import.meta.env.BASE_URL}legal`;
+
 function CampoCodigo() {
   return <Campo name="codigo" rotulo={t('entrar.codigo')} className="codigo-entrada" autoComplete="off" autoCapitalize="characters" maxLength={12} autoFocus />;
 }
@@ -29,6 +31,11 @@ export function EntrarNaLiga() {
         <CampoPin name="pin" rotulo={t('entrar.pin')} ajuda={t('entrar.pin_ajuda')} autoComplete="new-password" />
         <CampoPin name="pin2" rotulo={t('entrar.pin_repetir')} autoComplete="new-password" />
         <Erro>{erro}</Erro>
+        <p className="consentimento">
+          {t('privacidade.concordo_1')} <a href={`${LEGAL}/termos.html`} target="_blank" rel="noreferrer">{t('privacidade.termos')}</a>{' '}
+          {t('privacidade.concordo_2')} <a href={`${LEGAL}/privacidade.html`} target="_blank" rel="noreferrer">{t('privacidade.politica')}</a>
+          {t('privacidade.concordo_3')}
+        </p>
         <button disabled={ocupado}>{t('entrar.enviar')}</button>
         <p><Link to="/voltar">{t('entrar.ja_tenho')}</Link></p>
       </form>
