@@ -1,6 +1,11 @@
 # Liga da turma: documentação técnica
 
-Cobre o que existe hoje (etapas 1 a 5). Cada etapa acrescenta a sua parte.
+Documentação para manter e desenvolver o jogo. O guia para professores é o [README.md](README.md); a arte e os
+prompts estão no [SPRITES.md](SPRITES.md).
+
+**Stack:** Python 3.13 com FastAPI, SQLAlchemy 2, Alembic, PostgreSQL 17, NumPy, pandas e scikit-learn no backend;
+React 19, React Router e Vite na interface; biblioteca `liga` (pandas e requests) no Colab; Docker Compose e Nginx
+na VPS.
 
 ## Arquitetura
 
@@ -20,7 +25,9 @@ O prefixo `/liga-da-turma/` é mantido em todo o caminho. O banco fica numa rede
 | `backend/app/simulacao/` | calendário, elencos, força e motor das partidas, sem acesso ao banco |
 | `backend/app/modulos/` | catálogo e conteúdo dos módulos: `modulo.yaml` e `gerador.py` de cada um |
 | `backend/app/dados/` | filtro de palavras, nomes dos clubes bots e dos jogadores, peças do escudo |
-| `backend/app/cli.py` | administração das contas de professor |
+| `backend/app/cli.py` | administração das contas de professor e limpeza manual |
+| `backend/app/estatisticas.py` | contagens anônimas enviadas ao Umami pelo servidor |
+| `backend/app/servicos/limpeza.py` | retenção: exclusão automática de ligas arquivadas |
 | `backend/migracoes/` | migrações Alembic |
 | `frontend/src/paginas/` | telas |
 | `frontend/src/telao/` | telão: `roteiro.js` (lógica da transmissão, testada) e `Telao.jsx` |
@@ -29,6 +36,8 @@ O prefixo `/liga-da-turma/` é mantido em todo o caminho. O banco fica numa rede
 | `frontend/public/arte/` | toda a arte do jogo (placeholders até a arte final chegar) |
 | `sprites/` | lista da arte, gerador dos placeholders e do `SPRITES.md`, folhas de referência |
 | `frontend/src/i18n/pt-BR.json` | todos os textos da interface |
+| `frontend/src/estatisticas.js` | Umami no navegador, com aceite |
+| `frontend/public/legal/` | política de privacidade e termos de uso (HTML estático) |
 | `cliente/` | biblioteca `liga`, que os alunos instalam no Colab |
 | `notebooks/` | um notebook-modelo por módulo, gerados por `gerar.py` |
 | `deploy/` | trecho do Nginx do host, backup e restauração |
@@ -243,8 +252,9 @@ Prefixo `/liga-da-turma/api/v1`. Erros vêm como `{"erro": "<codigo>", "detalhes
 
 | Quem | Rotas |
 |---|---|
-| Professor | `POST /professor/login`, `/professor/logout`; `GET /professor/eu`; `GET, POST /ligas`; `GET, PATCH, DELETE /ligas/{id}`; `POST /ligas/{id}/` + `ativar`, `encerrar`, `arquivar`, `desarquivar`, `codigo`, `duplicar`, `resetar`; `GET /ligas/{id}/exportar.csv`; `GET, POST /ligas/{id}/rodadas`; `POST /ligas/{id}/rodadas/{numero}/fechar`, `/publicar`; `DELETE /ligas/{id}/rodadas/{numero}`; `GET /ligas/{id}/campeonato`, `/partidas/{id}`; `GET /ligas/{id}/rodadas/{numero}/entregas`, `/relatorios`, `/relatorios/{id}/imagem`, `/xp`; `PUT /ligas/{id}/relatorios/{id}`; `PATCH, DELETE /alunos/{id}`; `POST /alunos/{id}/pin` |
-| Aluno | `POST /entrar`, `/aluno/login`, `/aluno/logout`; `GET /aluno/estado`, `/aluno/rodada`, `/aluno/campeonato`, `/aluno/partidas/{id}`, `/aluno/elenco`; `PUT /aluno/clube`, `/aluno/pin`; `GET, POST /aluno/token`; `GET /aluno/atividade`, `/aluno/progresso`; `PUT /aluno/decisao`, `/aluno/relatorio`; `PUT, DELETE /aluno/relatorio/imagem`; `GET /aluno/relatorios/{id}/imagem` |
+| Professor | `POST /professor/login`, `/professor/logout`; `GET /professor/eu`; `GET, POST /ligas`; `GET, PATCH, DELETE /ligas/{id}`; `POST /ligas/{id}/` + `ativar`, `encerrar`, `arquivar`, `desarquivar`, `codigo`, `duplicar`, `resetar`; `GET /ligas/{id}/exportar.csv`; `GET, POST /ligas/{id}/rodadas`; `POST /ligas/{id}/rodadas/{numero}/fechar`, `/publicar`; `DELETE /ligas/{id}/rodadas/{numero}`; `GET /ligas/{id}/campeonato`, `/partidas/{id}`, `/telao`; `GET /ligas/{id}/rodadas/{numero}/entregas`, `/relatorios`, `/relatorios/{id}/imagem`, `/xp`; `PUT /ligas/{id}/relatorios/{id}`; `PATCH, DELETE /alunos/{id}`; `POST /alunos/{id}/pin` |
+| Aluno | `POST /entrar`, `/aluno/login`, `/aluno/logout`; `GET /aluno/meus-dados` (cópia em JSON); `GET /aluno/estado`, `/aluno/rodada`, `/aluno/campeonato`, `/aluno/partidas/{id}`, `/aluno/elenco`; `PUT /aluno/clube`, `/aluno/pin`; `GET, POST /aluno/token`; `GET /aluno/atividade`, `/aluno/progresso`; `PUT /aluno/decisao`, `/aluno/relatorio`; `PUT, DELETE /aluno/relatorio/imagem`; `GET /aluno/relatorios/{id}/imagem` |
+| Público | `GET /saude`; `GET /estatisticas` (configuração do Umami para o navegador) |
 | Colab | `GET /colab/eu`, `/colab/rodada`, `/colab/dados/{nome}`; `POST /colab/dicas/{codigo}`, `/colab/entregas/{codigo}`, com `Authorization: Bearer <token>` |
 
 ## Segurança
@@ -257,7 +267,53 @@ Prefixo `/liga-da-turma/api/v1`. Erros vêm como `{"erro": "<codigo>", "detalhes
 - **CORS:** nenhuma origem é liberada. O Colab chama a API pelo Python, que não depende disso.
 - **Nome do aluno:** só aparece para o professor e para o próprio aluno.
 
+- **Entradas:** todo corpo de requisição é validado (campos desconhecidos são recusados, todo texto tem tamanho
+  máximo, sem `\u0000` nem NaN). Imagens: até 5 MB, conferidas pelo conteúdo e reconvertidas para WebP (os
+  metadados do original são descartados).
+- **Envios:** limites também para entregas do Colab, decisões, relatórios, imagens e cópia dos dados.
+- **Cabeçalhos:** CSP restrita (scripts só do próprio site e do Umami), `nosniff`, `X-Frame-Options: DENY`,
+  `Referrer-Policy` e `Permissions-Policy`, em `frontend/nginx/cabecalhos.conf`.
+- **Segredos:** só no `.env` da VPS (nunca no Git); o `.env.example` versionado mostra o que preencher.
+- **Memória:** teto de 1 GB para a API; logs dos contêineres com rotação (3 arquivos de 1 MB).
+
 O filtro de nomes fica em `backend/app/dados/palavras.py`.
+
+## Privacidade e retenção
+
+As páginas ficam em `frontend/public/legal/` (`privacidade.html` e `termos.html`), servidas em
+`/liga-da-turma/legal/`. Ao mudar o que o jogo guarda, atualize a política e a versão no topo dela.
+
+- **Retenção:** a API apaga sozinha, a cada 6 horas, as ligas arquivadas há mais de `RETENCAO_ARQUIVADAS_DIAS` dias
+  (padrão 365, no `.env`), além de sessões e contadores vencidos. Só um processo faz isso de cada vez (trava
+  `pg_try_advisory_xact_lock`). Para aplicar na hora:
+  `docker compose exec api python -m app.cli limpar`. Se mudar o prazo, mude também o texto da política.
+- **Cópia dos dados:** `GET /aluno/meus-dados` monta um JSON com tudo o que é do aluno, sem gabaritos e sem a
+  qualidade das decisões. Ao criar um dado novo do aluno, inclua-o aí.
+- **Exclusão a pedido:** o professor remove o aluno (aba Alunos), o que apaga entregas, decisões e relatórios. As
+  cópias de segurança guardam os dados por mais 14 dias.
+
+## Estatísticas (Umami)
+
+Tudo desligado enquanto `UMAMI_WEBSITE_ID` estiver vazio no `.env`. Para ligar: no painel do Umami
+(https://stats.andrebatista.dev.br), crie o site "Liga da turma" com o domínio `andrebatista.dev.br`, copie o
+Website ID para o `.env` e rode `docker compose up -d`.
+
+- **No navegador** (`frontend/src/estatisticas.js`): o script só é carregado depois do aceite no aviso, e nunca se o
+  navegador pede para não rastrear. A escolha fica no `localStorage` com a versão da política (`VERSAO_POLITICA`);
+  aumentar a versão faz todos serem perguntados de novo. O rodapé liga e desliga. Eventos: `liga_criada`,
+  `rodada_aberta` e `rodada_fechada` (com o módulo), `decisao_tomada`, `relatorio_enviado`, `telao_iniciado`.
+- **No servidor** (`backend/app/estatisticas.py`): os envios do Colab não passam pelo navegador, então a API conta
+  `tarefa_enviada` e `tarefa_correta` (com o módulo e o código da tarefa) e envia ao Umami em segundo plano, sem o
+  IP do aluno.
+- Nenhum evento leva nome, clube, código da liga ou texto digitado. Um teste confere isso nos eventos do servidor.
+
+## Textos (i18n)
+
+Todos os textos da interface ficam em `frontend/src/i18n/pt-BR.json`, acessados por `t('grupo.chave', valores)`.
+Um teste confere se toda chave usada no código existe, e se as falas do narrador do telão batem com `FALAS`. Os
+enunciados e as dicas das tarefas ficam nos `modulo.yaml`; as mensagens da biblioteca do Colab, em
+`cliente/liga/_api.py`. Para outro idioma, crie `en.json` com as mesmas chaves e escolha o arquivo em
+`frontend/src/i18n/index.js`.
 
 ## Instalação na VPS
 
