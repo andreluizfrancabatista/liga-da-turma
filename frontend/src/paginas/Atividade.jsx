@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api, BASE_API, linkColab } from '../api.js';
 import { Arte } from '../arte.jsx';
 import { Erro, Feito, useAcao } from '../componentes.jsx';
+import { registrar } from '../estatisticas.js';
 import { numero, t } from '../i18n/index.js';
 
 function situacao(tarefa) {
@@ -80,7 +81,10 @@ export function Decisao({ decisao, aoMudar }) {
   const igual = decidida && decisao.campos.every((c) => [...(escolha[c.id] ?? [])].sort().join() === [...decisao.escolha[c.id]].sort().join());
   const enviar = (evento) => {
     evento.preventDefault();
-    executar(async () => aoMudar(await api('PUT', 'aluno/decisao', { escolha })));
+    executar(async () => {
+      aoMudar(await api('PUT', 'aluno/decisao', { escolha }));
+      registrar('decisao_tomada');
+    });
   };
   return (
     <form className="painel" onSubmit={enviar}>
@@ -126,7 +130,10 @@ export function Relatorio({ relatorio, aoMudar }) {
   const salvo = relatorio !== null && texto.trim() === relatorio.texto;
   const enviar = (evento) => {
     evento.preventDefault();
-    executar(async () => aoMudar(await api('PUT', 'aluno/relatorio', { texto })));
+    executar(async () => {
+      aoMudar(await api('PUT', 'aluno/relatorio', { texto }));
+      registrar('relatorio_enviado');
+    });
   };
   const anexar = (evento) => {
     const [arquivo] = evento.target.files;

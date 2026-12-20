@@ -10,6 +10,7 @@ from typing import Annotated
 from fastapi import APIRouter, Header, Response
 
 from app import esquemas as s
+from app import estatisticas
 from app.dependencias import AlunoColab, Banco
 from app.erros import ErroApi
 from app.limites import consumir
@@ -77,6 +78,10 @@ def entregar(codigo: str, dados: s.EnviarResposta, aluno: AlunoColab, db: Banco)
     ja_concluida = atividades.buscar_tarefa(db, pacote, codigo).concluida_em is not None
     tarefa, resultado = atividades.entregar(db, pacote, codigo, dados.resposta)
     db.commit()
+    evento = {"modulo": tarefa.modulo, "tarefa": tarefa.codigo}
+    estatisticas.registrar("tarefa_enviada", evento)
+    if resultado.correta and not ja_concluida:
+        estatisticas.registrar("tarefa_correta", evento)
     return s.ResultadoEntrega(
         correta=resultado.correta,
         mensagem=resultado.mensagem,

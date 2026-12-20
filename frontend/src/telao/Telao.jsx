@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
+import * as estatisticas from '../estatisticas.js';
 import { Arte } from '../arte.jsx';
 import { Comparacao, corVisivel, Erro, Escudo, Feito, useAcao } from '../componentes.jsx';
 import { t } from '../i18n/index.js';
@@ -235,6 +236,7 @@ export default function Telao() {
   const [parado, setParado] = useState(false);
   const relogio = useRef(null);
   useEffect(() => {
+    estatisticas.iniciar();
     api('GET', `ligas/${id}/telao`).then(setTelao, (e) =>
       e.codigo === 'nao_autenticado' ? navegar('/professor/login', { replace: true }) : setErro(e.message));
   }, [id, navegar]);
@@ -257,6 +259,7 @@ export default function Telao() {
   const iniciar = useCallback(() => {
     setEstado(inicio(roteiro));
     setRodando(true);
+    estatisticas.registrar('telao_iniciado');
   }, [roteiro]);
   const pausar = useCallback(() => setRodando((r) => !r), []);
   const acelerar = useCallback(() => setVelocidade((v) => VELOCIDADES[(VELOCIDADES.indexOf(v) + 1) % VELOCIDADES.length]), []);

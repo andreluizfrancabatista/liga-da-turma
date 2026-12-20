@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
+import { registrar } from '../estatisticas.js';
 import { Campo, Erro, Janela, useAcao } from '../componentes.jsx';
 import { data, t } from '../i18n/index.js';
 
@@ -89,10 +90,13 @@ export default function Rodadas({ liga, painel, aoMudar }) {
           <ul className="clubes">{painel.historico.map((r) => <li key={r.id}>{titulo(r)} <small>{data(r.publicada_em)}</small></li>)}</ul>
         </details>
       )}
-      {janela === 'abrir' && <Abrir painel={painel} aoFechar={fechar} aoAbrir={(dados) => mudar('POST', url, dados)} />}
+      {janela === 'abrir' && <Abrir painel={painel} aoFechar={fechar} aoAbrir={async (dados) => { await mudar('POST', url, dados); registrar('rodada_aberta', { modulo: dados.modulo }); }} />}
       {janela === 'fechar' && (
         <Janela titulo={t('rodadas.fechar')} texto={t('rodadas.fechar_texto')} acao={t('rodadas.fechar')} cancelar={t('rodadas.voltar')} aoFechar={fechar}
-          aoConfirmar={({ jornadas }) => mudar('POST', `${url}/${atual.numero}/fechar`, { jornadas: Number(jornadas) })}>
+          aoConfirmar={async ({ jornadas }) => {
+            await mudar('POST', `${url}/${atual.numero}/fechar`, { jornadas: Number(jornadas) });
+            registrar('rodada_fechada', { modulo: atual.modulo });
+          }}>
           <CampoJornadas valor={atual.jornadas} />
         </Janela>
       )}

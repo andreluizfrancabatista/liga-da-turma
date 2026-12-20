@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from './api.js';
 import { Arte } from './arte.jsx';
+import * as estatisticas from './estatisticas.js';
 import { t } from './i18n/index.js';
 
 export { Escudo } from './escudo/Escudo.jsx';
@@ -80,7 +81,62 @@ export function Pagina({ contexto, aoSair, fundo = 'estadio-dia', children }) {
         {aoSair && <button type="button" className="topo-sair" onClick={aoSair}>{t('geral.sair')}</button>}
       </header>
       <main>{children}</main>
+      <Rodape />
+      <AvisoEstatisticas />
     </>
+  );
+}
+
+const LEGAL = `${import.meta.env.BASE_URL}legal`;
+
+/** Aviso de estatísticas: aparece até a pessoa escolher. Não bloqueia nada; sem aceite, o Umami nem carrega. */
+function AvisoEstatisticas() {
+  const [mostrar, setMostrar] = useState(false);
+  useEffect(() => {
+    let ativo = true;
+    estatisticas.iniciar().then(() => ativo && setMostrar(estatisticas.precisaPerguntar()));
+    return () => { ativo = false; };
+  }, []);
+  if (!mostrar) return null;
+  const escolher = (aceito) => {
+    estatisticas.escolher(aceito);
+    setMostrar(false);
+  };
+  return (
+    <section className="aviso-estatisticas" aria-label={t('privacidade.aviso_titulo')}>
+      <p>
+        <strong>{t('privacidade.aviso_titulo')}</strong> {t('privacidade.aviso_texto')}{' '}
+        <a href={`${LEGAL}/privacidade.html`} target="_blank" rel="noreferrer">{t('privacidade.saiba_mais')}</a>
+      </p>
+      <div className="botoes">
+        <button type="button" className="secundario" onClick={() => escolher(false)}>{t('privacidade.recusar')}</button>
+        <button type="button" onClick={() => escolher(true)}>{t('privacidade.aceitar')}</button>
+      </div>
+    </section>
+  );
+}
+
+/** Rodapé com privacidade, termos e a escolha sobre estatísticas, que pode mudar a qualquer momento. */
+function Rodape() {
+  const [, atualizar] = useState(0);
+  useEffect(() => {
+    estatisticas.iniciar().then(() => atualizar((n) => n + 1));
+  }, []);
+  const mudar = () => {
+    estatisticas.escolher(!estatisticas.aceitou());
+    if (!estatisticas.aceitou()) window.location.reload(); // descarrega o script do Umami já carregado
+    atualizar((n) => n + 1);
+  };
+  return (
+    <footer className="rodape">
+      <a href={`${LEGAL}/privacidade.html`}>{t('privacidade.politica')}</a>
+      <a href={`${LEGAL}/termos.html`}>{t('privacidade.termos')}</a>
+      {estatisticas.disponivel() && (
+        <button type="button" className="texto" onClick={mudar}>
+          {t(estatisticas.aceitou() ? 'privacidade.desligar' : 'privacidade.ligar')}
+        </button>
+      )}
+    </footer>
   );
 }
 
