@@ -1,23 +1,53 @@
+import asyncio
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from starlette.exceptions import HTTPException
 
+from app.banco import nova_sessao
 from app.config import obter_config
 from app.dependencias import COOKIE_ALUNO, COOKIE_PROFESSOR, Banco
 from app.erros import CODIGOS, ErroApi
 from app.rotas import aluno, colab, professor
+from app.servicos import limpeza
 
 registro = logging.getLogger("liga")
 config = obter_config()
 em_desenvolvimento = config.ambiente == "desenvolvimento"
 
+
+def _limpar() -> None:
+    with nova_sessao() as db:
+        limpeza.limpar(db)
+
+
+async def _retencao() -> None:
+    """Retenção automática: a cada 6 horas, enquanto a API estiver no ar."""
+    while True:
+        try:
+            await run_in_threadpool(_limpar)
+        except Exception:
+            registro.exception("limpeza falhou")
+        await asyncio.sleep(6 * 3600)
+
+
+@asynccontextmanager
+async def ciclo(_: FastAPI):
+    tarefa = asyncio.create_task(_retencao()) if config.ambiente != "teste" else None
+    yield
+    if tarefa:
+        tarefa.cancel()
+
+
 # Sem CORS de propósito: o navegador só usa a API pela mesma origem, e o Colab chama pelo Python.
 app = FastAPI(
     title="Liga da turma",
+    lifespan=ciclo,
     docs_url=f"{config.prefixo_api}/docs" if em_desenvolvimento else None,
     redoc_url=None,
     openapi_url=f"{config.prefixo_api}/openapi.json" if em_desenvolvimento else None,
@@ -72,6 +102,18 @@ def erro_interno(request: Request, erro: Exception):
 def saude(db: Banco) -> dict:
     db.execute(text("SELECT 1"))
     return {"ok": True}
+
+
+@app.get(f"{config.prefixo_api}/estatisticas")
+def estatisticas() -> dict:
+    """Configuração do Umami para o navegador. Sem website-id no .env, as estatísticas ficam desligadas."""
+    if not config.umami_website_id:
+        return {"website_id": None}
+    return {
+        "website_id": config.umami_website_id,
+        "script": f"{config.umami_url}/script.js",
+        "dominio": config.umami_dominio,
+    }
 
 
 app.include_router(professor.rotas, prefix=config.prefixo_api)

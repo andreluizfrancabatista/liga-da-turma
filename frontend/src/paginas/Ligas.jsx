@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
+import { registrar } from '../estatisticas.js';
 import { Campo, Erro, Janela, Pagina, useAcao } from '../componentes.jsx';
-import { t } from '../i18n/index.js';
+import { data, t } from '../i18n/index.js';
 
 export function CamposConfiguracao({ valores = { tamanho: 20, bots_reserva: 2 } }) {
   return (
@@ -25,6 +26,7 @@ function Lista({ ligas }) {
           <Link to={`/professor/ligas/${l.id}`}>{l.nome}</Link>
           <span className={`etiqueta ${l.status}`}>{t(`status.${l.status}`)}</span>
           <small>{t('ligas.resumo', { alunos: l.total_alunos, clubes: l.total_clubes })}</small>
+          {l.excluir_em && <small>{t('ligas.excluir_em', { data: data(l.excluir_em) })}</small>}
           <code>{l.codigo}</code>
         </li>
       ))}
@@ -47,6 +49,7 @@ export default function Ligas() {
   };
   const criar = async ({ nome, ...campos }) => {
     const liga = await api('POST', 'ligas', { nome, configuracoes: lerConfiguracao(campos) });
+    registrar('liga_criada');
     navegar(`/professor/ligas/${liga.id}`);
   };
   if (!ligas) return <Pagina fundo="estudio">{erro ? <Erro>{erro}</Erro> : <p>{t('geral.carregando')}</p>}</Pagina>;

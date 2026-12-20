@@ -1,3 +1,4 @@
+import json
 import re
 
 from fastapi import APIRouter, Request, Response, UploadFile
@@ -7,9 +8,9 @@ from app import esquemas as s
 from app.dependencias import COOKIE_ALUNO, AlunoAtual, Banco, Ip, apagar_cookie, definir_cookie
 from app.erros import ErroApi
 from app.limites import consumir, liberar
-from app.modelos import Aluno, Clube, Liga, Pacote, Relatorio, Sessao, StatusLiga
+from app.modelos import Aluno, Clube, Decisao, Entrega, Liga, Pacote, Relatorio, Sessao, StatusLiga
 from app.rotas import saidas
-from app.seguranca import conferir_hash, criar_sessao, encerrar_sessao, gerar_hash, token_colab
+from app.seguranca import agora, conferir_hash, criar_sessao, encerrar_sessao, gerar_hash, token_colab
 from app.servicos import atividades, campeonato, imagens, ligas, nomes, pins
 
 rotas = APIRouter()
@@ -206,3 +207,71 @@ def ver_imagem(relatorio_id: int, aluno: AlunoAtual, db: Banco) -> Response:
     if relatorio is None or relatorio.aluno_id != aluno.id:
         raise ErroApi("nao_encontrado")
     return saidas.responder_imagem(relatorio)
+
+
+@rotas.get("/aluno/meus-dados")
+def meus_dados(aluno: AlunoAtual, db: Banco) -> Response:
+    """Cópia de tudo o que o jogo guarda sobre o aluno (direito de acesso da LGPD), em JSON.
+
+    Fica de fora só o que serve para conferir respostas (gabaritos) e para pontuar a decisão, que não são dados
+    sobre o aluno. As imagens dos relatórios são baixadas uma a uma na tela da rodada."""
+    consumir("meus_dados", aluno.id, 10, 3600)
+    clube, liga = aluno.clube, aluno.clube.liga
+    pacotes = db.scalars(select(Pacote).where(Pacote.aluno_id == aluno.id).order_by(Pacote.id)).all()
+    decisoes = {d.rodada_id: d for d in db.scalars(select(Decisao).where(Decisao.aluno_id == aluno.id))}
+    relatorios = {r.rodada_id: r for r in db.scalars(select(Relatorio).where(Relatorio.aluno_id == aluno.id))}
+    data = lambda d: d.isoformat() if d else None  # noqa: E731
+    rodadas = []
+    for pacote in pacotes:
+        decisao, relatorio = decisoes.get(pacote.rodada_id), relatorios.get(pacote.rodada_id)
+        rodadas.append(
+            {
+                "rodada": pacote.rodada.numero,
+                "modulo": pacote.rodada.modulo,
+                "tarefas": [
+                    {
+                        "codigo": t.codigo,
+                        "titulo": t.titulo,
+                        "xp": round(t.xp_maximo * t.melhor_fracao, 1),
+                        "dicas_vistas": t.dicas_vistas,
+                        "envios": [
+                            {"em": data(e.enviada_em), "resposta": e.resposta, "parte_do_xp": e.fracao}
+                            for e in db.scalars(select(Entrega).where(Entrega.tarefa_id == t.id).order_by(Entrega.id))
+                        ],
+                    }
+                    for t in pacote.tarefas
+                ],
+                "decisao": decisao.escolha if decisao else None,
+                "relatorio": relatorio
+                and {
+                    "texto": relatorio.texto,
+                    "tem_imagem": relatorio.tem_imagem,
+                    "nota": relatorio.nota,
+                    "comentario": relatorio.comentario,
+                    "enviado_em": data(relatorio.enviado_em),
+                },
+            }
+        )
+    copia = {
+        "gerado_em": data(agora()),
+        "liga": liga.nome,
+        "aluno": {
+            "nome": aluno.nome,
+            "entrou_em": data(aluno.entrou_em),
+            "ultimo_acesso_em": data(aluno.ultimo_acesso_em),
+        },
+        "clube": {
+            "nome": clube.nome,
+            "cor_primaria": clube.cor_primaria,
+            "cor_secundaria": clube.cor_secundaria,
+            "escudo": clube.escudo,
+        },
+        "rodadas": rodadas,
+        "observacao": "O PIN fica guardado só como hash (não dá para recuperá-lo). O token do Colab não é guardado.",
+    }
+    nome = f"liga-da-turma-meus-dados-{aluno.id}.json"
+    return Response(
+        json.dumps(copia, ensure_ascii=False, indent=2),
+        media_type="application/json; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{nome}"'},
+    )

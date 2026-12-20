@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { api } from '../api.js';
+import { api, BASE_API } from '../api.js';
 import { Arte } from '../arte.jsx';
 import { Abas, Campo, CampoPin, Copiar, Erro, Escudo, Feito, Janela, Pagina, useAcao, useDados } from '../componentes.jsx';
 import EditorEscudo from '../escudo/Editor.jsx';
@@ -237,6 +237,11 @@ export default function Clube() {
         <div>
           {liga.status !== 'encerrada' && <Identidade clube={clube} aoSalvar={setEstado} />}
           <TrocarPin />
+          <section className="painel">
+            <h2>{t('aluno.meus_dados.titulo')}</h2>
+            <p>{t('aluno.meus_dados.texto')}</p>
+            <a className="botao secundario" href={`${BASE_API}aluno/meus-dados`} download>{t('aluno.meus_dados.baixar')}</a>
+          </section>
         </div>
       )}
       <Letreiro versao={versao} meuClube={clube.id} />

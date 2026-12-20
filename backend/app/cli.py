@@ -63,6 +63,15 @@ def listar(db, _args) -> None:
         print(f"{professor.email}\t{professor.nome}\t{'ativo' if professor.ativo else 'desativado'}\t{total} liga(s)")
 
 
+def limpar(db, _args) -> None:
+    from app.servicos import limpeza
+
+    feito = limpeza.limpar(db)
+    print(
+        f"Ligas arquivadas excluídas pelo prazo: {feito.get('ligas', 0)}; sessões vencidas: {feito.get('sessoes', 0)}"
+    )
+
+
 def main() -> None:
     leitor = argparse.ArgumentParser(prog="python -m app.cli", description="Administração da Liga da turma")
     comandos = leitor.add_subparsers(dest="comando", required=True)
@@ -72,10 +81,11 @@ def main() -> None:
         ("desativar-professor", definir_ativo, "impede o login, sem apagar as ligas"),
         ("reativar-professor", definir_ativo, "volta a permitir o login"),
         ("listar-professores", listar, "mostra as contas existentes"),
+        ("limpar", limpar, "aplica já a retenção (a API também faz isso sozinha a cada 6 horas)"),
     ]:
         comando = comandos.add_parser(nome, help=ajuda)
         comando.set_defaults(funcao=funcao)
-        if nome != "listar-professores":
+        if nome not in ("listar-professores", "limpar"):
             comando.add_argument("--email", required=True, type=lambda e: e.strip().lower())
         if nome == "criar-professor":
             comando.add_argument("--nome", required=True)

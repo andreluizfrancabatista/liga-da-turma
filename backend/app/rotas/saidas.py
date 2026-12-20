@@ -19,7 +19,7 @@ from app.modelos import (
     StatusRodada,
     Tarefa,
 )
-from app.servicos import atividades, campeonato, correcao, ligas, xp
+from app.servicos import atividades, campeonato, correcao, ligas, limpeza, xp
 
 
 def clube(c: Clube) -> s.ClubeSaida:
@@ -42,6 +42,7 @@ def _resumo(liga: Liga) -> dict:
         "criada_em": liga.criada_em,
         "total_clubes": len(liga.clubes),
         "total_alunos": len(ligas.alunos(liga)),
+        "excluir_em": limpeza.prazo_de_exclusao(liga),
     }
 
 

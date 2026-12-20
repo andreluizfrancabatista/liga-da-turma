@@ -15,6 +15,12 @@ class Config(BaseSettings):
     cookie_seguro: bool = True
     horas_sessao: int = 12
     caminho_base: str = "/liga-da-turma"
+    # Ligas arquivadas há mais dias que isto são excluídas automaticamente, com tudo o que contêm
+    retencao_arquivadas_dias: int = Field(default=365, ge=30)
+    # Estatísticas anônimas no Umami. Vazio desliga tudo (site e servidor).
+    umami_website_id: str = ""
+    umami_url: str = "https://stats.andrebatista.dev.br"
+    umami_dominio: str = "andrebatista.dev.br"
 
     @property
     def prefixo_api(self) -> str:

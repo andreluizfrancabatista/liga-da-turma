@@ -178,6 +178,8 @@ class LigaResumo(BaseModel):
     criada_em: datetime
     total_clubes: int
     total_alunos: int
+    # Só nas arquivadas: quando a liga será excluída automaticamente (retenção)
+    excluir_em: datetime | None = None
 
 
 class LigaDetalhe(LigaResumo):
