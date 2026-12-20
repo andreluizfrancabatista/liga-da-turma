@@ -1,12 +1,24 @@
 # Arte da Liga da turma
 
-O jogo já funciona com placeholders: cada arte é um retângulo com o nome do arquivo e as dimensões. Para a arte
-aparecer, **substitua o arquivo por outro com o mesmo nome, as mesmas dimensões e o mesmo formato** e publique como
-qualquer mudança (commit, push e, na VPS, `git pull` e `docker compose up -d --build`).
+O jogo funciona com placeholders: cada arte que falta é um retângulo com o nome do arquivo e as dimensões.
 
-São {{TOTAL}} arquivos, listados na seção C. Esta página é gerada por `sprites/gerar.py` a partir de
-`sprites/lista.py`: para mudar um prompt ou acrescentar uma arte, edite a lista e rode `python sprites/gerar.py`.
-O script recria só os placeholders que faltam e nunca sobrescreve uma arte de verdade.
+**Como colocar uma arte nova**
+
+1. Gere a imagem com o prompt da seção C (o Gemini entrega PNG ou JPEG; os dois servem).
+2. Salve na pasta indicada, com o nome da tabela e a extensão que vier: por exemplo,
+   `frontend/public/arte/cenarios/estadio-dia.jpeg`. Não precisa redimensionar nem converter.
+3. Na raiz do repositório, rode `python sprites/gerar.py` (precisa do Pillow: `pip install pillow`). O script
+   converte para o formato e as dimensões finais, apaga a cópia no formato antigo e atualiza esta página.
+4. Faça commit e push e, na VPS, `git pull` e `docker compose up -d --build`.
+
+As folhas de referência (`sprites/referencia/`) ficam como vieram: não vão para o jogo.
+
+Esta página é gerada pelo script a partir de `sprites/lista.py`: para mudar um prompt ou acrescentar uma arte,
+edite a lista (não esta página) e rode o script.
+
+## Controle
+
+{{CONTROLE}}
 
 ## A. Guia de estilo
 
@@ -42,7 +54,7 @@ Paleta para conferir:
 
 ## B. Consistência entre as imagens
 
-**Personagens recorrentes.** O narrador (Tonico Lance), a comentarista (Dra. Mediana) e o técnico aparecem em
+**Personagens recorrentes.** O narrador (Tonico Lance), a comentarista (Alice) e o técnico aparecem em
 várias poses. Gere primeiro a **folha de referência** de cada um (arquivos em `sprites/referencia/`, que não vão
 para o jogo). Depois, em cada pose, anexe a folha na conversa e mantenha a frase do prompt que pede o mesmo rosto,
 cabelo e roupa. Se uma pose sair diferente, gere de novo anexando a folha e a melhor pose já aprovada.
@@ -54,14 +66,10 @@ de fundo e confira as bordas sobre um fundo escuro, porque o jogo é escuro.
 **Símbolos do escudo.** São silhuetas **brancas** com fundo transparente. O jogo usa o branco como máscara e pinta
 o símbolo com a cor que o aluno escolher. Partes que não forem brancas e opacas somem.
 
-**Dimensões finais.**
-
-1. Gere na proporção certa (quadrado para 1:1, 16:9 para os cenários, retrato 4:5 para técnico e troféu, cerca de
-   1,9:1 para o card).
-2. Se a imagem vier em outra proporção, recorte mantendo o assunto centralizado.
-3. Reduza para as dimensões da tabela (nunca amplie uma imagem pequena).
-4. Exporte no formato da tabela: PNG com transparência, ou WebP com qualidade perto de 85 para os cenários e o card.
-5. Mantenha o nome exato do arquivo, em minúsculas.
+**Dimensões e formato.** O script cuida disso. Peça a proporção certa no gerador (quadrado para 1:1, 16:9 para os
+cenários e o card, retrato para técnico e troféu) para que nada importante seja cortado: imagens sem transparência
+são recortadas no centro; as com transparência são aparadas e centralizadas, sem corte. Mantenha o nome exato do
+arquivo, em minúsculas.
 
 **Antes de trocar o arquivo.** Confira: sem texto, sem marca, sem escudo ou uniforme real, sem rosto de pessoa
 real, cores da paleta, fundo certo, dimensões certas.
@@ -73,6 +81,3 @@ do guia de estilo.
 
 {{TABELA}}
 
-## Lista resumida
-
-{{RESUMO}}

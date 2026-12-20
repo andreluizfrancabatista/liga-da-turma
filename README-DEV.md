@@ -209,7 +209,7 @@ professor assim que a pasta tiver um `modulo.yaml`.
 ## Identidade visual, arte e telão
 
 A interface imita uma transmissão esportiva da emissora fictícia Rede Meia-Lua (narrador Tonico Lance, comentarista
-Dra. Mediana). Paleta e tipografia ficam em variáveis no início de `frontend/src/estilo.css`; a paleta é a mesma do
+Alice). Paleta e tipografia ficam em variáveis no início de `frontend/src/estilo.css`; a paleta é a mesma do
 guia de estilo do `SPRITES.md`.
 
 **Arte.** Cada imagem é referenciada por `arte('caminho')` ou `<Arte caminho=... largura=... altura=...>`

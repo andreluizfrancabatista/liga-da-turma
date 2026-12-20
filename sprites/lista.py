@@ -20,8 +20,8 @@ NARRADOR = (
     "shaped like a crescent moon, broadcast headset with a slim microphone"
 )
 COMENTARISTA = (
-    "the fictional TV data commentator 'Dra. Mediana': a confident Brazilian woman in her late 30s, dark brown skin, "
-    "natural curly black hair in a high puff, round black glasses, electric blue (#1F6FFF) blazer over a black top, "
+    "the fictional TV data commentator 'Alice': a confident Brazilian woman in her late 30s, caucasian skin, "
+    "natural curly honey hair in a high puff, round black glasses, electric blue (#1F6FFF) blazer over a black top, "
     "holding a slim tablet that shows abstract bar charts (no readable text)"
 )
 TECNICO = (
@@ -175,7 +175,7 @@ ITENS = [
         2048,
         1024,
         "Não aparece no jogo: anexe nas gerações da comentarista",
-        "Folha de referência da comentarista Dra. Mediana.",
+        "Folha de referência da comentarista Alice.",
         folha(COMENTARISTA),
     ),
     (
@@ -184,9 +184,7 @@ ITENS = [
         600,
         "Tarja do telão no fim de cada jornada (números da partida)",
         "Comentarista apresentando números.",
-        personagem(
-            COMENTARISTA, "pointing at the tablet with a calm, explanatory expression"
-        ),
+        personagem(COMENTARISTA, "pointing at the tablet with a calm, explanatory expression"),
     ),
     (
         "personagens/comentarista-analise.png",
@@ -194,9 +192,7 @@ ITENS = [
         600,
         "Tabela final do telão e bloco de tarefas do aluno",
         "Comentarista analisando, pensativa.",
-        personagem(
-            COMENTARISTA, "thoughtful, one hand on the chin, looking at the tablet"
-        ),
+        personagem(COMENTARISTA, "thoughtful, one hand on the chin, looking at the tablet"),
     ),
     (
         "../../../sprites/referencia/tecnico.png",
@@ -240,9 +236,7 @@ ITENS = [
         800,
         "Tarja de lesão no telão",
         "Jogador no chão, segurando a perna.",
-        jogador(
-            "sitting on the grass holding the knee in pain, a medical staff hand reaching in from the edge"
-        ),
+        jogador("sitting on the grass holding the knee in pain, a medical staff hand reaching in from the edge"),
     ),
     # ---------------------------------------------------------------- cenários
     (

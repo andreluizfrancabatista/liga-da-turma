@@ -70,7 +70,7 @@ export function useDados(caminho, { intervalo, aoDeslogar, versao } = {}) {
 export function Pagina({ contexto, aoSair, fundo = 'estadio-dia', children }) {
   return (
     <>
-      <div className="fundo" aria-hidden="true"><Arte caminho={`cenarios/${fundo}.webp`} largura={1920} altura={1080} /></div>
+      <div className="fundo" aria-hidden="true"><Arte caminho={`cenarios/${fundo}.webp`} largura={1344} altura={756} /></div>
       <header className="topo">
         <Link to="/" className="marca">
           <Arte caminho="marca/logo-jogo.png" largura={512} altura={512} />

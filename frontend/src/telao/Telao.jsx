@@ -290,7 +290,7 @@ export default function Telao() {
   return (
     <div className={parado && estado ? 'telao tv-sem-mouse' : 'telao'} onMouseMove={mexeu}>
       <div className="tv-fundo" aria-hidden="true">
-        <Arte caminho={`cenarios/${bloco?.tipo === 'tabela' ? 'estudio' : 'estadio-noite'}.webp`} largura={1920} altura={1080} />
+        <Arte caminho={`cenarios/${bloco?.tipo === 'tabela' ? 'estudio' : 'estadio-noite'}.webp`} largura={1344} altura={756} />
       </div>
       {!estado && <Capa telao={telao} aoIniciar={iniciar} />}
       {bloco?.tipo === 'abertura' && <Abertura telao={telao} />}
