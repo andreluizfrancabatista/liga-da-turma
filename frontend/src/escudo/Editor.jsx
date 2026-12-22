@@ -1,8 +1,6 @@
 import { t } from '../i18n/index.js';
-import { Escudo } from './Escudo.jsx';
+import { corDoSimbolo, Escudo } from './Escudo.jsx';
 import pecas from './pecas.json' with { type: 'json' };
-
-const CORES_FIXAS = { branco: '#FFFFFF', preto: '#0A0E1A' };
 
 function Pecas({ nome, grupo, opcoes, valor, aoMudar, desenhar }) {
   return (
@@ -27,7 +25,6 @@ function Pecas({ nome, grupo, opcoes, valor, aoMudar, desenhar }) {
  */
 export default function EditorEscudo({ clube, escudo, aoMudar }) {
   const mudar = (campo) => (valor) => aoMudar({ ...escudo, [campo]: valor });
-  const corDe = (opcao) => CORES_FIXAS[opcao] ?? (opcao === 'primaria' ? clube.cor_primaria : clube.cor_secundaria);
   return (
     <div className="editor-escudo">
       <div className="previa">
@@ -43,8 +40,13 @@ export default function EditorEscudo({ clube, escudo, aoMudar }) {
           desenhar={(simbolo) => (simbolo === 'nenhum'
             ? <span className="nenhum">{t('escudo.simbolos.nenhum')}</span>
             : <Escudo clube={clube} escudo={{ ...escudo, simbolo }} />)} />
-        <Pecas nome="cor_simbolo" grupo="cores" opcoes={pecas.cores_simbolo} valor={escudo.cor_simbolo} aoMudar={mudar('cor_simbolo')}
-          desenhar={(cor) => <span className="cor" style={{ background: corDe(cor) }} />} />
+        {escudo.simbolo !== 'nenhum' && (
+          <div className="campo cor-simbolo">
+            <label htmlFor="escudo-cor-simbolo">{t('escudo.cor_simbolo')}</label>
+            <input id="escudo-cor-simbolo" type="color" value={corDoSimbolo(clube, escudo).toLowerCase()}
+              onChange={(evento) => mudar('cor_simbolo')(evento.target.value.toUpperCase())} />
+          </div>
+        )}
       </div>
     </div>
   );

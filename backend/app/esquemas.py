@@ -1,6 +1,7 @@
 """Entradas e saídas da API. Campos desconhecidos são recusados e todo texto tem tamanho máximo."""
 
 import json
+import re
 from datetime import datetime
 from typing import Annotated, Literal
 
@@ -101,7 +102,17 @@ class Escudo(Entrada):
     forma: Literal[escudos.FORMAS]
     padrao: Literal[escudos.PADROES]
     simbolo: Literal[escudos.SIMBOLOS]
-    cor_simbolo: Literal[escudos.CORES_SIMBOLO]
+    # Uma cor livre (#RRGGBB) ou um dos nomes antigos (primaria, secundaria, branco, preto), ainda aceitos
+    cor_simbolo: Annotated[str, Field(max_length=10)]
+
+    @field_validator("cor_simbolo")
+    @classmethod
+    def _cor_simbolo(cls, valor: str) -> str:
+        if valor in escudos.CORES_SIMBOLO:
+            return valor
+        if re.fullmatch(r"#[0-9a-fA-F]{6}", valor):
+            return valor.upper()
+        raise ValueError("cor do símbolo inválida")
 
 
 class EditarClube(Entrada):

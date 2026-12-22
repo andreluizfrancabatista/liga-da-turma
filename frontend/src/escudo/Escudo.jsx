@@ -31,8 +31,11 @@ export const PADROES = {
 
 const CORES_FIXAS = { branco: '#FFFFFF', preto: '#0A0E1A' };
 
+/** Cor livre (#RRGGBB) ou um dos nomes antigos, que dependem das cores do clube. */
 export function corDoSimbolo(clube, escudo) {
-  return CORES_FIXAS[escudo.cor_simbolo] ?? (escudo.cor_simbolo === 'primaria' ? clube.cor_primaria : clube.cor_secundaria);
+  const cor = escudo.cor_simbolo;
+  if (cor?.startsWith('#')) return cor;
+  return CORES_FIXAS[cor] ?? (cor === 'primaria' ? clube.cor_primaria : clube.cor_secundaria);
 }
 
 /**

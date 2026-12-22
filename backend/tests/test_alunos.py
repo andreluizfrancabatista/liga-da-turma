@@ -120,6 +120,12 @@ def test_escudo(liga):
     assert cliente.put("aluno/clube", json=dados | {"escudo": escudo}).json()["clube"]["escudo"] == escudo
     # Sem o escudo (tela antiga), o atual fica como está
     assert cliente.put("aluno/clube", json=dados).json()["clube"]["escudo"] == escudo
+    # Cor livre no símbolo, guardada em maiúsculas
+    livre = cliente.put("aluno/clube", json=dados | {"escudo": {**escudo, "cor_simbolo": "#1f6fff"}}).json()
+    assert livre["clube"]["escudo"]["cor_simbolo"] == "#1F6FFF"
+    for cor in ("#12345", "azul", "#GGGGGG", "1F6FFF"):
+        errado = cliente.put("aluno/clube", json=dados | {"escudo": {**escudo, "cor_simbolo": cor}})
+        assert errado.json()["erro"] == "dados_invalidos", cor
     for errado in ({**escudo, "forma": "triangulo"}, {**escudo, "extra": 1}, {"forma": "losango"}):
         assert cliente.put("aluno/clube", json=dados | {"escudo": errado}).json()["erro"] == "dados_invalidos"
     assert all(
