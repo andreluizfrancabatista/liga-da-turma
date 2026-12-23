@@ -146,7 +146,8 @@ CONTADOS = (
 )  # fmt: skip
 
 
-def simular(semente: str, mandante: Time, visitante: Time) -> Partida:
+def simular(semente: str, mandante: Time, visitante: Time, gols_alvo: tuple[int, int] | None = None) -> Partida:
+    """Com `gols_alvo`, o placar é esse (modo carreira): o motor só escolhe quais finalizações entram."""
     rng = gerador(semente)
     lados = [_Lado(rng, mandante), _Lado(rng, visitante)]
     esperados = gols_esperados(mandante.forca, visitante.forca)
@@ -166,12 +167,14 @@ def simular(semente: str, mandante: Time, visitante: Time) -> Partida:
         _, _, faltas, _, origens = ESTILOS[lado.time.estilo]
         rival = lados[1 - i].time
         chutes = int(rng.poisson(esperados[i] / float(np.dot(origens, XG_MEDIO))))
-        marcar(
-            _minutos(rng, chutes, rival.faixa_fragil),
-            i,
-            "finalizacao",
-            [str(o) for o in rng.choice(ORIGENS, chutes, p=origens)],
-        )
+        if gols_alvo is not None:
+            chutes = max(chutes, gols_alvo[i])
+        minutos = _minutos(rng, chutes, rival.faixa_fragil)  # nesta ordem: a mesma semente dá o mesmo jogo
+        tipos = [str(o) for o in rng.choice(ORIGENS, chutes, p=origens)]
+        if gols_alvo is not None:
+            entram = set(rng.choice(chutes, gols_alvo[i], replace=False).tolist()) if chutes else set()
+            tipos = [(o, k in entram) for k, o in enumerate(tipos)]
+        marcar(minutos, i, "finalizacao", tipos)
         marcar(_minutos(rng, int(rng.poisson(4.8))), i, "escanteio")
         marcar(_minutos(rng, int(rng.poisson(1.8))), i, "impedimento")
         marcar(_minutos(rng, int(rng.poisson(13 + faltas))), i, "falta")
@@ -239,13 +242,14 @@ def simular(semente: str, mandante: Time, visitante: Time) -> Partida:
 
 
 def _finalizacao(rng, minuto, i, origem, lado: _Lado, rival: _Lado, gols, anotar) -> None:
+    origem, forcado = origem if isinstance(origem, tuple) else (origem, None)
     xg = {
         "jogada": lambda: rng.beta(0.9, 9.1),
         "escanteio": lambda: rng.beta(1.0, 11.5),
         "falta": lambda: 0.06,
         "penalti": lambda: 0.76,
     }[origem]()
-    gol = bool(rng.random() < xg)
+    gol = bool(rng.random() < xg) if forcado is None else forcado
     campo = lado.campo
     habilidade = np.array([j.atributos["finalizacao"] for j in campo], float)
     if origem == "penalti":
