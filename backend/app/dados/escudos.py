@@ -23,4 +23,5 @@ def sortear(gerador: random.Random | None = None) -> dict:
         "padrao": g.choice(PADROES),
         "simbolo": g.choice(SIMBOLOS[1:]),
         "cor_simbolo": g.choice(("secundaria", "branco")),
+        "tamanho_simbolo": "atual",
     }

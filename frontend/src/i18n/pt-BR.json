@@ -577,6 +577,12 @@
       "onda": "Onda",
       "engrenagem": "Engrenagem",
       "grafico": "Gráfico"
+    },
+    "tamanho_simbolo": "Tamanho do símbolo",
+    "tamanhos": {
+      "menor": "Menor",
+      "atual": "Médio",
+      "maior": "Maior"
     }
   },
   "vinheta": {
@@ -779,7 +785,10 @@
     "contratar": "Contratar por {valor}",
     "contratado": "{nome} foi contratado. Veja o elenco na aba Gestão.",
     "analisado": "analisado",
-    "exige_analise": "Contratações acima de {valor} exigem um relatório de scouting com este jogador entre os alvos. Analise-o no notebook de scouting e envie o relatório pelo Colab."
+    "exige_analise": "Contratações acima de {valor} exigem um relatório de scouting com este jogador entre os alvos. Analise-o no notebook de scouting e envie o relatório pelo Colab.",
+    "sentido": "Sentido",
+    "decrescente": "Decrescente",
+    "crescente": "Crescente"
   },
   "missoes": {
     "titulo": "Missões",

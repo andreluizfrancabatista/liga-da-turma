@@ -108,6 +108,7 @@ class Escudo(Entrada):
     simbolo: Literal[escudos.SIMBOLOS]
     # Uma cor livre (#RRGGBB) ou um dos nomes antigos (primaria, secundaria, branco, preto), ainda aceitos
     cor_simbolo: Annotated[str, Field(max_length=10)]
+    tamanho_simbolo: Literal["menor", "atual", "maior"] = "atual"
 
     @field_validator("cor_simbolo")
     @classmethod

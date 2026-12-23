@@ -60,7 +60,7 @@ abbr { text-decoration: none; }
 main { max-width: 70rem; margin: 0 auto; padding: 1.5rem 1.25rem 5.5rem; }
 main > h1, .titulo-acao h1, .estreito > h1 { color: #fff; }
 main > p, main > .titulo-acao + p { color: #dfe6f2; }
-main > p a, .estreito > p a { color: var(--amarelo); }
+main > p a, .estreito:not(.painel) > p a { color: var(--amarelo); }
 
 /* ------------------------------------------------------------ painéis com tarja */
 .painel {
@@ -114,7 +114,8 @@ textarea { resize: vertical; line-height: 1.5; }
 .erro, .feito, .aviso { padding: .55rem .9rem; border-radius: 2px; border-left: .4rem solid; }
 .erro { background: #fde8eb; color: #8c1022; border-color: var(--vermelho); }
 .feito { background: #e3f6ee; color: var(--verde-escuro); border-color: var(--verde); font-weight: 600; }
-.aviso { background: #fff6cc; border-color: var(--amarelo); }
+.aviso { background: #fff6cc; border-color: var(--amarelo); color: var(--texto); }
+main > .aviso a { color: #0b4fd1; }
 main > .aviso { box-shadow: 0 6px 18px #0005; }
 
 /* ------------------------------------------------------------ etiquetas */
@@ -391,7 +392,10 @@ td.positivo { color: #1b7f4b; }
 .departamento .nivel span.cheio { background: var(--amarelo); }
 .filtros { display: flex; flex-wrap: wrap; gap: .75rem; margin-bottom: 1rem; }
 .filtros label { display: flex; flex-direction: column; gap: .2rem; font-weight: 600; font-size: .9rem; }
-.filtros input, .filtros select { min-width: 9rem; }
+.filtros input, .filtros select {
+  box-sizing: border-box; min-width: 9rem; height: 2.6rem; margin: 0; padding: .4rem .6rem;
+  font: inherit; font-weight: 400; line-height: 1.2; border: 1px solid #7d8aa3; border-radius: 2px; background: #fff; color: inherit;
+}
 tr.clicavel { cursor: pointer; }
 tr.clicavel:hover { background: #eef3ff; }
 button.link { padding: 0; border: 0; background: none; color: var(--azul); text-decoration: underline; text-transform: none; letter-spacing: 0; font: inherit; cursor: pointer; }
