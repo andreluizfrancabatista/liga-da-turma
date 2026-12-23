@@ -15,7 +15,7 @@ export function CamposConfiguracao({ valores = { tamanho: 20, bots_reserva: 2 } 
 }
 
 export function lerConfiguracao({ tamanho, bots_reserva }) {
-  return { tamanho: Number(tamanho), bots_reserva: Number(bots_reserva) };
+  return { tamanho: Number(tamanho), bots_reserva: Number(bots_reserva), modo: 'carreira' };
 }
 
 function Lista({ ligas }) {

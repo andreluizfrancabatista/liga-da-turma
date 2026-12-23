@@ -69,7 +69,12 @@ def estado_aluno(aluno: Aluno) -> s.EstadoAluno:
     return s.EstadoAluno(
         nome=aluno.nome,
         clube=clube(aluno.clube),
-        liga=s.LigaDoAluno(nome=liga.nome, codigo=liga.codigo, status=liga.status),
+        liga=s.LigaDoAluno(
+            nome=liga.nome,
+            codigo=liga.codigo,
+            status=liga.status,
+            modo=(liga.configuracoes or {}).get("modo", "campeonato"),
+        ),
         clubes=sorted((clube(c) for c in liga.clubes), key=lambda c: c.nome.casefold()),
     )
 
@@ -264,9 +269,12 @@ def atividade(db: Session, aluno: Aluno, pacote: Pacote) -> s.AtividadeSaida:
     decisao = atividades.buscar_decisao(db, aluno.id, pacote.rodada_id)
     return s.AtividadeSaida(
         notebook=modulo.notebook,
+        missao=pacote.rodada.numero,
+        modulo=pacote.rodada.modulo,
+        prazo_aberto=pacote.rodada.status is StatusRodada.ABERTA,
         tarefas=[s.TarefaSaida(**tarefa(t)) for t in pacote.tarefas],
         decisao=s.DecisaoSaida(
-            texto=modulo.decisao["texto"],
+            texto=modulo.decisao.get("texto", ""),
             liberada=not faltam,
             faltam=faltam,
             respostas=[

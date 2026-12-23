@@ -25,6 +25,7 @@ class Contexto:
     partidas_adversario: list[dict]
     nomes: dict[int, str]  # jogadores dos dois clubes
     estilo_adversario: str = ""  # oculto: posse, contra_ataque, bola_aerea ou pressao
+    mercado: pd.DataFrame | None = None  # modo carreira: a base de jogadores (missão de abertura)
 
 
 @dataclass

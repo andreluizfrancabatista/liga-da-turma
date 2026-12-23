@@ -1,8 +1,9 @@
 from fastapi import APIRouter, Request, Response
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import selectinload
 
 from app import esquemas as s
+from app.carreira import missoes
 from app.carreira import universo as carreira
 from app.dependencias import (
     COOKIE_PROFESSOR,
@@ -17,7 +18,18 @@ from app.dependencias import (
 )
 from app.erros import ErroApi
 from app.limites import consumir, liberar
-from app.modelos import Clube, Liga, Professor, Relatorio, Rodada, Sessao, StatusLiga, Universo
+from app.modelos import (
+    Clube,
+    Liga,
+    MissaoCarreira,
+    Professor,
+    Relatorio,
+    Rodada,
+    Sessao,
+    StatusLiga,
+    StatusRodada,
+    Universo,
+)
 from app.rotas import saidas
 from app.rotas.saidas import responder_imagem
 from app.seguranca import agora, conferir_hash, criar_sessao, encerrar_sessao, gerar_hash
@@ -317,3 +329,55 @@ def remover_aluno(aluno: AlunoAlteracao, db: Banco) -> s.LigaDetalhe:
     db.commit()
     db.expire_all()
     return saidas.liga_detalhe(liga)
+
+
+# ------------------------------------------------------------ modo carreira: missões
+def _painel_missoes(db: Banco, liga: Liga) -> dict:
+    entregas = dict(
+        db.execute(
+            select(MissaoCarreira.rodada_id, func.count(MissaoCarreira.id))
+            .join(Universo, Universo.id == MissaoCarreira.universo_id)
+            .where(Universo.liga_id == liga.id)
+            .group_by(MissaoCarreira.rodada_id)
+        ).all()
+    )
+    alunos = db.scalar(select(func.count(Universo.id)).where(Universo.liga_id == liga.id))
+    liberadas = missoes.liberadas(db, liga.id)
+    return {
+        "alunos_com_estado": alunos,
+        "homologada": carreira.homologada(liga),
+        "proxima": missoes.MISSOES[len(liberadas)].modulo if len(liberadas) < len(missoes.MISSOES) else None,
+        "missoes": [
+            {
+                "numero": r.numero,
+                "modulo": r.modulo,
+                "xp": r.valor_xp,
+                "prazo_aberto": r.status is StatusRodada.ABERTA,
+                "entregas": entregas.get(r.id, 0),
+                "liberada_em": r.aberta_em.isoformat(),
+            }
+            for r in liberadas
+        ],
+    }
+
+
+@rotas.get("/ligas/{liga_id}/missoes")
+def ver_missoes(liga: LigaLeitura, db: Banco) -> dict:
+    return _painel_missoes(db, liga)
+
+
+@rotas.post("/ligas/{liga_id}/missoes", status_code=201)
+def liberar_missao(liga: LigaAlteracao, db: Banco) -> dict:
+    missoes.liberar(db, liga)
+    db.commit()
+    return _painel_missoes(db, liga)
+
+
+@rotas.post("/ligas/{liga_id}/missoes/{numero}/encerrar")
+def encerrar_prazo(numero: int, liga: LigaAlteracao, db: Banco) -> dict:
+    """Fim do prazo: a entrega ainda vale XP, mas paga metade; o relatório que não veio conta zero."""
+    missoes.encerrar_prazo(db, liga, numero)
+    db.flush()
+    carreira.processar_liga(db, liga)
+    db.commit()
+    return _painel_missoes(db, liga)

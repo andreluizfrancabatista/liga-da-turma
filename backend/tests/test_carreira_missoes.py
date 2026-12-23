@@ -1,0 +1,103 @@
+"""Modo carreira, etapa 5: missões liberadas pelo professor, escolha da missão, prazo, abertura e festa."""
+
+import pytest
+from sqlalchemy import select
+
+from app.carreira import economia, missoes
+from app.modelos import LancamentoCarreira, Tarefa
+from tests import test_atividades
+from tests.test_atividades import TEXTO, gabarito
+
+liga = test_atividades.liga
+ana = test_atividades.ana
+JUSTIFICATIVA = "Jogadores jovens com mais gols por 90 minutos do que a reputação indica."
+
+
+@pytest.fixture
+def ana_mg(prof, liga, ana):
+    assert ana.web.post("aluno/carreira", json={"estado": "MG"}).status_code == 201
+    return ana
+
+
+def liberar(prof, liga, vezes=1):
+    for _ in range(vezes):
+        r = prof.post(f"{liga['url']}/missoes")
+        assert r.status_code == 201, r.text
+    return r.json()
+
+
+def entregar_pelo_colab(aluno, db, numero, certas=True):
+    cabecalho = {"X-Missao": str(numero)}
+    rodada = aluno.colab.get("colab/rodada", headers=cabecalho).json()
+    assert rodada["numero"] == numero
+    for t in rodada["tarefas"]:
+        if t["codigo"] == "sc":
+            continue
+        resposta = gabarito(db, t["codigo"]) if certas else "errado"
+        r = aluno.colab.post(f"colab/entregas/{t['codigo']}", headers=cabecalho, json={"resposta": resposta})
+        assert r.status_code == 200, r.text
+    return rodada
+
+
+def situacao(aluno, numero):
+    return next(m for m in aluno.web.get("aluno/missoes").json() if m["numero"] == numero)
+
+
+def test_professor_libera_na_ordem(prof, liga, ana_mg):
+    painel = liberar(prof, liga, 2)
+    assert [(m["numero"], m["modulo"], m["xp"]) for m in painel["missoes"]] == [(1, "abertura", 5), (2, "limpeza-1", 7)]
+    assert painel["proxima"] == "limpeza-2" and painel["alunos_com_estado"] == 1
+    liberar(prof, liga, len(missoes.MISSOES) - 2)
+    assert prof.post(f"{liga['url']}/missoes").json()["erro"] == "sem_missoes"
+
+
+def test_abertura_se_completa_com_o_primeiro_scouting(prof, liga, ana_mg, db):
+    liberar(prof, liga)
+    rodada = entregar_pelo_colab(ana_mg, db, 1)
+    assert [t["codigo"] for t in rodada["tarefas"]] == ["sc", "t1", "t2", "t3"]
+    assert ana_mg.colab.post("colab/entregas/sc", json={"resposta": 1}).json()["erro"] == "tarefa_de_scouting"
+    assert situacao(ana_mg, 1)["entregue"] is False  # falta o relatório de scouting
+
+    ana_mg.colab.post("colab/carreira/scouting", json={"alvos": [1, 2], "texto": JUSTIFICATIVA})
+    m = situacao(ana_mg, 1)
+    assert m["entregue"] is True and m["tarefas_enviadas"] == 4
+    sc = db.scalar(select(Tarefa).where(Tarefa.codigo == "sc"))
+    assert sc.melhor_fracao == 1
+    u = ana_mg.web.get("aluno/carreira").json()["universo"]
+    assert u["rodadas_jogadas"] == 1 and 69 < u["aproveitamento"] < 72  # tarefas certas, sem relatório
+
+
+def test_varias_missoes_abertas_e_a_escolha_pelo_site_e_pelo_colab(prof, liga, ana_mg, db):
+    liberar(prof, liga, 3)
+    # Sem número, o site e o Colab mostram a primeira ainda não entregue
+    assert ana_mg.web.get("aluno/atividade").json()["missao"] == 1
+    assert ana_mg.colab.get("colab/rodada").json()["numero"] == 1
+    entregar_pelo_colab(ana_mg, db, 3, certas=False)  # fora de ordem: vale, e a rodada acontece
+    assert ana_mg.web.get("aluno/carreira").json()["universo"]["rodadas_jogadas"] == 1
+    assert ana_mg.web.get("aluno/atividade?missao=2").json()["missao"] == 2
+    assert ana_mg.web.get("aluno/atividade?missao=9").json()["erro"] == "missao_nao_liberada"
+    assert [m["numero"] for m in ana_mg.web.get("aluno/missoes").json()] == [1, 2, 3]
+
+
+def test_prazo_encerrado_paga_metade_e_fecha_o_relatorio(prof, liga, ana_mg, db):
+    liberar(prof, liga, 2)
+    ana_mg.web.get("aluno/atividade?missao=2")
+    assert ana_mg.web.put("aluno/relatorio?missao=2", json={"texto": TEXTO}).status_code == 200
+    prof.post(f"{liga['url']}/missoes/2/encerrar")
+    assert ana_mg.web.put("aluno/relatorio?missao=2", json={"texto": TEXTO}).json()["erro"] == "prazo_encerrado"
+    entregar_pelo_colab(ana_mg, db, 2)  # depois do prazo: ainda vale XP e joga a rodada
+    m = situacao(ana_mg, 2)
+    assert m["entregue"] and m["atrasada"] and not m["prazo_aberto"]
+    entrega = db.scalar(select(LancamentoCarreira).where(LancamentoCarreira.tipo == "entrega"))
+    assert entrega.valor == economia.PAGAMENTO_ENTREGA * economia.FATOR_ATRASO
+
+
+def test_festa_da_torcida(prof, liga, ana_mg, db):
+    festa = {"cor": "#ff6600", "lema": "Dados na veia, bola na rede"}
+    assert ana_mg.web.post("aluno/carreira/festa", json=festa).json()["erro"] == "missao_nao_liberada"
+    liberar(prof, liga, missoes.FESTA)
+    assert ana_mg.web.get(f"aluno/atividade?missao={missoes.FESTA}").json()["erro"] == "missao_no_jogo"
+    u = ana_mg.web.post("aluno/carreira/festa", json=festa).json()["universo"]
+    assert u["festa"] == {"cor": "#FF6600", "lema": "Dados na veia, bola na rede"}
+    assert u["missoes_entregues"] == 1 and u["rodadas_jogadas"] == 1
+    assert situacao(ana_mg, missoes.FESTA)["entregue"] is True

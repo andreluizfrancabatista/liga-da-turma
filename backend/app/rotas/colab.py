@@ -9,6 +9,7 @@ from typing import Annotated
 
 import pandas as pd
 from fastapi import APIRouter, Header, Response
+from sqlalchemy import select
 
 from app import esquemas as s
 from app import estatisticas
@@ -25,10 +26,15 @@ rotas = APIRouter(prefix="/colab")
 VERSAO_MINIMA = 1
 
 
-def _pacote(db: Banco, aluno: Aluno) -> Pacote:
+# Modo carreira: a biblioteca 1.2 manda a missão do notebook no cabeçalho X-Missao. Sem ele, vale a
+# primeira missão liberada que o aluno ainda não entregou.
+Missao = Annotated[int | None, Header(alias="X-Missao")]
+
+
+def _pacote(db: Banco, aluno: Aluno, missao: int | None = None) -> Pacote:
     if aluno.clube.liga.status is not StatusLiga.ATIVA:
         raise ErroApi("rodada_nao_aberta")
-    return atividades.obter_pacote(db, aluno, atividades.rodada_aberta(db, aluno.clube.liga_id))
+    return atividades.obter_pacote(db, aluno, atividades.rodada_do_aluno(db, aluno, missao))
 
 
 @rotas.get("/eu")
@@ -43,8 +49,8 @@ def eu(aluno: AlunoColab) -> dict:
 
 
 @rotas.get("/rodada")
-def rodada(aluno: AlunoColab, db: Banco) -> s.RodadaColab:
-    pacote = _pacote(db, aluno)
+def rodada(aluno: AlunoColab, db: Banco, missao: Missao = None) -> s.RodadaColab:
+    pacote = _pacote(db, aluno, missao)
     tabelas = db.query(TabelaPacote).filter_by(pacote_id=pacote.id).order_by(TabelaPacote.nome)
     return s.RodadaColab(
         numero=pacote.rodada.numero,
@@ -56,8 +62,10 @@ def rodada(aluno: AlunoColab, db: Banco) -> s.RodadaColab:
 
 
 @rotas.get("/dados/{nome}")
-def dados(nome: str, aluno: AlunoColab, db: Banco, accept_encoding: Annotated[str, Header()] = "") -> Response:
-    tabela = db.get(TabelaPacote, (_pacote(db, aluno).id, nome[:60]))
+def dados(
+    nome: str, aluno: AlunoColab, db: Banco, accept_encoding: Annotated[str, Header()] = "", missao: Missao = None
+) -> Response:
+    tabela = db.get(TabelaPacote, (_pacote(db, aluno, missao).id, nome[:60]))
     if tabela is None:
         raise ErroApi("nao_encontrado")
     if "gzip" in accept_encoding:
@@ -67,17 +75,19 @@ def dados(nome: str, aluno: AlunoColab, db: Banco, accept_encoding: Annotated[st
 
 
 @rotas.post("/dicas/{codigo}")
-def dica(codigo: str, aluno: AlunoColab, db: Banco) -> s.DicaSaida:
-    texto, tarefa = atividades.proxima_dica(db, _pacote(db, aluno), codigo)
+def dica(codigo: str, aluno: AlunoColab, db: Banco, missao: Missao = None) -> s.DicaSaida:
+    texto, tarefa = atividades.proxima_dica(db, _pacote(db, aluno, missao), codigo)
     db.commit()
     return s.DicaSaida(dica=texto, numero=tarefa.dicas_vistas, total=len(tarefa.dicas))
 
 
 @rotas.post("/entregas/{codigo}")
-def entregar(codigo: str, dados: s.EnviarResposta, aluno: AlunoColab, db: Banco) -> s.ResultadoEntrega:
+def entregar(
+    codigo: str, dados: s.EnviarResposta, aluno: AlunoColab, db: Banco, missao: Missao = None
+) -> s.ResultadoEntrega:
     consumir("entrega", aluno.id, 60, 300)
-    pacote = _pacote(db, aluno)
-    atividades.rodada_aberta(db, aluno.clube.liga_id, travar=True)
+    pacote = _pacote(db, aluno, missao)
+    atividades.rodada_do_aluno(db, aluno, pacote.rodada.numero if missao is None else missao, travar=True)
     ja_concluida = atividades.buscar_tarefa(db, pacote, codigo).concluida_em is not None
     tarefa, resultado = atividades.entregar(db, pacote, codigo, dados.resposta)
     db.flush()
@@ -144,5 +154,8 @@ def enviar_scouting(dados: s.EnviarScouting, aluno: AlunoColab, db: Banco) -> di
     consumir("scouting", aluno.id, 30, 300)
     universo = _universo(db, aluno, travar=True)
     relatorio = scouting.enviar(db, aluno.clube.liga, universo, dados.alvos, dados.texto)
+    # O primeiro relatório completa a tarefa de scouting da missão 1, que pode fechar a entrega dela
+    for pacote in db.scalars(select(Pacote).where(Pacote.aluno_id == aluno.id)):
+        carreira.registrar_entrega(db, aluno, pacote)
     db.commit()
     return {"id": relatorio.id, "alvos": relatorio.alvos, "sequencia": scouting.sequencia(db, universo)}

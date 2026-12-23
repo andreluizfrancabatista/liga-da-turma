@@ -10,6 +10,9 @@ import pandas as pd
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, undefer
 
+from app.carreira import contexto as contexto_carreira
+from app.carreira import missoes as missoes_carreira
+from app.carreira import universo as universo_carreira
 from app.erros import ErroApi
 from app.modelos import (
     Aluno,
@@ -49,6 +52,16 @@ def rodada_aberta(db: Session, liga_id: int, *, travar: bool = False) -> Rodada:
     if rodada is None or rodada.status is not StatusRodada.ABERTA:
         raise ErroApi("rodada_nao_aberta")
     return rodada
+
+
+def rodada_do_aluno(db: Session, aluno: Aluno, missao: int | None = None, *, travar: bool = False) -> Rodada:
+    """Modo carreira: a missão pedida (ou a primeira pendente). Modo campeonato: a única rodada aberta."""
+    if universo_carreira.buscar(db, aluno) is not None:
+        rodada = missoes_carreira.buscar(db, aluno, missao, travar=travar)
+        if rodada.numero == missoes_carreira.FESTA:
+            raise ErroApi("missao_no_jogo")
+        return rodada
+    return rodada_aberta(db, aluno.clube.liga_id, travar=travar)
 
 
 # ------------------------------------------------------------ pacote
@@ -145,9 +158,13 @@ def _gerar_pacote(db: Session, liga: Liga, aluno: Aluno, rodada: Rodada) -> Paco
 
     usadas = _usadas(db, aluno)
     modulo = carregar(rodada.modulo)
-    contexto = campeonato.contexto_para_modulo(db, liga, clube, rng("dados"))
+    carreira = universo_carreira.buscar(db, aluno) is not None
+    if carreira:  # modo carreira: dados do estadual do aluno, sem decisão de jogo e sem aquecimento
+        contexto = contexto_carreira.montar(db, liga, aluno, rng("dados"))
+    else:
+        contexto = campeonato.contexto_para_modulo(db, liga, clube, rng("dados"))
     dados = _como_o_aluno_le(modulo.gerador.gerar(contexto))
-    campos = [asdict(c) for c in modulo.gerador.decisao(dados)]
+    campos = [] if carreira else [asdict(c) for c in modulo.gerador.decisao(dados)]
     suja = rodada.com_sujeira and modulo.aceita_sujeira and not modulo.ja_vem_sujo
     sorteio = rng("variacoes")
 
@@ -169,7 +186,7 @@ def _gerar_pacote(db: Session, liga: Liga, aluno: Aluno, rodada: Rodada) -> Paco
     vistos = select(Rodada.modulo).where(Rodada.liga_id == liga.id, Rodada.status == StatusRodada.PUBLICADA).distinct()
     # Só módulos com alguma tarefa curta: previsões não servem para uma revisão de 10 minutos
     vistos = [m for m in db.scalars(vistos) if disponivel(m) and _curtas(carregar(m))]
-    if vistos := sorted(vistos):
+    if (vistos := sorted(vistos)) and not carreira:
         revisado = carregar(vistos[int(sorteio.integers(len(vistos)))])
         contexto = campeonato.contexto_para_modulo(db, liga, clube, rng("aquecimento"))
         dados = _como_o_aluno_le(revisado.gerador.gerar(contexto))
@@ -207,6 +224,8 @@ def buscar_tarefa(db: Session, pacote: Pacote, codigo: str, *, travar: bool = Fa
 
 def entregar(db: Session, pacote: Pacote, codigo: str, resposta) -> tuple[Tarefa, correcao.Correcao]:
     tarefa = buscar_tarefa(db, pacote, codigo, travar=True)
+    if tarefa.tipo == "scouting":
+        raise ErroApi("tarefa_de_scouting")
     resultado = correcao.corrigir(tarefa.tipo, tarefa.gabarito, tarefa.correcao, resposta)
     fracao = resultado.fracao
     db.add(Entrega(tarefa_id=tarefa.id, resposta=resposta, fracao=fracao, mensagem=resultado.mensagem))

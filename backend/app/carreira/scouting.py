@@ -15,7 +15,8 @@ from sqlalchemy.orm import Session
 
 from app.carreira import economia, mercado
 from app.erros import ErroApi
-from app.modelos import Liga, MissaoCarreira, RelatorioScouting, Universo
+from app.modelos import Liga, MissaoCarreira, Pacote, RelatorioScouting, Tarefa, Universo
+from app.seguranca import agora
 from app.simulacao.sementes import derivar, gerador
 
 BONUS_CONSTANCIA = 100_000
@@ -105,6 +106,15 @@ def enviar(db: Session, liga: Liga, universo: Universo, alvos: list[int], texto:
         raise ErroApi("relatorio_curto")
     relatorio = RelatorioScouting(universo_id=universo.id, alvos=alvos, texto=texto[:4000])
     db.add(relatorio)
+    # A tarefa "primeiro relatório de scouting" da missão 1 se completa sozinha
+    consulta = (
+        select(Tarefa)
+        .join(Pacote, Pacote.id == Tarefa.pacote_id)
+        .where(Pacote.aluno_id == universo.aluno_id, Tarefa.tipo == "scouting", Tarefa.tentativas == 0)
+    )
+    for tarefa in db.scalars(consulta):
+        tarefa.tentativas, tarefa.melhor_fracao = 1, 1.0
+        tarefa.concluida_em = agora()
     db.flush()
     return relatorio
 

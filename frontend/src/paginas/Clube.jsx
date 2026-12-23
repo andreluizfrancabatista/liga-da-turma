@@ -11,6 +11,7 @@ import Campeonato from './Campeonato.jsx';
 import Carreira from './Carreira.jsx';
 import Gestao from './Gestao.jsx';
 import Mercado from './Mercado.jsx';
+import Missoes from './Missoes.jsx';
 import Elenco from './Elenco.jsx';
 
 function Identidade({ clube, aoSalvar }) {
@@ -196,7 +197,8 @@ function FimDaLiga({ versao, meuClube }) {
   );
 }
 
-const ABAS = ['carreira', 'gestao', 'mercado', 'rodada', 'campeonato', 'elenco', 'clube'];
+const ABAS = ['rodada', 'campeonato', 'elenco', 'clube'];
+const ABAS_CARREIRA = ['carreira', 'missoes', 'gestao', 'mercado', 'clube'];
 
 export default function Clube() {
   const navegar = useNavigate();
@@ -206,16 +208,19 @@ export default function Clube() {
   const versao = atual ? `${atual.jornadas_publicadas}-${atual.rodada?.id}-${atual.rodada?.status}-${atual.jogos[0]?.jornada}` : '';
   const { dados: estado, erro, setDados: setEstado } = useDados('aluno/estado', { aoDeslogar: deslogar, versao });
   const { dados: progresso } = useDados('aluno/progresso', { versao: `${versao}-${atual?.versao}` });
-  const [aba, setAba] = useState('carreira');
+  const [aba, setAba] = useState(null);
   const sair = async () => {
     await api('POST', 'aluno/logout').catch(() => {});
     navegar('/');
   };
   if (!estado || !atual) return <Pagina fundo="sala-de-analise">{erro ? <Erro>{erro}</Erro> : <p>{t('geral.carregando')}</p>}</Pagina>;
   const { clube, liga } = estado;
+  const carreira = liga.modo === 'carreira';
+  const abas = carreira ? ABAS_CARREIRA : ABAS;
+  const abaAtual = aba ?? abas[0];
   return (
     <Pagina contexto={liga.nome} aoSair={sair} fundo="sala-de-analise">
-      {liga.status === 'ativa' && atual.rodada?.status === 'aberta' && <Vinheta rodada={atual.rodada} />}
+      {!carreira && liga.status === 'ativa' && atual.rodada?.status === 'aberta' && <Vinheta rodada={atual.rodada} />}
       <div className="cabecalho-clube">
         <Escudo clube={clube} tamanho="grande" />
         <div>
@@ -224,8 +229,8 @@ export default function Clube() {
           {progresso && <Nivel progresso={progresso} />}
         </div>
       </div>
-      <Abas opcoes={ABAS} atual={aba} aoMudar={setAba} prefixo="aluno.abas" />
-      {aba === 'rodada' && (
+      <Abas opcoes={abas} atual={abaAtual} aoMudar={setAba} prefixo="aluno.abas" />
+      {abaAtual === 'rodada' && (
         <>
           {liga.status !== 'ativa' && <p className="aviso">{t(`aluno.status.${liga.status}`)}</p>}
           {liga.status === 'encerrada' && <FimDaLiga versao={versao} meuClube={clube.id} />}
@@ -234,12 +239,14 @@ export default function Clube() {
           {progresso && <Historico rodadas={progresso.rodadas} />}
         </>
       )}
-      {aba === 'carreira' && <Carreira versao={`${versao}-${atual?.versao}`} />}
-      {aba === 'gestao' && <Gestao versao={`${versao}-${atual?.versao}`} />}
-      {aba === 'mercado' && <Mercado versao={versao} />}
-      {aba === 'campeonato' && <Campeonato base="aluno" versao={versao} meuClube={clube.id} />}
-      {aba === 'elenco' && <Elenco versao={versao} />}
-      {aba === 'clube' && (
+      {abaAtual === 'carreira' && <Carreira versao={`${versao}-${atual?.versao}`} />}
+      {abaAtual === 'missoes' && liga.status !== 'ativa' && <p className="aviso">{t(`aluno.status.${liga.status}`)}</p>}
+      {abaAtual === 'missoes' && liga.status === 'ativa' && <Missoes versao={`${versao}-${atual?.versao}`} topo={<Token />} />}
+      {abaAtual === 'gestao' && <Gestao versao={`${versao}-${atual?.versao}`} />}
+      {abaAtual === 'mercado' && <Mercado versao={versao} />}
+      {abaAtual === 'campeonato' && <Campeonato base="aluno" versao={versao} meuClube={clube.id} />}
+      {abaAtual === 'elenco' && <Elenco versao={versao} />}
+      {abaAtual === 'clube' && (
         <div>
           {liga.status !== 'encerrada' && <Identidade clube={clube} aoSalvar={setEstado} />}
           <TrocarPin />
@@ -250,7 +257,7 @@ export default function Clube() {
           </section>
         </div>
       )}
-      {!['carreira', 'gestao', 'mercado'].includes(aba) && <Letreiro versao={versao} meuClube={clube.id} />}
+      {!carreira && <Letreiro versao={versao} meuClube={clube.id} />}
     </Pagina>
   );
 }

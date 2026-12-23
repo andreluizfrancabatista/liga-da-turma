@@ -212,7 +212,7 @@ MODULOS = {
 }
 
 
-def montar(modulo: dict) -> dict:
+def montar(modulo: dict, missao: int | None = None) -> dict:
     celulas = []
 
     def texto(conteudo: str) -> None:
@@ -220,7 +220,13 @@ def montar(modulo: dict) -> dict:
 
     def codigo(conteudo: str) -> None:
         celulas.append(
-            {"cell_type": "code", "execution_count": None, "metadata": {}, "outputs": [], "source": conteudo}
+            {
+                "cell_type": "code",
+                "execution_count": None,
+                "metadata": {},
+                "outputs": [],
+                "source": conteudo,
+            }
         )
 
     texto(
@@ -229,7 +235,7 @@ def montar(modulo: dict) -> dict:
         "Rode a célula abaixo. Ela instala a biblioteca do jogo e pede o seu token, que está na aba **Rodada** do "
         "jogo. O token é pessoal: não escreva ele numa célula."
     )
-    codigo(INSTALAR)
+    codigo(_instalar(missao))
     if modulo.get("pycaret"):
         texto(
             "Instale também o PyCaret. Leva um ou dois minutos. Se o Colab pedir para reiniciar a sessão, reinicie e rode "
@@ -250,7 +256,9 @@ def montar(modulo: dict) -> dict:
             texto(f"## Tarefa {tarefa}")
         codigo(f'liga.enunciado("{tarefa}")')
         codigo("# Seu código\n\nresposta = ...")
-        codigo(f'# liga.dica("{tarefa}")  # tire o # do começo se precisar de ajuda\nliga.enviar("{tarefa}", resposta)')
+        codigo(
+            f'# liga.dica("{tarefa}")  # tire o # do começo se precisar de ajuda\nliga.enviar("{tarefa}", resposta)'
+        )
     fim = (
         "## Para terminar\n\nVolte ao jogo, na aba **Rodada**:\n\n1. tome a **decisão do clube** com base no que você "
         "descobriu;\n2. escreva o **relatório ao técnico**, em poucas linhas e sem jargão. Se quiser, anexe um gráfico."
@@ -258,6 +266,68 @@ def montar(modulo: dict) -> dict:
     if modulo.get("grafico"):
         fim += "\n\nPara baixar um gráfico, salve a figura e use a pasta de arquivos, à esquerda no Colab."
     texto(fim)
+    codigo("liga.tarefas()")
+    return _notebook(celulas)
+
+
+def _instalar(missao: int | None) -> str:
+    """No modo carreira, cada notebook conecta direto na sua missão."""
+    return (
+        INSTALAR
+        if missao is None
+        else INSTALAR.replace("liga.conectar()", f"liga.conectar(missao={missao})")
+    )
+
+
+def montar_abertura() -> dict:
+    """Missão 1 do modo carreira: o primeiro contato com o mercado e o primeiro relatório de scouting."""
+    celulas = []
+
+    def texto(conteudo: str) -> None:
+        celulas.append({"cell_type": "markdown", "metadata": {}, "source": conteudo})
+
+    def codigo(conteudo: str) -> None:
+        celulas.append(
+            {
+                "cell_type": "code",
+                "execution_count": None,
+                "metadata": {},
+                "outputs": [],
+                "source": conteudo,
+            }
+        )
+
+    texto(
+        "# Liga da turma: Missão 1, o mercado\n\n"
+        "Antes de começar, salve uma cópia sua em **Arquivo > Salvar uma cópia no Drive**.\n\n"
+        "O seu clube é pequeno e o caixa é curto. Nesta primeira missão você conhece a base de jogadores do "
+        "mercado e envia o seu primeiro relatório de scouting. Rode a célula abaixo: ela instala a biblioteca do "
+        "jogo e pede o seu token (ele fica na aba **Rodada** do jogo)."
+    )
+    codigo(_instalar(1))
+    texto("## As tarefas")
+    codigo("liga.tarefas()")
+    codigo("mercado = liga.dados('mercado')\nmercado.head()")
+    texto("## Tarefa 1")
+    codigo("liga.enunciado('t1')")
+    codigo("# Seu código\n\nresposta = None\nliga.enviar('t1', resposta)")
+    texto("## Tarefa 2")
+    codigo("liga.enunciado('t2')")
+    codigo("# Seu código\n\nresposta = None\nliga.enviar('t2', resposta)")
+    texto("## Tarefa 3")
+    codigo("liga.enunciado('t3')")
+    codigo("# Seu código\n\nresposta = None\nliga.enviar('t3', resposta)")
+    texto(
+        "## O primeiro relatório de scouting\n\n"
+        "Escolha de 1 a 10 jogadores que reforçariam o seu elenco e explique por quê. A tarefa `sc` se completa "
+        "sozinha quando o relatório chega. Depois, use o notebook de scouting antes de cada missão."
+    )
+    codigo("liga.meu_elenco()")
+    codigo(
+        "alvos = mercado.sort_values('gols', ascending=False)['id'].head(3)\n"
+        'justificativa = "Escreva aqui, em poucas linhas, por que estes jogadores."\n'
+        "liga.scouting(alvos, justificativa)"
+    )
     codigo("liga.tarefas()")
     return _notebook(celulas)
 
@@ -287,7 +357,13 @@ def montar_scouting() -> dict:
 
     def codigo(conteudo: str) -> None:
         celulas.append(
-            {"cell_type": "code", "execution_count": None, "metadata": {}, "outputs": [], "source": conteudo}
+            {
+                "cell_type": "code",
+                "execution_count": None,
+                "metadata": {},
+                "outputs": [],
+                "source": conteudo,
+            }
         )
 
     texto(
@@ -327,7 +403,9 @@ def montar_scouting() -> dict:
         "e encontre jogadores bons e baratos. Use o que aprendeu nos módulos: limpeza, gráficos, correlação, "
         "modelos."
     )
-    codigo("# Seu código\n\ncandidatos = dados[dados['posicao'] == 'ATA']\ncandidatos.head()")
+    codigo(
+        "# Seu código\n\ncandidatos = dados[dados['posicao'] == 'ATA']\ncandidatos.head()"
+    )
     texto(
         "## O relatório\n\n"
         "Informe os `id` dos jogadores analisados (até 10) e explique, em poucas linhas, por que eles. Depois, "
@@ -342,8 +420,18 @@ def montar_scouting() -> dict:
 
 
 def gerar() -> dict[str, str]:
-    notebooks = {nome: montar(m) for nome, m in MODULOS.items()} | {"14-scouting.ipynb": montar_scouting()}
-    return {nome: json.dumps(n, ensure_ascii=False, indent=1) + "\n" for nome, n in notebooks.items()}
+    # No modo carreira, o notebook do módulo n da lista é a missão n + 1 (a missão 1 é a abertura)
+    notebooks = {
+        nome: montar(m, missao=k + 2) for k, (nome, m) in enumerate(MODULOS.items())
+    }
+    notebooks |= {
+        "00-abertura.ipynb": montar_abertura(),
+        "14-scouting.ipynb": montar_scouting(),
+    }
+    return {
+        nome: json.dumps(n, ensure_ascii=False, indent=1) + "\n"
+        for nome, n in notebooks.items()
+    }
 
 
 if __name__ == "__main__":

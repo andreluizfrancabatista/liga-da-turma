@@ -12,6 +12,7 @@
 
 Modo carreira:
 
+    liga.conectar(missao=2)     # as tarefas da missão 2 (cada notebook já traz a sua)
     liga.carreira()             # caixa, série e nível do scouting
     base = liga.mercado()       # a base de jogadores (colunas conforme o nível do scouting)
     temps = liga.temporadas()   # estatísticas por temporada; junte pela coluna id
@@ -30,6 +31,7 @@ from liga._sessao import (
     enviar,
     mercado,
     meu_elenco,
+    missao,
     scouting,
     tabelas,
     tarefas,
@@ -37,7 +39,7 @@ from liga._sessao import (
 )
 
 __all__ = [
-    "ErroLiga", "baixar", "carreira", "conectar", "dados", "dica", "enunciado", "enviar", "mercado", "meu_elenco",
+    "ErroLiga", "baixar", "carreira", "conectar", "dados", "dica", "enunciado", "enviar", "mercado", "meu_elenco", "missao",
     "scouting", "tabelas", "tarefas", "temporadas",
 ]  # fmt: skip
-__version__ = "1.1.0"
+__version__ = "1.2.0"

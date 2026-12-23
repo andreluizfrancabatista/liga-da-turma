@@ -4,7 +4,7 @@ import pytest
 from sqlalchemy import func, select
 
 from app.carreira import universo as carreira
-from app.modelos import ClubeCarreira, Jogador, JogoCarreira, Universo
+from app.modelos import ClubeCarreira, FaseCarreira, Jogador, JogoCarreira, Universo
 from tests import test_atividades
 from tests.test_atividades import TEXTO, Aluno, abrir, fechar_e_publicar, gabarito
 
@@ -93,9 +93,11 @@ def test_posicao_segue_o_aproveitamento(prof, liga, ana_mg, db):
 
 def test_jogos_do_aluno_tem_o_que_o_telao_mostra(prof, liga, ana_mg, db):
     entregar_missao(prof, liga, ana_mg, db, 1)
-    jogos = db.scalars(select(JogoCarreira)).all()
+    jogos = db.scalars(select(JogoCarreira).join(FaseCarreira).where(FaseCarreira.numero == 1)).all()
     do_aluno = [j for j in jogos if 0 in (j.mandante, j.visitante)]
     assert len(jogos) == 8 and len(do_aluno) == 2
+    passada = db.scalars(select(JogoCarreira).join(FaseCarreira).where(FaseCarreira.numero == 0)).all()
+    assert len(passada) == 30 and all(j.eventos for j in passada)  # a temporada passada, só como dados
     for j in do_aluno:
         gols = [e for e in j.eventos if e["tipo"] == "finalizacao" and e["resultado"] == "gol"]
         assert len(gols) == j.gols_mandante + j.gols_visitante

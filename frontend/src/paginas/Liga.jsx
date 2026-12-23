@@ -6,6 +6,7 @@ import { data, t } from '../i18n/index.js';
 import { Acompanhamento, Relatorios, Xp } from './Avaliacao.jsx';
 import Campeonato from './Campeonato.jsx';
 import { CamposConfiguracao, lerConfiguracao } from './Ligas.jsx';
+import { Carreiras, PainelMissoes } from './MissoesProfessor.jsx';
 import Rodadas from './Rodadas.jsx';
 
 function Configuracoes({ liga, aoMudar }) {
@@ -62,6 +63,7 @@ function Alunos({ liga, abrir }) {
 }
 
 const ABAS = ['rodada', 'campeonato', 'relatorios', 'xp', 'alunos', 'configuracoes'];
+const ABAS_CARREIRA = ['missoes', 'carreiras', 'relatorios', 'alunos', 'configuracoes'];
 
 export default function Liga() {
   const { id } = useParams();
@@ -158,6 +160,8 @@ export default function Liga() {
     ),
   };
   const aberta = ['preparacao', 'ativa'].includes(liga.status);
+  const abas = liga.configuracoes?.modo === 'carreira' ? ABAS_CARREIRA : ABAS;
+  const abaAtual = abas.includes(aba) ? aba : abas[0];
   const arquivada = liga.status === 'arquivada';
 
   return (
@@ -181,19 +185,21 @@ export default function Liga() {
           </div>
         </section>
       )}
-      <Abas opcoes={ABAS} atual={aba} aoMudar={setAba} prefixo="liga.abas" />
-      {aba === 'rodada' && painel && (
+      <Abas opcoes={abas} atual={abaAtual} aoMudar={setAba} prefixo="liga.abas" />
+      {abaAtual === 'missoes' && <PainelMissoes liga={liga} />}
+      {abaAtual === 'carreiras' && <Carreiras liga={liga} />}
+      {abaAtual === 'rodada' && painel && (
         <>
           <Rodadas liga={liga} painel={painel} aoMudar={setPainel} />
           {painel.em_andamento && <Acompanhamento key={painel.em_andamento.id} liga={liga} rodada={painel.em_andamento} />}
         </>
       )}
-      {aba === 'campeonato' && painel && (
+      {abaAtual === 'campeonato' && painel && (
         <Campeonato base={url} versao={`${painel.em_andamento?.id}-${painel.em_andamento?.status}-${painel.historico.length}`} />
       )}
-      {aba === 'relatorios' && <Relatorios liga={liga} />}
-      {aba === 'xp' && painel && <Xp liga={liga} modulos={painel.modulos} aoMudar={setLiga} />}
-      {aba === 'alunos' && (
+      {abaAtual === 'relatorios' && <Relatorios liga={liga} />}
+      {abaAtual === 'xp' && painel && <Xp liga={liga} modulos={painel.modulos} aoMudar={setLiga} />}
+      {abaAtual === 'alunos' && (
           <section className="painel">
             <h2>{t('alunos.titulo', { total: liga.total_alunos })}</h2>
             <Alunos liga={liga} abrir={abrir} />
@@ -203,7 +209,7 @@ export default function Liga() {
             </details>
           </section>
       )}
-      {aba === 'configuracoes' && (
+      {abaAtual === 'configuracoes' && (
         <>
           {!arquivada && <Configuracoes key={`${liga.id}-${liga.status}`} liga={liga} aoMudar={setLiga} />}
           <section className="painel">

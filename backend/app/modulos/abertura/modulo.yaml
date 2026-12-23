@@ -1,0 +1,95 @@
+notebook: 00-abertura.ipynb
+
+tabelas:
+  mercado:
+    descricao: A base de jogadores do mercado, a mesma para a turma toda. Um jogador por linha.
+    colunas:
+      id: código do jogador na base (use nos relatórios de scouting)
+      nome: nome do jogador
+      posicao: posição (GOL, ZAG, LAT, VOL, MEI ou ATA)
+      idade: idade em anos
+      reputacao: nota pública do jogador, de 0 a 100 (é ela que define o preço)
+      valor: valor de mercado em reais
+      gols: gols na última temporada
+
+decisao:
+  precisa: []
+
+variacoes:
+  quantos_por_posicao:
+    tarefa: t1
+    tabelas: [mercado]
+    tipo: numero
+    titulo: Quantos na posição
+    enunciado: |
+      Comece conhecendo o mercado. Quantos jogadores da tabela `[[mercado]]` jogam na posição **{posicao}**?
+    dicas:
+      - Filtre as linhas pela coluna `posicao`.
+      - "`len()` do filtro, ou `value_counts()` da coluna inteira."
+  jovens_baratos:
+    tarefa: t1
+    tabelas: [mercado]
+    tipo: numero
+    titulo: Jovens e baratos
+    enunciado: |
+      Quantos jogadores da tabela `[[mercado]]` têm **até {idade} anos** e valem **até R$ {valor}**?
+    dicas:
+      - Combine duas condições com `&`, cada uma entre parênteses.
+      - "Ex.: `base[(base['idade'] <= 21) & (base['valor'] <= 200000)]`."
+  idade_media:
+    tarefa: t2
+    tabelas: [mercado]
+    tipo: numero
+    titulo: Idade média da posição
+    correcao: {tolerancia: 0.05}
+    enunciado: |
+      Qual é a **idade média** dos jogadores da posição **{posicao}** na tabela `[[mercado]]`? Responda com uma
+      casa decimal.
+    dicas:
+      - Filtre a posição e use `mean()` na coluna `idade`.
+      - "`round(valor, 1)` arredonda para uma casa."
+  posicao_mais_cara:
+    tarefa: t2
+    tabelas: [mercado]
+    tipo: categoria
+    titulo: A posição mais cara
+    enunciado: |
+      Qual posição tem o **maior valor médio** na tabela `[[mercado]]`? Responda com a sigla (GOL, ZAG, LAT,
+      VOL, MEI ou ATA).
+    dicas:
+      - Agrupe por `posicao` e calcule a média de `valor`.
+      - "`groupby('posicao')['valor'].mean()` e depois `idxmax()`."
+  artilheiro_barato:
+    tarefa: t3
+    tabelas: [mercado]
+    tipo: categoria
+    titulo: Gols por pouco dinheiro
+    enunciado: |
+      Entre os jogadores que valem **até R$ {valor}**, quem marcou **mais gols** na última temporada? Responda
+      com o nome.
+    dicas:
+      - Filtre pelo valor e ordene pela coluna `gols`.
+      - "`sort_values('gols', ascending=False)` e a primeira linha; ou `idxmax()`."
+  mais_caro_jovem:
+    tarefa: t3
+    tabelas: [mercado]
+    tipo: categoria
+    titulo: A promessa mais cara
+    enunciado: |
+      Entre os jogadores com **até {idade} anos**, qual é o **mais caro**? Responda com o nome.
+    dicas:
+      - Filtre pela idade e procure o maior `valor`.
+      - "`idxmax()` devolve o índice da linha com o maior valor."
+  primeiro_scouting:
+    tarefa: sc
+    tabelas: [mercado]
+    tipo: scouting
+    titulo: O primeiro relatório de scouting
+    enunciado: |
+      Abra o notebook de scouting, escolha de 1 a 10 jogadores da tabela `[[mercado]]` que reforçariam o seu
+      elenco e envie o seu primeiro relatório com `liga.scouting(alvos, justificativa)`.
+
+      Esta tarefa não tem resposta para enviar: ela se completa sozinha quando o relatório chega.
+    dicas:
+      - "`liga.scouting([12, 345], 'Por que estes jogadores...')`: os números são a coluna `id`."
+      - A justificativa precisa de pelo menos uma frase completa.

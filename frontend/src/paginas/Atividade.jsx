@@ -122,7 +122,7 @@ export function Avaliacao({ relatorio }) {
   );
 }
 
-export function Relatorio({ relatorio, aoMudar }) {
+export function Relatorio({ relatorio, aoMudar, consulta = '' }) {
   const [texto, setTexto] = useState(relatorio?.texto ?? '');
   // Muda o endereço da imagem a cada troca, para o navegador não mostrar a anterior
   const [trocas, setTrocas] = useState(0);
@@ -131,7 +131,7 @@ export function Relatorio({ relatorio, aoMudar }) {
   const enviar = (evento) => {
     evento.preventDefault();
     executar(async () => {
-      aoMudar(await api('PUT', 'aluno/relatorio', { texto }));
+      aoMudar(await api('PUT', `aluno/relatorio${consulta}`, { texto }));
       registrar('relatorio_enviado');
     });
   };
@@ -142,7 +142,7 @@ export function Relatorio({ relatorio, aoMudar }) {
     const corpo = new FormData();
     corpo.append('imagem', arquivo);
     executar(async () => {
-      aoMudar(await api('PUT', 'aluno/relatorio/imagem', corpo));
+      aoMudar(await api('PUT', `aluno/relatorio/imagem${consulta}`, corpo));
       setTrocas((n) => n + 1);
     });
   };
@@ -171,7 +171,7 @@ export function Relatorio({ relatorio, aoMudar }) {
         <button disabled={ocupado || salvo}>{t(relatorio ? 'atividade.salvar_relatorio' : 'atividade.enviar_relatorio')}</button>
         {relatorio?.tem_imagem && (
           <button type="button" className="secundario" disabled={ocupado}
-            onClick={() => executar(async () => aoMudar(await api('DELETE', 'aluno/relatorio/imagem')))}>{t('atividade.remover_imagem')}</button>
+            onClick={() => executar(async () => aoMudar(await api('DELETE', `aluno/relatorio/imagem${consulta}`)))}>{t('atividade.remover_imagem')}</button>
         )}
       </div>
     </form>

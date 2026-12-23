@@ -17,6 +17,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.carreira import economia, faixas, forca, jogadores, rodadas, scouting
+from app.carreira import missoes as missoes_carreira
 from app.dados import clubes_bots, escudos
 from app.dados.estados import ESTADOS
 from app.erros import ErroApi
@@ -42,7 +43,7 @@ from app.simulacao.sementes import derivar, gerador
 
 DIVISOES = ("C", "B", "A")
 RODADAS_POR_FASE = len(rodadas.JORNADAS_POR_RODADA)
-MISSOES = 15
+MISSOES = len(missoes_carreira.MISSOES)
 CLUBES_POR_DIVISAO = rodadas.CLUBES - 1
 FORCA_INICIAL = 45.0
 FORCA_BOTS = {"C": 42.0, "B": 48.0, "A": 54.0}
@@ -107,6 +108,9 @@ def criar(db: Session, liga: Liga, aluno: Aluno, estado: str) -> Universo:
     economia.lancar(db, universo, "inicial", economia.CAIXA_INICIAL, "Caixa inicial do clube")
     _nova_fase(universo, 1, "C")
     db.flush()
+    from app.carreira import contexto  # importa universo: fica aqui para não dar ciclo
+
+    contexto.criar_temporada_passada(db, liga, universo)
     return universo
 
 
@@ -187,24 +191,71 @@ def registrar_entrega(db: Session, aluno: Aluno, pacote: Pacote) -> bool:
     universo = buscar(db, aluno, travar=True)
     if universo is None:
         return False
-    entrou = False
-    missoes = db.scalars(select(MissaoCarreira).where(MissaoCarreira.universo_id == universo.id)).all()
-    novata = all(m.rodada_id != pacote.rodada_id for m in missoes) and len(missoes) < MISSOES
-    if novata and missao_completa(pacote):
-        rodada = db.get(Rodada, pacote.rodada_id)
-        missao = MissaoCarreira(
-            universo_id=universo.id,
-            rodada_id=pacote.rodada_id,
-            ordem=len(missoes) + 1,
-            atrasada=rodada.status is not StatusRodada.ABERTA,
-        )
-        db.add(missao)
-        db.flush()
-        economia.pagar_entrega(db, universo, missao)
-        scouting.pagar_constancia(db, universo, missao)
-        entrou = True
+    entrou = missao_completa(pacote) and _enfileirar(db, universo, db.get(Rodada, pacote.rodada_id))
     processar(db, universo)  # também acerta o dinheiro da qualidade, se o XP subiu
     return entrou
+
+
+def _enfileirar(db: Session, universo: Universo, rodada: Rodada) -> bool:
+    missoes = db.scalars(select(MissaoCarreira).where(MissaoCarreira.universo_id == universo.id)).all()
+    if any(m.rodada_id == rodada.id for m in missoes) or len(missoes) >= MISSOES:
+        return False
+    missao = MissaoCarreira(
+        universo_id=universo.id,
+        rodada_id=rodada.id,
+        ordem=len(missoes) + 1,
+        atrasada=rodada.status is not StatusRodada.ABERTA,
+    )
+    db.add(missao)
+    db.flush()
+    db.refresh(missao)  # entregue_em vem do banco
+    economia.pagar_entrega(db, universo, missao)
+    scouting.pagar_constancia(db, universo, missao)
+    return True
+
+
+def festa(db: Session, universo: Universo, cor: str, lema: str) -> None:
+    """Missão 15: escolher a cor do uniforme comemorativo e o lema da torcida é a entrega."""
+    rodada = db.scalar(
+        select(Rodada).where(Rodada.liga_id == universo.liga_id, Rodada.numero == missoes_carreira.FESTA)
+    )
+    if rodada is None:
+        raise ErroApi("missao_nao_liberada")
+    universo.festa = {"cor": cor, "lema": lema}
+    _enfileirar(db, universo, rodada)
+    processar(db, universo)
+
+
+def missoes_do_aluno(db: Session, aluno: Aluno) -> list[dict]:
+    universo = buscar(db, aluno)
+    entregues = {}
+    if universo:
+        consulta = select(MissaoCarreira).where(MissaoCarreira.universo_id == universo.id)
+        entregues = {m.rodada_id: m for m in db.scalars(consulta)}
+    pacotes = {p.rodada_id: p for p in db.scalars(select(Pacote).where(Pacote.aluno_id == aluno.id))}
+    relatorios = {r.rodada_id: r for r in db.scalars(select(Relatorio).where(Relatorio.aluno_id == aluno.id))}
+    saida = []
+    for rodada in missoes_carreira.liberadas(db, aluno.clube.liga_id):
+        info = missoes_carreira.da_rodada(rodada)
+        pacote, relatorio, missao = pacotes.get(rodada.id), relatorios.get(rodada.id), entregues.get(rodada.id)
+        obtido, maximo = xp_das_missoes(db, aluno, [rodada.id]) if pacote else (0.0, 0.0)
+        saida.append(
+            {
+                "numero": rodada.numero,
+                "modulo": rodada.modulo,
+                "notebook": info.notebook,
+                "xp": rodada.valor_xp,
+                "prazo_aberto": rodada.status is StatusRodada.ABERTA,
+                "entregue": missao is not None,
+                "atrasada": bool(missao and missao.atrasada),
+                "tarefas_enviadas": sum(t.tentativas > 0 for t in pacote.tarefas) if pacote else 0,
+                "tarefas": len(pacote.tarefas) if pacote else None,
+                "xp_obtido": round(obtido, 1),
+                "xp_maximo": round(maximo, 1) if pacote else None,
+                "relatorio": None if relatorio is None else ("corrigido" if relatorio.nota is not None else "enviado"),
+            }
+        )
+    return saida
 
 
 def homologada(liga: Liga) -> bool:
@@ -270,7 +321,7 @@ def processar(db: Session, universo: Universo) -> int:
 
 
 # ------------------------------------------------------------ rodada
-def _time_do_aluno(db: Session, aluno: Aluno) -> elenco.Time:
+def time_do_aluno(db: Session, aluno: Aluno) -> elenco.Time:
     registros = db.scalars(select(Jogador).where(Jogador.clube_id == aluno.clube_id).order_by(Jogador.id))
     jogadores_ = [
         elenco.Jogador(
@@ -291,9 +342,9 @@ def _time_do_aluno(db: Session, aluno: Aluno) -> elenco.Time:
     return elenco.Time(id=0, jogadores=jogadores_, estilo="posse", faixa_fragil=0)
 
 
-def time_do_jogo(clube: ClubeCarreira, posicao_na_lista: int) -> elenco.Time:
-    """Elenco de um clube do jogo, gerado da semente (sempre o mesmo)."""
-    primeiro = ID_BOTS + 100 * posicao_na_lista
+def time_do_jogo(clube: ClubeCarreira) -> elenco.Time:
+    """Elenco de um clube do jogo, gerado da semente (sempre o mesmo, com os mesmos ids)."""
+    primeiro = ID_BOTS + 100 * clube.id
     jogadores_ = jogadores.gerar_elenco(gerador(clube.semente), clube.forca, primeiro_id=primeiro)
     return elenco.Time(id=clube.id, jogadores=jogadores_, estilo=clube.estilo, faixa_fragil=clube.faixa_fragil)
 
@@ -309,7 +360,7 @@ def _jogar(db: Session, universo: Universo, missao: MissaoCarreira) -> None:
     alvo = faixas.posicao(faixas.aproveitamento(obtido, maximo))
 
     clubes = {c.id: c for c in universo.clubes}
-    times = [_time_do_aluno(db, aluno)] + [time_do_jogo(clubes[i], k + 1) for k, i in enumerate(fase.clubes)]
+    times = [time_do_aluno(db, aluno)] + [time_do_jogo(clubes[i]) for i in fase.clubes]
     bonus = economia.BONUS_ANALISE[economia.nivel(universo, "analise")]
     forcas = [forca.forca_time(times[0].jogadores) + bonus] + [clubes[i].forca for i in fase.clubes]
 
@@ -445,12 +496,20 @@ def resumo(db: Session, universo: Universo) -> dict:
         "posicao_pelo_xp": faixas.posicao(aproveitamento),
         "situacao": situacao(db, universo),
         "caixa": universo.caixa,
+        "festa": universo.festa,
+        "festa_liberada": db.scalar(
+            select(func.count(Rodada.id)).where(
+                Rodada.liga_id == universo.liga_id, Rodada.numero == missoes_carreira.FESTA
+            )
+        )
+        > 0,
         "clubes": clubes,
         "tabela": _classificacao(fase, clubes),
         "jogos": jogos,
         "fases": [
             {"numero": f.numero, "divisao": f.divisao, "posicao_final": f.posicao_final, "subiu": f.subiu}
             for f in universo.fases
+            if f.numero > 0
         ],
     }
 
@@ -466,7 +525,7 @@ def jogo(db: Session, universo: Universo, jogo_id: int) -> dict:
     nomes = dict(db.execute(select(Jogador.id, Jogador.nome).where(Jogador.clube_id == universo.aluno.clube_id)).all())
     for lado in (registro.mandante, registro.visitante):
         if lado:
-            for j in time_do_jogo(rivais[fase.clubes[lado - 1]], lado).jogadores:
+            for j in time_do_jogo(rivais[fase.clubes[lado - 1]]).jogadores:
                 nomes[j.id] = j.nome
     return {
         "id": registro.id,

@@ -49,16 +49,21 @@ def _token_guardado() -> str | None:
         return None
 
 
-def conectar(token: str | None = None, url: str | None = None) -> None:
-    """Conecta ao jogo. Sem argumentos, pergunta o token sem deixá-lo gravado no notebook."""
+def conectar(token: str | None = None, url: str | None = None, missao: int | None = None) -> None:
+    """Conecta ao jogo. Sem argumentos, pergunta o token sem deixá-lo gravado no notebook.
+
+    No modo carreira, `missao` diz de qual missão são as tarefas deste notebook.
+    """
     global _servidor
     token = token or _token_guardado() or getpass("Cole o seu token da Liga da turma e tecle Enter: ")
     servidor = Servidor(token.strip(), url)
+    if missao is not None:
+        servidor.http.headers["X-Missao"] = str(int(missao))
     eu = servidor.pedir("GET", "eu").json()
     if eu.get("versao_minima", 1) > VERSAO_API:
         raise ErroLiga("Esta biblioteca está desatualizada. Rode de novo a célula de instalação e reinicie a sessão.")
     _servidor = servidor
-    print(f"Conectado: {eu['clube']}, na liga {eu['liga']}.")
+    print(f"Conectado: {eu['clube']}, na liga {eu['liga']}." + (f" Missão {missao}." if missao else ""))
     if eu["status_liga"] != "ativa":
         print("A liga não está em andamento agora, então ainda não há tarefas.")
 
@@ -206,3 +211,10 @@ def scouting(alvos, texto: str) -> None:
     r = _conectado().pedir("POST", "carreira/scouting", {"alvos": lista, "texto": str(texto)}).json()
     print(f"Relatório enviado com {len(r['alvos'])} alvo(s). Já dá para contratá-los no jogo, na aba Mercado.")
     print("Envie um relatório antes de cada missão: a sequência rende R$ 100 mil por missão e dados melhores.")
+
+
+def missao(numero: int) -> None:
+    """Troca a missão das próximas chamadas (modo carreira), sem conectar de novo."""
+    _conectado().http.headers["X-Missao"] = str(int(numero))
+    print(f"Agora as tarefas são da missão {int(numero)}.")
+

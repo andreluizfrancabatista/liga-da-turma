@@ -88,7 +88,8 @@
       "rodada": "Rodada",
       "campeonato": "Campeonato",
       "elenco": "Elenco",
-      "clube": "Meu clube"
+      "clube": "Meu clube",
+      "missoes": "Missões"
     },
     "rodada": {
       "nenhuma": "Nenhuma rodada aberta agora. Esta tela se atualiza sozinha quando o professor abrir uma.",
@@ -180,7 +181,9 @@
       "relatorios": "Relatórios",
       "xp": "XP e notas",
       "alunos": "Alunos",
-      "configuracoes": "Configurações"
+      "configuracoes": "Configurações",
+      "missoes": "Missões",
+      "carreiras": "Carreiras"
     }
   },
   "alunos": {
@@ -243,7 +246,12 @@
     "elenco_cheio": "O elenco já tem 30 jogadores. Venda alguém antes de contratar.",
     "elenco_minimo": "O elenco precisa de pelo menos 16 jogadores, com 2 goleiros.",
     "sem_analise": "Contratações acima de R$ 500 mil exigem um relatório de scouting, enviado pelo Colab, com este jogador entre os alvos.",
-    "alvos_invalidos": "Informe de 1 a {maximo} jogadores da base como alvos."
+    "alvos_invalidos": "Informe de 1 a {maximo} jogadores da base como alvos.",
+    "missao_nao_liberada": "Esta missão ainda não foi liberada pelo professor.",
+    "missao_no_jogo": "A Festa da torcida acontece no próprio jogo, na aba Carreira.",
+    "prazo_encerrado": "O prazo desta missão terminou. As tarefas ainda valem XP, mas o relatório não pode mais ser enviado.",
+    "tarefa_de_scouting": "Esta tarefa se completa sozinha quando você envia o primeiro relatório de scouting pelo notebook.",
+    "sem_missoes": "Todas as 15 missões já foram liberadas."
   },
   "rodadas": {
     "titulo": "Rodadas",
@@ -402,6 +410,14 @@
     "extra": {
       "titulo": "Extra: séries temporais e anomalias",
       "decisao": "Definir a carga de treino da semana"
+    },
+    "abertura": {
+      "titulo": "Abertura: o mercado",
+      "decisao": "-"
+    },
+    "festa": {
+      "titulo": "Festa da torcida",
+      "decisao": "-"
     }
   },
   "niveis": {
@@ -663,6 +679,14 @@
       "escolha": "Escolha um estado",
       "ajuda": "Só aparecem os estados que ninguém escolheu ainda. A escolha não muda depois.",
       "confirmar": "Começar a carreira"
+    },
+    "festa": {
+      "titulo": "Festa da torcida",
+      "texto": "A última missão é uma festa: sem conteúdo da disciplina e sem XP. Escolha a cor do uniforme comemorativo e o lema da torcida. Entregar a festa faz a rodada final acontecer, depois da homologação do professor.",
+      "cor": "Cor do uniforme comemorativo",
+      "lema": "Lema da torcida",
+      "enviar": "Fazer a festa",
+      "feita": "Festa feita! A rodada final acontece quando o professor homologar o semestre."
     }
   },
   "gestao": {
@@ -752,5 +776,50 @@
     "contratado": "{nome} foi contratado. Veja o elenco na aba Gestão.",
     "analisado": "analisado",
     "exige_analise": "Contratações acima de {valor} exigem um relatório de scouting com este jogador entre os alvos. Analise-o no notebook de scouting e envie o relatório pelo Colab."
+  },
+  "missoes": {
+    "titulo": "Missões",
+    "texto": "O professor libera as missões no ritmo da turma. Enviar todas as tarefas de uma missão, certas ou erradas, faz a próxima rodada do seu estadual acontecer. Reenviar para melhorar sobe o XP. Depois do prazo, a missão ainda vale XP, mas paga metade do dinheiro e o relatório fecha.",
+    "nenhuma": "Nenhuma missão liberada ainda. Enquanto isso, escolha o seu estado na aba Carreira.",
+    "xp": "{obtido} de {xp} XP",
+    "situacao": {
+      "entregue": "Entregue",
+      "entregue_atrasada": "Entregue com atraso",
+      "aberta": "Prazo aberto",
+      "prazo_encerrado": "Prazo encerrado: ainda vale XP"
+    },
+    "festa": "A Festa da torcida acontece na aba Carreira: escolha a cor do uniforme comemorativo e o lema da torcida.",
+    "prazo_encerrado": "O prazo desta missão terminou. As tarefas ainda valem XP e fazem a rodada acontecer, mas pagam metade do dinheiro, e o relatório não pode mais ser enviado."
+  },
+  "missoes_prof": {
+    "titulo": "Missões do semestre",
+    "texto": "Libere as missões no ritmo da turma. Uma missão liberada fica disponível até a homologação. Encerrar o prazo fecha o relatório e faz a entrega atrasada pagar metade do dinheiro, mas as tarefas continuam valendo XP. Alunos com estado escolhido: {alunos}.",
+    "liberar": "Liberar a missão {numero}: {modulo}",
+    "homologar": "Homologar o semestre",
+    "homologar_texto": "Faça isto depois de corrigir os relatórios. As rodadas finais são jogadas e as posições ficam definitivas. Esta ação não pode ser desfeita.",
+    "homologada": "Semestre homologado. As posições finais estão definidas.",
+    "numero": "Nº",
+    "modulo": "Módulo",
+    "liberada": "Liberada em",
+    "entregas": "Entregas",
+    "prazo": "Prazo",
+    "encerrar": "Encerrar prazo",
+    "encerrado": "Encerrado",
+    "encerrar_texto": "Encerrar o prazo da missão {numero}? O relatório fecha e as entregas a partir de agora pagam metade do dinheiro. As tarefas continuam valendo XP.",
+    "carreiras": "Estaduais da turma",
+    "sem_carreiras": "Nenhum aluno escolheu o estado ainda.",
+    "aluno": "Aluno",
+    "estado": "Estado",
+    "serie": "Série",
+    "missoes": "Missões",
+    "aproveitamento": "Aproveitamento",
+    "posicao": "Posição pelo XP",
+    "caixa": "Caixa",
+    "situacao": "Situação",
+    "situacoes": {
+      "pronta": "Em dia",
+      "aguardando_correcao": "Esperando correção",
+      "aguardando_homologacao": "Esperando homologação"
+    }
   }
 }

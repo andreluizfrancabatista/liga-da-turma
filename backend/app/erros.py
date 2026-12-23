@@ -43,6 +43,11 @@ CODIGOS = {
     "elenco_cheio": 409,
     "elenco_minimo": 409,
     "sem_analise": 409,
+    "missao_nao_liberada": 409,
+    "missao_no_jogo": 409,
+    "prazo_encerrado": 409,
+    "tarefa_de_scouting": 409,
+    "sem_missoes": 409,
     "alvos_invalidos": 422,
     "erro_interno": 500,
 }

@@ -112,7 +112,7 @@ def test_interface_traduz_todos_os_erros():
         pytest.skip("frontend não está nesta imagem")
     textos = json.loads(arquivo.read_text(encoding="utf-8"))
     assert set(CODIGOS) <= set(textos["erros"])
-    assert set(MODULOS) == set(textos["modulos"])
+    assert set(MODULOS) | {"abertura", "festa"} == set(textos["modulos"])  # as duas do modo carreira
 
 
 def cli(*args, entrada=""):

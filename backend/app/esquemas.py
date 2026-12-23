@@ -42,6 +42,8 @@ class ConfiguracoesLiga(Entrada):
     xp: dict[str, Annotated[int, Field(ge=0, le=1000)]] = Field(default_factory=lambda: dict(XP_PADRAO))
     # XP que equivale à nota 10, só como sugestão para o professor
     xp_referencia: int | None = Field(default=None, ge=1, le=100000)
+    # "carreira": cada aluno no seu estadual, com missões; "campeonato": o modo antigo, liga compartilhada
+    modo: Literal["campeonato", "carreira"] = "campeonato"
 
     @field_validator("xp")
     @classmethod
@@ -203,6 +205,7 @@ class LigaDoAluno(BaseModel):
     nome: str
     codigo: str
     status: str
+    modo: str = "campeonato"
 
 
 class EstadoAluno(BaseModel):
@@ -424,6 +427,9 @@ class RelatorioSaida(BaseModel):
 
 class AtividadeSaida(BaseModel):
     notebook: str
+    missao: int = 0  # número da rodada (no modo carreira, a missão)
+    modulo: str = ""
+    prazo_aberto: bool = True
     tarefas: list[TarefaSaida]
     decisao: DecisaoSaida
     relatorio: RelatorioSaida | None
@@ -532,3 +538,8 @@ class EscolherEstado(Entrada):
 class EnviarScouting(Entrada):
     alvos: Annotated[list[int], Field(min_length=1, max_length=10)]
     texto: Annotated[str, Field(max_length=4000)]
+
+
+class FestaDaTorcida(Entrada):
+    cor: Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]
+    lema: Annotated[str, Field(min_length=3, max_length=60)]

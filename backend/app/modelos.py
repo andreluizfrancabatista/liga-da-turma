@@ -10,7 +10,6 @@ from sqlalchemy import (
     DateTime,
     Enum,
     ForeignKey,
-    Index,
     MetaData,
     String,
     Text,
@@ -170,8 +169,6 @@ class Rodada(Base):
     __table_args__ = (
         UniqueConstraint("liga_id", "numero"),
         CheckConstraint("jornadas BETWEEN 1 AND 5", name="jornadas"),
-        # No máximo uma rodada em andamento por liga, garantido pelo próprio banco
-        Index("uq_rodada_em_andamento", "liga_id", unique=True, postgresql_where=text("status <> 'publicada'")),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -352,6 +349,7 @@ class Universo(Base):
     divisao: Mapped[str] = mapped_column(String(1), default="C")
     caixa: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
     departamentos: Mapped[dict] = mapped_column(JSONB, default=dict, server_default=text("'{}'::jsonb"))
+    festa: Mapped[dict | None] = mapped_column(JSONB)  # missão 15: cor do uniforme comemorativo e lema
     criado_em: Mapped[datetime] = mapped_column(server_default=func.now())
 
     aluno: Mapped["Aluno"] = relationship()

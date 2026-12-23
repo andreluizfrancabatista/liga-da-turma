@@ -48,6 +48,42 @@ function Situacao({ u }) {
   );
 }
 
+function Festa({ u, aoMudar }) {
+  const { ocupado, erro, executar } = useAcao();
+  const [cor, setCor] = useState('#FFC72C');
+  const [lema, setLema] = useState('');
+  if (!u.festa_liberada) return null;
+  if (u.festa) {
+    return (
+      <section className="painel festa" style={{ borderTopColor: u.festa.cor }}>
+        <h2>{t('carreira.festa.titulo')}</h2>
+        <p className="lema" style={{ color: u.festa.cor }}>{u.festa.lema}</p>
+        <p>{t('carreira.festa.feita')}</p>
+      </section>
+    );
+  }
+  const enviar = (evento) => {
+    evento.preventDefault();
+    executar(async () => aoMudar(await api('POST', 'aluno/carreira/festa', { cor, lema })));
+  };
+  return (
+    <form className="painel festa" onSubmit={enviar}>
+      <h2>{t('carreira.festa.titulo')}</h2>
+      <p>{t('carreira.festa.texto')}</p>
+      <div className="campo">
+        <label htmlFor="festa-cor">{t('carreira.festa.cor')}</label>
+        <input id="festa-cor" type="color" value={cor} onChange={(e) => setCor(e.target.value)} />
+      </div>
+      <div className="campo">
+        <label htmlFor="festa-lema">{t('carreira.festa.lema')}</label>
+        <input id="festa-lema" value={lema} minLength={3} maxLength={60} required onChange={(e) => setLema(e.target.value)} />
+      </div>
+      <Erro>{erro}</Erro>
+      <button disabled={ocupado}>{t('carreira.festa.enviar')}</button>
+    </form>
+  );
+}
+
 function Historico({ fases }) {
   const encerradas = fases.filter((f) => f.posicao_final !== null);
   if (encerradas.length === 0) return null;
@@ -66,7 +102,7 @@ function Historico({ fases }) {
   );
 }
 
-function Conteudo({ u }) {
+function Conteudo({ u, aoMudar }) {
   const [jogo, setJogo] = useState(null);
   const meuClube = u.clubes[0].id;
   const chave = `carreira-tabela-${u.estado}-${u.fase}`;
@@ -78,6 +114,7 @@ function Conteudo({ u }) {
   return (
     <>
       <Situacao u={u} />
+      <Festa u={u} aoMudar={aoMudar} />
       <section className="painel">
         <h2>{t('carreira.tabela', { serie: u.divisao })}</h2>
         <TabelaClassificacao linhas={u.tabela} meuClube={meuClube} anteriores={anteriores} atraso={300} />
@@ -98,5 +135,5 @@ export default function Carreira({ versao }) {
   const { dados, erro, setDados } = useDados('aluno/carreira', { versao, intervalo: 10000 });
   if (!dados) return erro ? <Erro>{erro}</Erro> : <p>{t('geral.carregando')}</p>;
   if (!dados.universo) return <EscolherEstado estados={dados.estados_livres} aoEscolher={setDados} />;
-  return <Conteudo key={`${dados.universo.fase}-${dados.universo.jogos.length}`} u={dados.universo} />;
+  return <Conteudo key={`${dados.universo.fase}-${dados.universo.jogos.length}`} u={dados.universo} aoMudar={setDados} />;
 }

@@ -58,8 +58,12 @@ def _pasta(modulo_id: str) -> Path:
     return PASTA / modulo_id.replace("-", "_")
 
 
+# Só existem no modo carreira (missões 1 e 15): não aparecem na lista de módulos do professor
+MODULOS_CARREIRA = ("abertura",)
+
+
 def disponivel(modulo_id: str) -> bool:
-    return modulo_id in MODULOS and (_pasta(modulo_id) / "modulo.yaml").exists()
+    return modulo_id in MODULOS + MODULOS_CARREIRA and (_pasta(modulo_id) / "modulo.yaml").exists()
 
 
 @lru_cache
