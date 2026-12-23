@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { api } from '../api.js';
+import { api, linkColab } from '../api.js';
 import { Erro, Janela, useAcao, useDados } from '../componentes.jsx';
 import { data, t } from '../i18n/index.js';
 
@@ -74,6 +74,30 @@ function Elenco({ elenco, aoMudar }) {
   );
 }
 
+function Scouting({ relatorios, sequencia }) {
+  return (
+    <section className="painel">
+      <h2>{t('gestao.scouting.titulo')}</h2>
+      <p>{t('gestao.scouting.texto')}</p>
+      <p><b>{t('gestao.scouting.sequencia', { total: sequencia })}</b></p>
+      <div className="botoes">
+        <a className="botao" href={linkColab('14-scouting.ipynb')} target="_blank" rel="noreferrer">{t('gestao.scouting.abrir')}</a>
+      </div>
+      {relatorios.length === 0 ? <p>{t('gestao.scouting.nenhum')}</p> : (
+        <ul className="relatorios-scouting">
+          {relatorios.map((r) => (
+            <li key={r.id}>
+              <small>{data(r.enviado_em)}</small>
+              <p>{r.texto}</p>
+              <p>{r.alvos.map((a) => `${a.nome} (${t(`elenco.posicoes.${a.posicao}`)})`).join(', ')}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 function Extrato({ linhas }) {
   return (
     <section className="painel">
@@ -107,6 +131,7 @@ export default function Gestao({ versao }) {
       </section>
       <Departamentos lista={dados.departamentos} caixa={dados.caixa} aoMudar={setDados} />
       <Elenco elenco={dados.elenco} aoMudar={setDados} />
+      <Scouting relatorios={dados.scouting} sequencia={dados.sequencia_scouting} />
       <Extrato linhas={dados.extrato} />
     </>
   );

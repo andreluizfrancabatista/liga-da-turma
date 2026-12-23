@@ -11,10 +11,11 @@ from sqlalchemy.orm import Session
 
 from app.carreira import economia, jogadores
 from app.erros import ErroApi
-from app.modelos import Jogador, Liga, Universo
+from app.modelos import Jogador, Liga, RelatorioScouting, Universo
 from app.simulacao.sementes import derivar
 
 POR_PAGINA = 50
+LIMITE_SEM_ANALISE = 500_000  # acima disso, só com relatório de scouting que analise o jogador
 ORDENS = {
     "valor": lambda a: a.valor,
     "reputacao": lambda a: a.reputacao,
@@ -58,6 +59,7 @@ def listar(
     pagina: int = 1,
 ) -> dict:
     contratados = {j.base_id for j in elenco(db, universo) if j.base_id}
+    vistos = analisados(db, universo)
     lista = [a for a in base(liga) if a.jogador.id not in contratados]
     if posicao:
         lista = [a for a in lista if a.jogador.posicao == posicao]
@@ -73,8 +75,14 @@ def listar(
         "total": len(lista),
         "pagina": max(1, pagina),
         "por_pagina": POR_PAGINA,
-        "jogadores": [a.publico() for a in lista[inicio : inicio + POR_PAGINA]],
+        "limite_sem_analise": LIMITE_SEM_ANALISE,
+        "jogadores": [a.publico() | {"analisado": a.jogador.id in vistos} for a in lista[inicio : inicio + POR_PAGINA]],
     }
+
+
+def analisados(db: Session, universo: Universo) -> set[int]:
+    consulta = select(RelatorioScouting.alvos).where(RelatorioScouting.universo_id == universo.id)
+    return {a for alvos in db.scalars(consulta) for a in alvos}
 
 
 def contratar(db: Session, liga: Liga, universo: Universo, base_id: int) -> Jogador:
@@ -84,6 +92,8 @@ def contratar(db: Session, liga: Liga, universo: Universo, base_id: int) -> Joga
         raise ErroApi("ja_contratado")
     if len(atual) >= economia.ELENCO_MAXIMO:
         raise ErroApi("elenco_cheio")
+    if atleta.valor > LIMITE_SEM_ANALISE and base_id not in analisados(db, universo):
+        raise ErroApi("sem_analise")
     if universo.caixa < atleta.valor:
         raise ErroApi("caixa_insuficiente")
     j = atleta.jogador

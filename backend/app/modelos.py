@@ -450,3 +450,15 @@ class LancamentoCarreira(Base):
     valor: Mapped[int] = mapped_column(BigInteger)
     descricao: Mapped[str] = mapped_column(String(120))
     criado_em: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class RelatorioScouting(Base):
+    """Relatório de scouting enviado pelo Colab: os alvos analisados e a justificativa do aluno."""
+
+    __tablename__ = "relatorio_scouting"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    universo_id: Mapped[int] = mapped_column(ForeignKey("universo.id", ondelete="CASCADE"), index=True)
+    alvos: Mapped[list] = mapped_column(JSONB)  # ids da base de jogadores
+    texto: Mapped[str]
+    enviado_em: Mapped[datetime] = mapped_column(server_default=func.now())

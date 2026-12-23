@@ -7,10 +7,12 @@ remova os que existem. Se for inevitável, aumente VERSAO_MINIMA para a bibliote
 import gzip
 from typing import Annotated
 
+import pandas as pd
 from fastapi import APIRouter, Header, Response
 
 from app import esquemas as s
 from app import estatisticas
+from app.carreira import economia, mercado, scouting
 from app.carreira import universo as carreira
 from app.dependencias import AlunoColab, Banco
 from app.erros import ErroApi
@@ -93,3 +95,54 @@ def entregar(codigo: str, dados: s.EnviarResposta, aluno: AlunoColab, db: Banco)
         ja_concluida=ja_concluida,
         decisao_liberada=not atividades.faltam_para_decidir(pacote),
     )
+
+
+# ------------------------------------------------------------ modo carreira (acrescentado na biblioteca 1.1)
+def _universo(db: Banco, aluno: Aluno, *, travar: bool = False):
+    universo = carreira.buscar(db, aluno, travar=travar)
+    if universo is None:
+        raise ErroApi("sem_universo")
+    return universo
+
+
+@rotas.get("/carreira")
+def ver_carreira(aluno: AlunoColab, db: Banco) -> dict:
+    universo = _universo(db, aluno)
+    return {
+        "estado": universo.estado,
+        "divisao": universo.divisao,
+        "caixa": universo.caixa,
+        "nivel_scouting": economia.nivel(universo, "scouting"),
+        "nivel_efetivo": scouting.nivel_efetivo(db, universo),
+        "sequencia": scouting.sequencia(db, universo),
+        "limite_sem_analise": mercado.LIMITE_SEM_ANALISE,
+        "tabelas": ["mercado", "temporadas", "elenco"],
+    }
+
+
+@rotas.get("/carreira/dados/{nome}")
+def dados_da_carreira(
+    nome: str, aluno: AlunoColab, db: Banco, accept_encoding: Annotated[str, Header()] = ""
+) -> Response:
+    consumir("dados-carreira", aluno.id, 120, 300)
+    universo = _universo(db, aluno)
+    if nome == "elenco":
+        conteudo = scouting.csv(pd.DataFrame(mercado.elenco_publico(db, universo)))
+    else:
+        tabelas = scouting.tabelas(db, aluno.clube.liga, universo)
+        if nome not in tabelas:
+            raise ErroApi("nao_encontrado")
+        conteudo = scouting.csv(tabelas[nome])
+    if "gzip" in accept_encoding:
+        cabecalhos = {"Content-Encoding": "gzip", "Vary": "Accept-Encoding"}
+        return Response(gzip.compress(conteudo, mtime=0), media_type="text/csv; charset=utf-8", headers=cabecalhos)
+    return Response(conteudo, media_type="text/csv; charset=utf-8")
+
+
+@rotas.post("/carreira/scouting", status_code=201)
+def enviar_scouting(dados: s.EnviarScouting, aluno: AlunoColab, db: Banco) -> dict:
+    consumir("scouting", aluno.id, 30, 300)
+    universo = _universo(db, aluno, travar=True)
+    relatorio = scouting.enviar(db, aluno.clube.liga, universo, dados.alvos, dados.texto)
+    db.commit()
+    return {"id": relatorio.id, "alvos": relatorio.alvos, "sequencia": scouting.sequencia(db, universo)}

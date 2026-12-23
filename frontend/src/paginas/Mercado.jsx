@@ -84,7 +84,10 @@ export default function Mercado({ versao }) {
               <tbody>
                 {dados.jogadores.map((j) => (
                   <tr key={j.id} className="clicavel" onClick={() => setFicha(j)}>
-                    <td><button type="button" className="link" onClick={() => setFicha(j)}>{j.nome}</button></td>
+                    <td>
+                      <button type="button" className="link" onClick={() => setFicha(j)}>{j.nome}</button>
+                      {j.analisado && <span className="etiqueta">{t('mercado.analisado')}</span>}
+                    </td>
                     <td>{t(`elenco.posicoes.${j.posicao}`)}</td><td className="numero">{j.idade}</td>
                     <td className="numero">{j.reputacao.toLocaleString('pt-BR')}</td>
                     <td className="numero">{j.historico.at(-1).gols}</td>
@@ -103,11 +106,15 @@ export default function Mercado({ versao }) {
       )}
       {ficha && (
         <Janela larga titulo={ficha.nome} aoFechar={() => setFicha(null)}
-          acao={t('mercado.contratar', { valor: reais.format(ficha.valor) })} aoConfirmar={contratar}>
+          acao={t('mercado.contratar', { valor: reais.format(ficha.valor) })}
+          aoConfirmar={ficha.valor > dados.limite_sem_analise && !ficha.analisado ? undefined : contratar}>
           <p>{t('mercado.ficha', { posicao: t(`elenco.posicoes.${ficha.posicao}`), idade: ficha.idade, altura: ficha.altura_cm, peso: ficha.peso_kg, pe: ficha.pe })}</p>
           <p>{t('mercado.preco', { valor: reais.format(ficha.valor), salario: reais.format(ficha.salario), reputacao: ficha.reputacao.toLocaleString('pt-BR') })}</p>
           <Historico jogador={ficha} />
           <p><small>{t('mercado.dica')}</small></p>
+          {ficha.valor > dados.limite_sem_analise && !ficha.analisado && (
+            <p className="aviso">{t('mercado.exige_analise', { valor: reais.format(dados.limite_sem_analise) })}</p>
+          )}
         </Janela>
       )}
     </section>

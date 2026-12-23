@@ -42,6 +42,8 @@ CODIGOS = {
     "ja_contratado": 409,
     "elenco_cheio": 409,
     "elenco_minimo": 409,
+    "sem_analise": 409,
+    "alvos_invalidos": 422,
     "erro_interno": 500,
 }
 

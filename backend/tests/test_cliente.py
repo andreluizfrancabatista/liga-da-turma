@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+from sqlalchemy import select
 
 from app import modulos
 from tests.conftest import RAIZ, entrar, navegador
@@ -121,3 +122,39 @@ def test_notebooks_em_dia():
         celulas = json.loads(gerador.gerar()[modulo.notebook])["cells"]
         explorar = "".join("".join(c["source"]) for c in celulas)
         assert any(f"liga.dados('{t}')" in explorar for t in modulo.tabelas)
+
+
+def test_carreira_pela_biblioteca(conectada, db, capsys, monkeypatch):
+    from app.carreira import universo as carreira
+    from app.modelos import Aluno, Liga
+
+    _, token = conectada
+    biblioteca.conectar(token)
+    with pytest.raises(biblioteca.ErroLiga, match="escolheu o seu estado"):
+        biblioteca.carreira()
+    aluno = db.scalar(select(Aluno))
+    carreira.criar(db, db.get(Liga, aluno.clube.liga_id), aluno, "MG")
+    db.commit()
+
+    biblioteca.carreira()
+    assert "Estadual de MG" in capsys.readouterr().out
+    base, temps, elenco = biblioteca.mercado(), biblioteca.temporadas(), biblioteca.meu_elenco()
+    assert len(base) == 2000 and "id" in temps and len(elenco) == 18
+    with pytest.raises(biblioteca.ErroLiga, match="justificativa"):
+        biblioteca.scouting([1], "curto")
+    with pytest.raises(biblioteca.ErroLiga, match="ids de jogadores"):
+        biblioteca.scouting([99999], "Uma justificativa com tamanho suficiente.")
+    biblioteca.scouting(base["id"].head(3), "Os três mais caros, só para testar o envio.")
+    assert "3 alvo(s)" in capsys.readouterr().out
+
+    # O notebook do scouting roda de ponta a ponta com a base de nível 1
+    spec = importlib.util.spec_from_file_location("gerar", PROJETO / "notebooks/gerar.py")
+    gerador = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gerador)
+    celulas = json.loads(gerador.gerar()["14-scouting.ipynb"])["cells"]
+    espaco = {"liga": biblioteca, "pd": pd, "np": np}
+    for celula in celulas:
+        fonte = "".join(celula["source"])
+        if celula["cell_type"] == "code" and "%pip" not in fonte:
+            exec(fonte, espaco)  # noqa: S102 - código do próprio projeto
+    assert "Relatório enviado com 3 alvo(s)" in capsys.readouterr().out

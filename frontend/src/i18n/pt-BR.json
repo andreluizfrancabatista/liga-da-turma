@@ -241,7 +241,9 @@
     "nivel_maximo": "Este departamento já está no nível máximo.",
     "ja_contratado": "Este jogador já é do seu clube.",
     "elenco_cheio": "O elenco já tem 30 jogadores. Venda alguém antes de contratar.",
-    "elenco_minimo": "O elenco precisa de pelo menos 16 jogadores, com 2 goleiros."
+    "elenco_minimo": "O elenco precisa de pelo menos 16 jogadores, com 2 goleiros.",
+    "sem_analise": "Contratações acima de R$ 500 mil exigem um relatório de scouting, enviado pelo Colab, com este jogador entre os alvos.",
+    "alvos_invalidos": "Informe de 1 a {maximo} jogadores da base como alvos."
   },
   "rodadas": {
     "titulo": "Rodadas",
@@ -685,7 +687,7 @@
       },
       "scouting": {
         "nome": "Scouting",
-        "efeito": "Libera mais dados da base de jogadores no Colab, com menos ruído."
+        "efeito": "Mais colunas e menos erro na base que você baixa no Colab. Três relatórios seguidos valem um nível a mais."
       },
       "base": {
         "nome": "Academia de base",
@@ -711,11 +713,18 @@
     "vender": "Vender",
     "vender_titulo": "Vender {nome}?",
     "vender_texto": "O clube recebe {valor} (metade do valor de mercado). Esta ação não pode ser desfeita.",
-    "extrato": "Extrato"
+    "extrato": "Extrato",
+    "scouting": {
+      "titulo": "Relatórios de scouting",
+      "texto": "Rode o notebook de scouting no Colab antes de cada missão. Cada relatório enviado entre uma missão e outra rende R$ 100 mil, e os jogadores analisados ficam liberados para contratações acima de R$ 500 mil.",
+      "sequencia": "Missões seguidas com relatório: {total}",
+      "abrir": "Abrir o notebook de scouting",
+      "nenhum": "Nenhum relatório enviado ainda."
+    }
   },
   "mercado": {
     "titulo": "Mercado de jogadores",
-    "texto": "A base tem 2.000 jogadores fictícios, a mesma para a turma toda. O preço segue a reputação, que nem sempre acerta: analise os dados no Colab para achar os jogadores que valem mais do que custam.",
+    "texto": "A base tem 2.000 jogadores fictícios, a mesma para a turma toda. O preço segue a reputação, que nem sempre acerta: analise os dados no notebook de scouting para achar os jogadores que valem mais do que custam.",
     "caixa": "Caixa disponível: {valor}",
     "todas": "Todas",
     "idade_maxima": "Idade máxima",
@@ -740,6 +749,8 @@
     "lesoes": "Lesões",
     "dica": "A reputação exagera os gols e a juventude e ignora os minutos jogados. Compare os números por 90 minutos antes de decidir.",
     "contratar": "Contratar por {valor}",
-    "contratado": "{nome} foi contratado. Veja o elenco na aba Gestão."
+    "contratado": "{nome} foi contratado. Veja o elenco na aba Gestão.",
+    "analisado": "analisado",
+    "exige_analise": "Contratações acima de {valor} exigem um relatório de scouting com este jogador entre os alvos. Analise-o no notebook de scouting e envie o relatório pelo Colab."
   }
 }

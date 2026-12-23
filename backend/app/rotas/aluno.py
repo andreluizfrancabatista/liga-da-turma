@@ -5,7 +5,7 @@ from fastapi import APIRouter, Request, Response, UploadFile
 from sqlalchemy import delete, select
 
 from app import esquemas as s
-from app.carreira import economia, mercado
+from app.carreira import economia, mercado, scouting
 from app.carreira import universo as carreira
 from app.dados.estados import ESTADOS
 from app.dependencias import COOKIE_ALUNO, AlunoAtual, Banco, Ip, apagar_cookie, definir_cookie
@@ -319,6 +319,8 @@ def ver_gestao(aluno: AlunoAtual, db: Banco) -> dict:
         "departamentos": economia.departamentos(universo),
         "elenco": mercado.elenco_publico(db, universo),
         "extrato": economia.extrato(db, universo),
+        "scouting": scouting.listar(db, aluno.clube.liga, universo),
+        "sequencia_scouting": scouting.sequencia(db, universo),
     }
 
 

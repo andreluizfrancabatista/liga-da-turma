@@ -396,3 +396,7 @@ tr.clicavel { cursor: pointer; }
 tr.clicavel:hover { background: #eef3ff; }
 button.link { padding: 0; border: 0; background: none; color: var(--azul); text-decoration: underline; text-transform: none; letter-spacing: 0; font: inherit; cursor: pointer; }
 button.pequeno { padding: .2rem .6rem; font-size: .85rem; }
+.relatorios-scouting { list-style: none; padding: 0; display: grid; gap: .75rem; }
+.relatorios-scouting li { padding: .6rem .8rem; border-left: .35rem solid var(--amarelo); background: #f4f6fb; }
+.relatorios-scouting p { margin: .25rem 0; }
+td .etiqueta { margin-left: .4rem; }

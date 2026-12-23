@@ -259,6 +259,10 @@ def montar(modulo: dict) -> dict:
         fim += "\n\nPara baixar um gráfico, salve a figura e use a pasta de arquivos, à esquerda no Colab."
     texto(fim)
     codigo("liga.tarefas()")
+    return _notebook(celulas)
+
+
+def _notebook(celulas: list[dict]) -> dict:
     for n, celula in enumerate(celulas, 1):
         celula["id"] = f"celula-{n:02d}"
         celula["source"] = celula["source"].splitlines(keepends=True)
@@ -274,8 +278,72 @@ def montar(modulo: dict) -> dict:
     }
 
 
+def montar_scouting() -> dict:
+    """O notebook do departamento de scouting: rodado antes de cada missão, no modo carreira."""
+    celulas = []
+
+    def texto(conteudo: str) -> None:
+        celulas.append({"cell_type": "markdown", "metadata": {}, "source": conteudo})
+
+    def codigo(conteudo: str) -> None:
+        celulas.append(
+            {"cell_type": "code", "execution_count": None, "metadata": {}, "outputs": [], "source": conteudo}
+        )
+
+    texto(
+        "# Liga da turma: Departamento de scouting\n\n"
+        "Este notebook é a automação do seu scouting. Salve uma cópia sua em **Arquivo > Salvar uma cópia no "
+        "Drive** e rode tudo **antes de cada missão**: cada relatório enviado entre uma missão e outra rende "
+        "R$ 100 mil, e três seguidos melhoram os dados que o olheiro entrega.\n\n"
+        "Contratações acima de R$ 500 mil só são liberadas para jogadores que estejam entre os alvos de um "
+        "relatório seu. Nenhuma contratação importante acontece sem análise de dados."
+    )
+    codigo(INSTALAR)
+    texto("## O seu clube")
+    codigo("liga.carreira()\nelenco = liga.meu_elenco()\nelenco")
+    texto(
+        "## A base de jogadores\n\n"
+        "`mercado` tem um jogador por linha; `temporadas`, um jogador por temporada. Junte as duas pela coluna "
+        "`id`. As colunas dependem do nível do seu scouting, e os números do olheiro têm erro: quanto maior o "
+        "nível, menor o erro."
+    )
+    codigo("base = liga.mercado()\ntemps = liga.temporadas()\nbase.head()")
+    texto(
+        "## Indicadores\n\n"
+        "A reputação (e o preço) exagera os gols e a juventude e ignora os minutos jogados. Compare por 90 "
+        "minutos e desconfie de quem jogou pouco."
+    )
+    codigo(
+        "por_jogador = temps.groupby('id')[['minutos', 'gols', 'assistencias']].sum().reset_index()\n"
+        "dados = base.merge(por_jogador, on='id')\n"
+        "dados = dados[dados['minutos'] >= 900].copy()\n"
+        "dados['gols_90'] = dados['gols'] / dados['minutos'] * 90\n"
+        "dados['valor_mi'] = dados['valor'] / 1e6\n"
+        "dados.sort_values('gols_90', ascending=False).head(10)"
+    )
+    texto(
+        "## A sua análise\n\n"
+        "Escolha uma posição que o seu elenco precisa reforçar, crie os indicadores que fazem sentido para ela "
+        "e encontre jogadores bons e baratos. Use o que aprendeu nos módulos: limpeza, gráficos, correlação, "
+        "modelos."
+    )
+    codigo("# Seu código\n\ncandidatos = dados[dados['posicao'] == 'ATA']\ncandidatos.head()")
+    texto(
+        "## O relatório\n\n"
+        "Informe os `id` dos jogadores analisados (até 10) e explique, em poucas linhas, por que eles. Depois, "
+        "contrate pelo jogo, na aba **Mercado**."
+    )
+    codigo(
+        "alvos = candidatos['id'].head(3)\n"
+        'justificativa = "Escreva aqui, em poucas linhas, por que estes jogadores."\n'
+        "liga.scouting(alvos, justificativa)"
+    )
+    return _notebook(celulas)
+
+
 def gerar() -> dict[str, str]:
-    return {nome: json.dumps(montar(m), ensure_ascii=False, indent=1) + "\n" for nome, m in MODULOS.items()}
+    notebooks = {nome: montar(m) for nome, m in MODULOS.items()} | {"14-scouting.ipynb": montar_scouting()}
+    return {nome: json.dumps(n, ensure_ascii=False, indent=1) + "\n" for nome, n in notebooks.items()}
 
 
 if __name__ == "__main__":

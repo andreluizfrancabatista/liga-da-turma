@@ -113,7 +113,10 @@ def _reputacao(rng: np.random.Generator, j: Jogador, n: float, historico: list[d
     esperado = GOLS_90[j.posicao] * 0.85
     vitrine = 14 * (gols_jogo - esperado) + 2.5 * min(ultima["gols"], 20) / 20 * (j.posicao in ("MEI", "ATA"))
     juventude = 0.5 * (25 - j.idade)
-    return float(np.clip(n + vitrine + juventude + rng.normal(0, 3.5), 20, 95))
+    bruta = n + vitrine + juventude + rng.normal(0, 3.5)
+    if bruta > 85:  # comprime o topo em vez de cortar: os craques não ficam todos com o mesmo preço
+        bruta = 85 + 10 * float(np.tanh((bruta - 85) / 10))
+    return float(max(20.0, bruta))
 
 
 # Nota de cada posição com nível 0 (o perfil médio de elenco.MEDIAS). O nível soma direto na nota.

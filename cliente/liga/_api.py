@@ -16,6 +16,9 @@ MENSAGENS = {
     "nao_encontrado": "Não encontrei isso nesta rodada. Confira o nome com liga.tarefas() e liga.tabelas().",
     "dados_invalidos": "O servidor não conseguiu ler a resposta. Confira se não há valores infinitos.",
     "muitas_tentativas": "Muitos envios seguidos. Espere {minutos} min e tente de novo.",
+    "sem_universo": "Você ainda não escolheu o seu estado. Escolha na aba Carreira do jogo.",
+    "alvos_invalidos": "Informe de 1 a {maximo} ids de jogadores da base (coluna id de liga.mercado()).",
+    "relatorio_curto": "Escreva uma justificativa um pouco maior: por que estes jogadores?",
 }
 
 

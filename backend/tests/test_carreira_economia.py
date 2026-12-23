@@ -93,6 +93,9 @@ def test_contratar_e_vender(prof, liga, ana_mg, db):
     assert all(j["id"] != barato["id"] for j in lista)
 
     caro = ana_mg.web.get("aluno/carreira/mercado").json()["jogadores"][0]
+    assert ana_mg.web.post(f"aluno/carreira/mercado/{caro['id']}").json()["erro"] == "sem_analise"
+    texto = "Analisado no notebook: o melhor da base, mas caro demais para o caixa de agora."
+    ana_mg.colab.post("colab/carreira/scouting", json={"alvos": [caro["id"]], "texto": texto})
     assert ana_mg.web.post(f"aluno/carreira/mercado/{caro['id']}").json()["erro"] == "caixa_insuficiente"
 
     antes = g["caixa"]

@@ -527,3 +527,8 @@ class XpDaLiga(BaseModel):
 # ------------------------------------------------------------ modo carreira
 class EscolherEstado(Entrada):
     estado: Annotated[str, Field(min_length=2, max_length=2)]
+
+
+class EnviarScouting(Entrada):
+    alvos: Annotated[list[int], Field(min_length=1, max_length=10)]
+    texto: Annotated[str, Field(max_length=4000)]

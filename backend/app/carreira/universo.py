@@ -16,7 +16,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.carreira import economia, faixas, forca, jogadores, rodadas
+from app.carreira import economia, faixas, forca, jogadores, rodadas, scouting
 from app.dados import clubes_bots, escudos
 from app.dados.estados import ESTADOS
 from app.erros import ErroApi
@@ -201,6 +201,7 @@ def registrar_entrega(db: Session, aluno: Aluno, pacote: Pacote) -> bool:
         db.add(missao)
         db.flush()
         economia.pagar_entrega(db, universo, missao)
+        scouting.pagar_constancia(db, universo, missao)
         entrou = True
     processar(db, universo)  # também acerta o dinheiro da qualidade, se o XP subiu
     return entrou

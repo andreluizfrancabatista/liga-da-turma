@@ -5,6 +5,7 @@ import os
 from getpass import getpass
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from liga._api import VERSAO_API, ErroLiga, Servidor
@@ -160,3 +161,48 @@ def enviar(codigo: str, resposta) -> None:
             print(f"Você já tinha acertado esta tarefa. Os seus {_xp(r['xp'])} XP continuam valendo.")
     if r["decisao_liberada"]:
         print("A decisão do clube está liberada na aba Rodada do jogo.")
+
+
+# ------------------------------------------------------------ modo carreira
+def _csv_carreira(nome: str) -> pd.DataFrame:
+    return pd.read_csv(io.BytesIO(_conectado().pedir("GET", f"carreira/dados/{nome}").content))
+
+
+def carreira() -> None:
+    """Mostra a situação do seu clube: estado, série, caixa e o nível do scouting."""
+    c = _conectado().pedir("GET", "carreira").json()
+    caixa = f"R$ {c['caixa']:,.0f}".replace(",", ".")
+    linhas = [
+        f"### Estadual de {c['estado']}, Série {c['divisao']}",
+        f"- Caixa: {caixa}",
+        f"- Scouting: nível {c['nivel_scouting']} (efetivo {c['nivel_efetivo']}, com a sequência de relatórios)",
+        f"- Relatórios seguidos, uma missão após a outra: {c['sequencia']}",
+        f"- Contratações acima de R$ {c['limite_sem_analise']:,.0f} exigem relatório com o jogador entre os alvos."
+        .replace(",", "."),
+    ]
+    _mostrar("\n".join(linhas))
+
+
+def mercado() -> pd.DataFrame:
+    """A base de jogadores, um por linha. As colunas dependem do nível do seu scouting."""
+    return _csv_carreira("mercado")
+
+
+def temporadas() -> pd.DataFrame:
+    """As estatísticas de cada jogador por temporada. Junte com o mercado pela coluna `id`."""
+    return _csv_carreira("temporadas")
+
+
+def meu_elenco() -> pd.DataFrame:
+    """O elenco do seu clube, com valor e salário."""
+    return _csv_carreira("elenco")
+
+
+def scouting(alvos, texto: str) -> None:
+    """Envia um relatório de scouting: os ids dos jogadores analisados (até 10) e a sua justificativa."""
+    if isinstance(alvos, (int, np.integer)):
+        alvos = [alvos]
+    lista = [int(a) for a in (alvos.tolist() if hasattr(alvos, "tolist") else alvos)]
+    r = _conectado().pedir("POST", "carreira/scouting", {"alvos": lista, "texto": str(texto)}).json()
+    print(f"Relatório enviado com {len(r['alvos'])} alvo(s). Já dá para contratá-los no jogo, na aba Mercado.")
+    print("Envie um relatório antes de cada missão: a sequência rende R$ 100 mil por missão e dados melhores.")
