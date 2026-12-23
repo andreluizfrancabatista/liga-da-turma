@@ -33,7 +33,7 @@ function Historico({ jogador }) {
 
 /** A base de jogadores da turma: filtros, ficha com histórico e contratação. */
 export default function Mercado({ versao }) {
-  const [filtros, setFiltros] = useState({ posicao: '', idade_maxima: '', valor_maximo: '', nome: '', ordem: 'valor', pagina: 1 });
+  const [filtros, setFiltros] = useState({ posicao: '', idade_maxima: '', valor_maximo: '', nome: '', ordem: 'valor', decrescente: 'true', pagina: 1 });
   const consulta = new URLSearchParams(Object.entries(filtros).filter(([, v]) => v !== '')).toString();
   const { dados, erro } = useDados(`aluno/carreira/mercado?${consulta}`, { versao });
   const [ficha, setFicha] = useState(null);
@@ -64,6 +64,12 @@ export default function Mercado({ versao }) {
         <label>{t('mercado.ordem')}
           <select name="ordem" value={filtros.ordem} onChange={mudar}>
             {['valor', 'reputacao', 'idade', 'nome'].map((o) => <option key={o} value={o}>{t(`mercado.ordens.${o}`)}</option>)}
+          </select>
+        </label>
+        <label>{t('mercado.sentido')}
+          <select name="decrescente" value={filtros.decrescente} onChange={mudar}>
+            <option value="true">{t('mercado.decrescente')}</option>
+            <option value="false">{t('mercado.crescente')}</option>
           </select>
         </label>
       </div>

@@ -114,8 +114,14 @@ def test_editar_clube(liga):
 def test_escudo(liga):
     cliente, r = entrar(liga["codigo"])
     inicial = r.json()["clube"]["escudo"]
-    assert set(inicial) == {"forma", "padrao", "simbolo", "cor_simbolo"}
-    escudo = {"forma": "losango", "padrao": "xadrez", "simbolo": "coruja", "cor_simbolo": "preto"}
+    assert set(inicial) == {"forma", "padrao", "simbolo", "cor_simbolo", "tamanho_simbolo"}
+    escudo = {
+        "forma": "losango",
+        "padrao": "xadrez",
+        "simbolo": "coruja",
+        "cor_simbolo": "preto",
+        "tamanho_simbolo": "maior",
+    }
     dados = {"nome": r.json()["clube"]["nome"], "cor_primaria": "#4A2C82", "cor_secundaria": "#FFFFFF"}
     assert cliente.put("aluno/clube", json=dados | {"escudo": escudo}).json()["clube"]["escudo"] == escudo
     # Sem o escudo (tela antiga), o atual fica como está
@@ -126,7 +132,17 @@ def test_escudo(liga):
     for cor in ("#12345", "azul", "#GGGGGG", "1F6FFF"):
         errado = cliente.put("aluno/clube", json=dados | {"escudo": {**escudo, "cor_simbolo": cor}})
         assert errado.json()["erro"] == "dados_invalidos", cor
-    for errado in ({**escudo, "forma": "triangulo"}, {**escudo, "extra": 1}, {"forma": "losango"}):
+    # Escudo salvo pela tela de antes, sem o tamanho: fica no tamanho atual
+    sem_tamanho = {k: v for k, v in escudo.items() if k != "tamanho_simbolo"}
+    salvo = cliente.put("aluno/clube", json=dados | {"escudo": sem_tamanho}).json()["clube"]["escudo"]
+    assert salvo["tamanho_simbolo"] == "atual"
+    cliente.put("aluno/clube", json=dados | {"escudo": escudo})
+    for errado in (
+        {**escudo, "forma": "triangulo"},
+        {**escudo, "extra": 1},
+        {"forma": "losango"},
+        {**escudo, "tamanho_simbolo": "enorme"},
+    ):
         assert cliente.put("aluno/clube", json=dados | {"escudo": errado}).json()["erro"] == "dados_invalidos"
     assert all(
         set(c["escudo"]) == set(escudo) for c in cliente.get("aluno/campeonato").json()["tabela"] for c in [c["clube"]]

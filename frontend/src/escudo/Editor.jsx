@@ -47,6 +47,10 @@ export default function EditorEscudo({ clube, escudo, aoMudar }) {
               onChange={(evento) => mudar('cor_simbolo')(evento.target.value.toUpperCase())} />
           </div>
         )}
+        {escudo.simbolo !== 'nenhum' && (
+          <Pecas nome="tamanho_simbolo" grupo="tamanhos" opcoes={['menor', 'atual', 'maior']} valor={escudo.tamanho_simbolo ?? 'atual'}
+            aoMudar={mudar('tamanho_simbolo')} desenhar={(tamanho_simbolo) => <Escudo clube={clube} escudo={{ ...escudo, tamanho_simbolo }} />} />
+        )}
       </div>
     </div>
   );

@@ -42,10 +42,14 @@ export function corDoSimbolo(clube, escudo) {
  * Escudo do clube. `escudo` substitui o do clube (prévia do editor). O símbolo é uma imagem branca com fundo
  * transparente, usada como máscara: assim ele aparece na cor escolhida.
  */
+// Lado do símbolo no escudo (100 x 120), sempre centrado no mesmo ponto
+export const TAMANHOS_SIMBOLO = { menor: 42, atual: 52, maior: 62 };
+
 export function Escudo({ clube, escudo = clube.escudo, tamanho, titulo }) {
   const base = useId().replace(/[^a-zA-Z0-9]/g, '');
   const forma = FORMAS[escudo?.forma] ?? FORMAS.classico;
   const simbolo = escudo?.simbolo && escudo.simbolo !== 'nenhum' ? escudo.simbolo : null;
+  const lado = TAMANHOS_SIMBOLO[escudo?.tamanho_simbolo] ?? TAMANHOS_SIMBOLO.atual;
   return (
     <svg className={tamanho ? `escudo escudo-${tamanho}` : 'escudo'} viewBox="0 0 100 120" role={titulo ? 'img' : undefined}
       aria-label={titulo} aria-hidden={titulo ? undefined : true}>
@@ -53,7 +57,7 @@ export function Escudo({ clube, escudo = clube.escudo, tamanho, titulo }) {
         <clipPath id={`${base}f`}><path d={forma} /></clipPath>
         {simbolo && (
           <mask id={`${base}s`} maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="120">
-            <image href={arte(`escudo/simbolos/${simbolo}.png`)} x="24" y="32" width="52" height="52" />
+            <image href={arte(`escudo/simbolos/${simbolo}.png`)} x={50 - lado / 2} y={58 - lado / 2} width={lado} height={lado} />
           </mask>
         )}
       </defs>
