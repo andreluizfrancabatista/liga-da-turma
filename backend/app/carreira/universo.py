@@ -16,7 +16,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.carreira import faixas, forca, jogadores, rodadas
+from app.carreira import economia, faixas, forca, jogadores, rodadas
 from app.dados import clubes_bots, escudos
 from app.dados.estados import ESTADOS
 from app.erros import ErroApi
@@ -98,24 +98,13 @@ def criar(db: Session, liga: Liga, aluno: Aluno, estado: str) -> Universo:
         )
     db.flush()
 
-    # O elenco inicial do aluno: 18 jogadores modestos
+    # O elenco inicial do aluno: 18 jogadores modestos. O caixa começa pequeno e os departamentos no nível 1.
     db.execute(delete(Jogador).where(Jogador.clube_id == aluno.clube_id))
     rng = gerador(derivar(liga.segredo, "carreira", "elenco-inicial", aluno.id))
-    for j in jogadores.gerar_elenco(rng, FORCA_INICIAL):
-        db.add(
-            Jogador(
-                clube_id=aluno.clube_id,
-                numero=j.numero,
-                nome=j.nome,
-                posicao=j.posicao,
-                idade=j.idade,
-                altura_cm=j.altura_cm,
-                peso_kg=j.peso_kg,
-                pe=j.pe,
-                atributos=j.atributos,
-                propensao_oculta=j.propensao,
-            )
-        )
+    db.add_all(economia.elenco_inicial(rng, aluno.clube_id, FORCA_INICIAL))
+    universo.departamentos = dict.fromkeys(economia.DEPARTAMENTOS, 1)
+    universo.caixa = 0
+    economia.lancar(db, universo, "inicial", economia.CAIXA_INICIAL, "Caixa inicial do clube")
     _nova_fase(universo, 1, "C")
     db.flush()
     return universo
@@ -196,15 +185,25 @@ def missao_completa(pacote: Pacote) -> bool:
 def registrar_entrega(db: Session, aluno: Aluno, pacote: Pacote) -> bool:
     """Chamado depois de cada envio de tarefa. Devolve True se a missão acabou de entrar na fila."""
     universo = buscar(db, aluno, travar=True)
-    if universo is None or not missao_completa(pacote):
+    if universo is None:
         return False
+    entrou = False
     missoes = db.scalars(select(MissaoCarreira).where(MissaoCarreira.universo_id == universo.id)).all()
-    if any(m.rodada_id == pacote.rodada_id for m in missoes) or len(missoes) >= MISSOES:
-        return False
-    db.add(MissaoCarreira(universo_id=universo.id, rodada_id=pacote.rodada_id, ordem=len(missoes) + 1))
-    db.flush()
-    processar(db, universo)
-    return True
+    novata = all(m.rodada_id != pacote.rodada_id for m in missoes) and len(missoes) < MISSOES
+    if novata and missao_completa(pacote):
+        rodada = db.get(Rodada, pacote.rodada_id)
+        missao = MissaoCarreira(
+            universo_id=universo.id,
+            rodada_id=pacote.rodada_id,
+            ordem=len(missoes) + 1,
+            atrasada=rodada.status is not StatusRodada.ABERTA,
+        )
+        db.add(missao)
+        db.flush()
+        economia.pagar_entrega(db, universo, missao)
+        entrou = True
+    processar(db, universo)  # também acerta o dinheiro da qualidade, se o XP subiu
+    return entrou
 
 
 def homologada(liga: Liga) -> bool:
@@ -260,7 +259,8 @@ def _espera(db: Session, universo: Universo, missao: MissaoCarreira) -> str | No
 
 
 def processar(db: Session, universo: Universo) -> int:
-    """Joga as rodadas que estão na fila e podem ser jogadas. Devolve quantas jogou."""
+    """Acerta o dinheiro da qualidade e joga as rodadas da fila que podem ser jogadas. Devolve quantas jogou."""
+    economia.acertar_qualidade(db, universo, lambda rodada_id: xp_das_missoes(db, universo.aluno, [rodada_id]))
     jogadas = 0
     while (missao := _proxima(db, universo)) is not None and _espera(db, universo, missao) is None:
         _jogar(db, universo, missao)
@@ -283,6 +283,7 @@ def _time_do_aluno(db: Session, aluno: Aluno) -> elenco.Time:
             pe=r.pe,
             atributos=r.atributos,
             propensao=r.propensao_oculta,
+            fora_por=r.fora_por,
         )
         for r in registros
     ]
@@ -308,10 +309,12 @@ def _jogar(db: Session, universo: Universo, missao: MissaoCarreira) -> None:
 
     clubes = {c.id: c for c in universo.clubes}
     times = [_time_do_aluno(db, aluno)] + [time_do_jogo(clubes[i], k + 1) for k, i in enumerate(fase.clubes)]
-    forcas = [forca.forca_time(times[0].jogadores)] + [clubes[i].forca for i in fase.clubes]
+    bonus = economia.BONUS_ANALISE[economia.nivel(universo, "analise")]
+    forcas = [forca.forca_time(times[0].jogadores) + bonus] + [clubes[i].forca for i in fase.clubes]
 
     rng = gerador(derivar(liga.segredo, "carreira", "rodada", universo.id, fase.numero, rodada))
     jogos, tabela = rodadas.gerar_rodada(rng, _tabela(fase.tabela), rodada, forcas, alvo)
+    meus = {j.id: j for j in times[0].jogadores}
     for jogo in jogos:
         semente = derivar(liga.segredo, "carreira", "jogo", universo.id, fase.numero, jogo.jornada, jogo.mandante)
         registro = JogoCarreira(
@@ -330,13 +333,32 @@ def _jogar(db: Session, universo: Universo, missao: MissaoCarreira) -> None:
                 t.forca = 0.0
             partida = motor.simular(semente, casa, fora, gols_alvo=(jogo.gols_mandante, jogo.gols_visitante))
             registro.estatisticas, registro.eventos = partida.estatisticas, partida.eventos
+            # Lesões: valem para os próximos jogos; o departamento médico encurta as novas
+            for jogador_id, fora_por in partida.fora_por.items():
+                if jogador_id in meus:
+                    antes = meus[jogador_id].fora_por
+                    nova = fora_por > max(0, antes - 1)
+                    meus[jogador_id].fora_por = economia.reduzir_lesao(universo, fora_por) if nova else fora_por
         fase.jogos.append(registro)
+
+    elenco_db = list(db.scalars(select(Jogador).where(Jogador.clube_id == aluno.clube_id)))
+    for r in elenco_db:
+        if r.id in meus:
+            r.fora_por = meus[r.id].fora_por
+    texto = f"rodada {rodada + 1} da fase {fase.numero}"
+    economia.custos_da_rodada(db, universo, elenco_db, texto)
+    economia.evoluir(
+        gerador(derivar(liga.segredo, "carreira", "evolucao", universo.id, missao.ordem)), universo, elenco_db
+    )
 
     fase.tabela = _tabela_json(tabela)
     fase.rodadas_jogadas = rodada + 1
     missao.jogada_em = agora()
     if rodada == RODADAS_POR_FASE - 1:
         _encerrar_fase(universo, fase, tabela)
+        if len(universo.fases) > fase.numero:  # começou uma fase nova: revelações da base
+            rng_base = gerador(derivar(liga.segredo, "carreira", "base", universo.id, fase.numero))
+            db.add_all(economia.jovens_da_base(rng_base, universo, elenco_db))
     db.flush()
 
 
@@ -421,6 +443,7 @@ def resumo(db: Session, universo: Universo) -> dict:
         "aproveitamento": round(aproveitamento, 1),
         "posicao_pelo_xp": faixas.posicao(aproveitamento),
         "situacao": situacao(db, universo),
+        "caixa": universo.caixa,
         "clubes": clubes,
         "tabela": _classificacao(fase, clubes),
         "jogos": jogos,

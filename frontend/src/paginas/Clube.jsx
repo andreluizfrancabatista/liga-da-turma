@@ -9,6 +9,8 @@ import { Letreiro, Vinheta } from '../transmissao.jsx';
 import { Decisao, Historico, Relatorio, Tarefas } from './Atividade.jsx';
 import Campeonato from './Campeonato.jsx';
 import Carreira from './Carreira.jsx';
+import Gestao from './Gestao.jsx';
+import Mercado from './Mercado.jsx';
 import Elenco from './Elenco.jsx';
 
 function Identidade({ clube, aoSalvar }) {
@@ -194,7 +196,7 @@ function FimDaLiga({ versao, meuClube }) {
   );
 }
 
-const ABAS = ['carreira', 'rodada', 'campeonato', 'elenco', 'clube'];
+const ABAS = ['carreira', 'gestao', 'mercado', 'rodada', 'campeonato', 'elenco', 'clube'];
 
 export default function Clube() {
   const navegar = useNavigate();
@@ -233,6 +235,8 @@ export default function Clube() {
         </>
       )}
       {aba === 'carreira' && <Carreira versao={`${versao}-${atual?.versao}`} />}
+      {aba === 'gestao' && <Gestao versao={`${versao}-${atual?.versao}`} />}
+      {aba === 'mercado' && <Mercado versao={versao} />}
       {aba === 'campeonato' && <Campeonato base="aluno" versao={versao} meuClube={clube.id} />}
       {aba === 'elenco' && <Elenco versao={versao} />}
       {aba === 'clube' && (
@@ -246,7 +250,7 @@ export default function Clube() {
           </section>
         </div>
       )}
-      {aba !== 'carreira' && <Letreiro versao={versao} meuClube={clube.id} />}
+      {!['carreira', 'gestao', 'mercado'].includes(aba) && <Letreiro versao={versao} meuClube={clube.id} />}
     </Pagina>
   );
 }

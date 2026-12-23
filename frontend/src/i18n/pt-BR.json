@@ -83,6 +83,8 @@
     "abas": {
       "rotulo": "Seções do clube",
       "carreira": "Carreira",
+      "gestao": "Gestão",
+      "mercado": "Mercado",
       "rodada": "Rodada",
       "campeonato": "Campeonato",
       "elenco": "Elenco",
@@ -234,7 +236,12 @@
     "escolha_invalida": "Preencha todos os campos da decisão.",
     "relatorio_curto": "O relatório precisa ter pelo menos {minimo} caracteres.",
     "imagem_invalida": "O arquivo não é uma imagem PNG ou JPG válida.",
-    "imagem_grande": "A imagem passa de 5 MB ou é grande demais."
+    "imagem_grande": "A imagem passa de 5 MB ou é grande demais.",
+    "caixa_insuficiente": "O caixa do clube não cobre este valor.",
+    "nivel_maximo": "Este departamento já está no nível máximo.",
+    "ja_contratado": "Este jogador já é do seu clube.",
+    "elenco_cheio": "O elenco já tem 30 jogadores. Venda alguém antes de contratar.",
+    "elenco_minimo": "O elenco precisa de pelo menos 16 jogadores, com 2 goleiros."
   },
   "rodadas": {
     "titulo": "Rodadas",
@@ -655,5 +662,84 @@
       "ajuda": "Só aparecem os estados que ninguém escolheu ainda. A escolha não muda depois.",
       "confirmar": "Começar a carreira"
     }
+  },
+  "gestao": {
+    "caixa": "Caixa do clube",
+    "como_ganhar": "Cada missão entregue paga R$ 600 mil, e a qualidade (o XP da missão) paga até R$ 400 mil. Entrega atrasada paga metade. A cada rodada entra a bilheteria e saem os salários. O dinheiro nunca vira nota.",
+    "departamentos": "Departamentos",
+    "nivel": "Nível {nivel} de 5",
+    "melhorar": "Subir de nível: {valor}",
+    "maximo": "Nível máximo",
+    "dep": {
+      "treinamento": {
+        "nome": "Centro de treinamento",
+        "efeito": "Os jogadores evoluem a cada rodada rumo ao potencial; os jovens evoluem mais."
+      },
+      "medico": {
+        "nome": "Departamento médico",
+        "efeito": "Lesões mais curtas a partir do nível 3."
+      },
+      "analise": {
+        "nome": "Análise de desempenho",
+        "efeito": "Estudo do adversário: soma força nos jogos (até +2 no nível 5)."
+      },
+      "scouting": {
+        "nome": "Scouting",
+        "efeito": "Libera mais dados da base de jogadores no Colab, com menos ruído."
+      },
+      "base": {
+        "nome": "Academia de base",
+        "efeito": "Revela jovens com potencial alto no começo de cada fase (até 3)."
+      },
+      "estadio": {
+        "nome": "Estádio",
+        "efeito": "Bilheteria maior a cada rodada (de R$ 50 mil a R$ 230 mil)."
+      }
+    },
+    "elenco": "Elenco ({total} jogadores)",
+    "folha": "Folha salarial por rodada: {valor}.",
+    "origem": "Origem",
+    "origens": {
+      "inicial": "Elenco inicial",
+      "mercado": "Mercado",
+      "base": "Academia",
+      "null": "-"
+    },
+    "valor": "Valor",
+    "salario": "Salário/rodada",
+    "lesionado": "Lesionado ({rodadas} rodadas)",
+    "vender": "Vender",
+    "vender_titulo": "Vender {nome}?",
+    "vender_texto": "O clube recebe {valor} (metade do valor de mercado). Esta ação não pode ser desfeita.",
+    "extrato": "Extrato"
+  },
+  "mercado": {
+    "titulo": "Mercado de jogadores",
+    "texto": "A base tem 2.000 jogadores fictícios, a mesma para a turma toda. O preço segue a reputação, que nem sempre acerta: analise os dados no Colab para achar os jogadores que valem mais do que custam.",
+    "caixa": "Caixa disponível: {valor}",
+    "todas": "Todas",
+    "idade_maxima": "Idade máxima",
+    "valor_maximo": "Valor máximo (R$)",
+    "ordem": "Ordenar por",
+    "ordens": {
+      "valor": "Valor",
+      "reputacao": "Reputação",
+      "idade": "Idade",
+      "nome": "Nome"
+    },
+    "total": "{total} jogadores encontrados.",
+    "reputacao": "Reputação",
+    "gols_ultima": "Gols (última temp.)",
+    "pagina": "Página {pagina} de {total}",
+    "ficha": "{posicao}, {idade} anos, {altura} cm, {peso} kg, pé {pe}.",
+    "preco": "Valor de mercado: {valor}. Salário: {salario} por rodada. Reputação: {reputacao}.",
+    "temporada": "Temporada",
+    "minutos": "Minutos",
+    "passes": "Passes certos",
+    "desarmes": "Desarmes",
+    "lesoes": "Lesões",
+    "dica": "A reputação exagera os gols e a juventude e ignora os minutos jogados. Compare os números por 90 minutos antes de decidir.",
+    "contratar": "Contratar por {valor}",
+    "contratado": "{nome} foi contratado. Veja o elenco na aba Gestão."
   }
 }

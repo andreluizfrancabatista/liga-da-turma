@@ -5,6 +5,7 @@ from fastapi import APIRouter, Request, Response, UploadFile
 from sqlalchemy import delete, select
 
 from app import esquemas as s
+from app.carreira import economia, mercado
 from app.carreira import universo as carreira
 from app.dados.estados import ESTADOS
 from app.dependencias import COOKIE_ALUNO, AlunoAtual, Banco, Ip, apagar_cookie, definir_cookie
@@ -297,9 +298,71 @@ def escolher_estado(dados: s.EscolherEstado, aluno: AlunoAtual, db: Banco) -> di
     return {"universo": carreira.resumo(db, universo)}
 
 
-@rotas.get("/aluno/carreira/jogos/{jogo_id}")
-def ver_jogo_da_carreira(jogo_id: int, aluno: AlunoAtual, db: Banco) -> dict:
-    universo = carreira.buscar(db, aluno)
+def _universo(db: Banco, aluno: Aluno, *, travar: bool = False):
+    universo = carreira.buscar(db, aluno, travar=travar)
     if universo is None:
         raise ErroApi("sem_universo")
-    return carreira.jogo(db, universo, jogo_id)
+    return universo
+
+
+@rotas.get("/aluno/carreira/jogos/{jogo_id}")
+def ver_jogo_da_carreira(jogo_id: int, aluno: AlunoAtual, db: Banco) -> dict:
+    return carreira.jogo(db, _universo(db, aluno), jogo_id)
+
+
+@rotas.get("/aluno/carreira/clube")
+def ver_gestao(aluno: AlunoAtual, db: Banco) -> dict:
+    """Caixa, departamentos, elenco (sem a camada verdadeira) e extrato."""
+    universo = _universo(db, aluno)
+    return {
+        "caixa": universo.caixa,
+        "departamentos": economia.departamentos(universo),
+        "elenco": mercado.elenco_publico(db, universo),
+        "extrato": economia.extrato(db, universo),
+    }
+
+
+@rotas.post("/aluno/carreira/departamentos/{nome}")
+def melhorar_departamento(nome: str, aluno: AlunoAtual, db: Banco) -> dict:
+    _exigir_liga_ativa(aluno)
+    economia.melhorar(db, _universo(db, aluno, travar=True), nome)
+    db.commit()
+    return ver_gestao(aluno, db)
+
+
+@rotas.get("/aluno/carreira/mercado")
+def ver_mercado(
+    aluno: AlunoAtual,
+    db: Banco,
+    posicao: str | None = None,
+    idade_maxima: int | None = None,
+    valor_maximo: int | None = None,
+    nome: str | None = None,
+    ordem: str = "valor",
+    decrescente: bool = True,
+    pagina: int = 1,
+) -> dict:
+    universo = _universo(db, aluno)
+    filtros = {"posicao": posicao, "idade_maxima": idade_maxima, "valor_maximo": valor_maximo, "nome": nome}
+    lista = mercado.listar(
+        db, aluno.clube.liga, universo, ordem=ordem, decrescente=decrescente, pagina=pagina, **filtros
+    )
+    return lista | {"caixa": universo.caixa}
+
+
+@rotas.post("/aluno/carreira/mercado/{base_id}")
+def contratar(base_id: int, aluno: AlunoAtual, db: Banco) -> dict:
+    _exigir_liga_ativa(aluno)
+    consumir("mercado", aluno.id, 60, 300)
+    mercado.contratar(db, aluno.clube.liga, _universo(db, aluno, travar=True), base_id)
+    db.commit()
+    return ver_gestao(aluno, db)
+
+
+@rotas.post("/aluno/carreira/elenco/{jogador_id}/vender")
+def vender(jogador_id: int, aluno: AlunoAtual, db: Banco) -> dict:
+    _exigir_liga_ativa(aluno)
+    consumir("mercado", aluno.id, 60, 300)
+    mercado.vender(db, _universo(db, aluno, travar=True), jogador_id)
+    db.commit()
+    return ver_gestao(aluno, db)

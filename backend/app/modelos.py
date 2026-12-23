@@ -5,6 +5,7 @@ from datetime import datetime
 
 from sqlalchemy import (
     JSON,
+    BigInteger,
     CheckConstraint,
     DateTime,
     Enum,
@@ -154,6 +155,12 @@ class Jogador(Base):
     propensao_oculta: Mapped[float]
     carga: Mapped[float] = mapped_column(default=0.0)
     fora_por: Mapped[int] = mapped_column(default=0)
+    # Modo carreira: de onde veio (base do mercado, academia ou elenco inicial), valor e salário por rodada
+    base_id: Mapped[int | None]
+    origem: Mapped[str | None] = mapped_column(String(10))
+    potencial: Mapped[int | None]
+    valor: Mapped[int | None] = mapped_column(BigInteger)
+    salario: Mapped[int | None] = mapped_column(BigInteger)
 
 
 class Rodada(Base):
@@ -343,6 +350,8 @@ class Universo(Base):
     aluno_id: Mapped[int] = mapped_column(ForeignKey("aluno.id", ondelete="CASCADE"), unique=True)
     estado: Mapped[str] = mapped_column(String(2))
     divisao: Mapped[str] = mapped_column(String(1), default="C")
+    caixa: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    departamentos: Mapped[dict] = mapped_column(JSONB, default=dict, server_default=text("'{}'::jsonb"))
     criado_em: Mapped[datetime] = mapped_column(server_default=func.now())
 
     aluno: Mapped["Aluno"] = relationship()
@@ -424,5 +433,20 @@ class MissaoCarreira(Base):
     universo_id: Mapped[int] = mapped_column(ForeignKey("universo.id", ondelete="CASCADE"))
     rodada_id: Mapped[int] = mapped_column(ForeignKey("rodada.id", ondelete="CASCADE"))
     ordem: Mapped[int]  # 1 = a primeira entregue
+    atrasada: Mapped[bool] = mapped_column(default=False, server_default=text("false"))  # paga metade
     entregue_em: Mapped[datetime] = mapped_column(server_default=func.now())
     jogada_em: Mapped[datetime | None]
+
+
+class LancamentoCarreira(Base):
+    """Extrato do caixa do clube. `missao_id` liga os pagamentos de uma missão (para acertar a qualidade)."""
+
+    __tablename__ = "lancamento_carreira"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    universo_id: Mapped[int] = mapped_column(ForeignKey("universo.id", ondelete="CASCADE"), index=True)
+    missao_id: Mapped[int | None] = mapped_column(ForeignKey("missao_carreira.id", ondelete="CASCADE"))
+    tipo: Mapped[str] = mapped_column(String(20))
+    valor: Mapped[int] = mapped_column(BigInteger)
+    descricao: Mapped[str] = mapped_column(String(120))
+    criado_em: Mapped[datetime] = mapped_column(server_default=func.now())

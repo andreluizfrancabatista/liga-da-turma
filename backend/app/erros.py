@@ -37,6 +37,11 @@ CODIGOS = {
     "estado_ocupado": 409,
     "universo_ja_existe": 409,
     "sem_universo": 409,
+    "caixa_insuficiente": 409,
+    "nivel_maximo": 409,
+    "ja_contratado": 409,
+    "elenco_cheio": 409,
+    "elenco_minimo": 409,
     "erro_interno": 500,
 }
 
