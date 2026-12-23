@@ -1,188 +1,175 @@
 notebook: 13-extra.ipynb
+aceita_sujeira: false
 
 tabelas:
-  partidas:
-    descricao: Uma linha por partida do clube, em ordem, com os números do próprio time.
+  opcoes:
+    descricao: A lista final de reforços possíveis, com o rendimento previsto pelo seu departamento de análise.
     colunas:
-      ordem: posição da partida na sequência (1 é a mais antiga)
-      temporada: 0 para a temporada passada, 1 para a liga
-      jornada: jornada da partida
-      mando: casa ou fora
-      posse: posse de bola, em %
-      finalizacoes: finalizações do time
-      no_alvo: finalizações no alvo
-      escanteios: escanteios a favor
-      passes: passes tentados
-      faltas: faltas cometidas
-      gols_pro: gols marcados
-      gols_contra: gols sofridos
-      pontos: 3 na vitória, 1 no empate, 0 na derrota
-  carga_diaria:
-    descricao: Carga total do elenco em cada dia, medida pelos coletes de GPS. O sensor falha de vez em quando.
-    colunas:
-      dia: número do dia (1 é o primeiro)
-      data: data, no formato ano-mês-dia
-      dia_semana: seg, ter, qua, qui, sex, sab ou dom (jogo no domingo)
-      carga: carga do dia, em unidades arbitrárias
-  proximos_dias:
-    limpa: true
-    descricao: Os próximos dias, sem a carga. Preveja a carga de cada um.
-    colunas:
-      dia: número do dia
-      data: data, no formato ano-mês-dia
-      dia_semana: seg, ter, qua, qui, sex, sab ou dom
-
-variacoes:
-  media_movel_finalizacoes:
-    tarefa: t1
-    tabelas: [partidas]
-    tipo: numero
-    correcao: {tolerancia: 0.006}
-    titulo: A tendência recente do ataque
-    enunciado: |
-      Na tabela `[[partidas]]`, em ordem pela coluna `ordem`, calcule a **média móvel de 5 partidas** de `finalizacoes`
-      e desenhe as duas séries juntas.
-
-      Qual é o valor da média móvel na partida mais recente? Envie com 2 casas decimais.
-    dicas:
-      - "`df.sort_values('ordem')['finalizacoes'].rolling(5).mean()`"
-      - "`plot` da série e da média móvel no mesmo gráfico mostra a tendência."
-  tendencia_posse:
-    tarefa: t1
-    tabelas: [partidas]
-    tipo: numero
-    correcao: {tolerancia: 0.0011}
-    titulo: A posse subiu ou caiu?
-    enunciado: |
-      Na tabela `[[partidas]]`, ajuste uma reta de `posse` em função de `ordem` (a tendência linear da série). Qual é a
-      **inclinação** da reta, em pontos de posse por partida? Envie com 3 casas decimais.
-    dicas:
-      - "`np.polyfit(df['ordem'], df['posse'], 1)` devolve a inclinação e o intercepto, nessa ordem."
-      - Uma inclinação perto de zero quer dizer série estável.
-  maior_queda_posse:
-    tarefa: t1
-    tabelas: [partidas]
-    tipo: numero
-    correcao: {tolerancia: 0.006}
-    titulo: A maior queda
-    enunciado: |
-      Na tabela `[[partidas]]`, em ordem pela coluna `ordem`, calcule a variação de `posse` de uma partida para a
-      seguinte. Qual foi a **maior queda**? Envie o valor negativo, com 2 casas decimais.
-    dicas:
-      - "`diff()` calcula a diferença para a linha anterior."
-      - "A maior queda é o menor valor: `min()`."
-  acima_da_forma:
-    tarefa: t1
-    tabelas: [partidas]
-    tipo: numero
-    titulo: Acima da forma recente
-    enunciado: |
-      Na tabela `[[partidas]]`, em ordem pela coluna `ordem`, compare as `finalizacoes` de cada partida com a média das
-      **5 partidas anteriores** (sem contar a própria). Em quantas partidas o time finalizou **mais** que essa média?
-      As primeiras, sem 5 anteriores, não contam.
-    dicas:
-      - "`rolling(5).mean().shift(1)` dá a média das 5 anteriores."
-      - Compare e some os True. Comparações com NaN dão False.
-
-  anomalias_zscore:
-    tarefa: t2
-    tabelas: [carga_diaria]
-    tipo: numero
-    titulo: Falhas pelo z-score
-    enunciado: |
-      Na tabela `[[carga_diaria]]`, calcule o z-score de `carga` com a média e o desvio-padrão amostral de toda a série.
-      Quantos dias ficam a **mais de 3 desvios** da média, para cima ou para baixo?
-    dicas:
-      - "`(c - c.mean()) / c.std()`"
-      - Desenhe a série. O z-score pega todas as falhas?
-  anomalias_iqr:
-    tarefa: t2
-    tabelas: [carga_diaria]
-    tipo: numero
-    titulo: Falhas pelo intervalo interquartil
-    enunciado: |
-      Na tabela `[[carga_diaria]]`, quantos dias têm `carga` abaixo de Q1 - 1,5 x IQR ou acima de Q3 + 1,5 x IQR,
-      calculando os quartis com toda a série?
-    dicas:
-      - "`quantile(0.25)` e `quantile(0.75)`"
-      - Um boxplot por dia da semana mostra por que a série inteira engana.
-  maior_anomalia:
-    tarefa: t2
-    tabelas: [carga_diaria]
-    tipo: categoria
-    titulo: O dia mais estranho
-    enunciado: |
-      Na tabela `[[carga_diaria]]`, calcule o z-score de `carga` com a média e o desvio-padrão amostral de toda a série.
-      Em que **data** está o maior z-score em valor absoluto? Envie a data como está na coluna `data`.
-    dicas:
-      - "`z.abs().idxmax()` dá a linha."
-      - "Depois, `df.loc[linha, 'data']`."
-  anomalias_por_dia_da_semana:
-    tarefa: t2
-    tabelas: [carga_diaria]
-    tipo: numero
-    titulo: Falhas comparando dias iguais
-    enunciado: |
-      A carga muda muito com o dia da semana, e isso esconde falhas. Na tabela `[[carga_diaria]]`, compare cada dia com
-      a **mediana do seu dia da semana**. Quantos dias ficam a **mais de 200** unidades dessa mediana, para cima ou
-      para baixo?
-    dicas:
-      - "`groupby('dia_semana')['carga'].transform('median')` põe a mediana do dia da semana em cada linha."
-      - "Subtraia, tire o valor absoluto com `abs()` e compare com 200."
-
-  prever_carga_mae:
-    tarefa: t3
-    tabelas: [carga_diaria, proximos_dias]
-    tipo: previsoes
-    correcao: {chave: dia}
-    titulo: Prever a carga
-    enunciado: &previsao |
-      Com a série da tabela `[[carga_diaria]]`, preveja a carga de cada dia de `[[proximos_dias]]`.
-
-      Envie a lista de previsões, na ordem das linhas. A avaliação usa o **{metrica}**: a nota da metade pública aparece
-      na hora, e o XP sai da outra metade. Vale a melhor entrega.
-    dicas:
-      - O dia da semana explica quase tudo. Comece pela média ou mediana de cada dia da semana.
-      - As falhas do sensor puxam a média. A mediana resiste melhor, ou tire as falhas antes.
-      - Dias recentes dizem mais sobre o nível atual que dias antigos.
-  prever_carga_rmse:
-    tarefa: t3
-    tabelas: [carga_diaria, proximos_dias]
-    tipo: previsoes
-    correcao: {chave: dia}
-    titulo: Prever a carga
-    enunciado: *previsao
-    dicas:
-      - O dia da semana explica quase tudo. Comece pela média ou mediana de cada dia da semana.
-      - O RMSE pune os erros grandes. Cuidado com as falhas do sensor no treino.
-      - Dias recentes dizem mais sobre o nível atual que dias antigos.
-  prever_carga_r2:
-    tarefa: t3
-    tabelas: [carga_diaria, proximos_dias]
-    tipo: previsoes
-    correcao: {chave: dia}
-    titulo: Prever a carga
-    enunciado: *previsao
-    dicas:
-      - O dia da semana explica quase tudo. Comece pela média ou mediana de cada dia da semana.
-      - As falhas do sensor puxam a média. A mediana resiste melhor, ou tire as falhas antes.
-      - "O R² compara com prever sempre a média. Abaixo de zero, ele é pior que a média."
-  prever_carga_medae:
-    tarefa: t3
-    tabelas: [carga_diaria, proximos_dias]
-    tipo: previsoes
-    correcao: {chave: dia}
-    titulo: Prever a carga
-    enunciado: *previsao
-    dicas:
-      - O dia da semana explica quase tudo. Comece pela média ou mediana de cada dia da semana.
-      - O erro mediano mede o erro típico, sem se importar com poucos erros enormes.
-      - Dias recentes dizem mais sobre o nível atual que dias antigos.
+      id: código do jogador
+      nome: nome do jogador
+      posicao: posição (GOL, ZAG, LAT, VOL, MEI ou ATA)
+      idade: idade em anos
+      reputacao: nota pública do jogador, de 0 a 100
+      valor: valor de mercado em reais
+      rendimento_previsto: rendimento previsto pela análise, de 0 a 100
 
 decisao:
-  precisa: [t2]
-  texto: |
-    Defina a carga de treino da semana. Tire as falhas do sensor e compare a carga das últimas três semanas com a das
-    semanas anteriores, dia da semana com dia da semana: se subiu, alivie; se caiu, aperte; se ficou igual, siga normal.
-  campos:
-    carga: {rotulo: Carga da semana}
+  precisa: []
+
+variacoes:
+  melhor_trio:
+    tarefa: t1
+    tabelas: [opcoes]
+    tipo: lista
+    titulo: O melhor trio no orçamento
+    enunciado: |
+      A diretoria liberou **R$ {orcamento}** para três reforços. Entre todos os trios possíveis da tabela `[[opcoes]]`
+      que cabem no orçamento (soma dos valores menor ou igual a ele), qual tem a **maior soma de
+      `rendimento_previsto`**?
+
+      Envie a **lista dos 3 ids**, em ordem crescente.
+    dicas:
+      - "`itertools.combinations(opcoes.index, 3)` gera todos os trios."
+      - Para cada trio, some valor e rendimento; descarte os que passam do orçamento e guarde o melhor.
+  melhor_trio_posicoes:
+    tarefa: t1
+    tabelas: [opcoes]
+    tipo: lista
+    titulo: Um de cada setor
+    enunciado: |
+      A diretoria liberou **R$ {orcamento}** para três reforços: **um zagueiro (ZAG), um meia (MEI) e um atacante
+      (ATA)**. Entre as combinações da tabela `[[opcoes]]` que cabem no orçamento, qual tem a **maior soma de
+      `rendimento_previsto`**?
+
+      Envie a **lista dos 3 ids**, em ordem crescente.
+    dicas:
+      - "`itertools.product(zagueiros.index, meias.index, atacantes.index)` gera todas as combinações."
+      - Descarte as que passam do orçamento e guarde a melhor.
+  melhor_dupla_jovem:
+    tarefa: t1
+    tabelas: [opcoes]
+    tipo: lista
+    titulo: Dois jovens
+    enunciado: |
+      A diretoria liberou **R$ {orcamento}** para **dois** reforços de até **{idade} anos**. Entre as duplas da tabela
+      `[[opcoes]]` que cabem no orçamento, qual tem a **maior soma de `rendimento_previsto`**?
+
+      Envie a **lista dos 2 ids**, em ordem crescente.
+    dicas:
+      - Filtre a idade antes.
+      - "`itertools.combinations(jovens.index, 2)` gera todas as duplas."
+  soma_do_melhor_trio:
+    tarefa: t1
+    tabelas: [opcoes]
+    tipo: numero
+    correcao: {tolerancia: 0.05}
+    titulo: Quanto rende o melhor trio
+    enunciado: |
+      A diretoria liberou **R$ {orcamento}** para três reforços. Entre todos os trios possíveis da tabela `[[opcoes]]`
+      que cabem no orçamento, qual é a **maior soma de `rendimento_previsto`** possível? Responda com uma casa decimal.
+    dicas:
+      - "`itertools.combinations(opcoes.index, 3)` gera todos os trios."
+      - Guarde a maior soma entre os trios que cabem no orçamento.
+
+  melhor_custo_beneficio:
+    tarefa: t2
+    tabelas: [opcoes]
+    tipo: categoria
+    titulo: O melhor custo-benefício
+    enunciado: |
+      Crie a coluna `rendimento_por_milhao` (rendimento previsto dividido pelo valor em milhões de reais) na tabela
+      `[[opcoes]]`. Entre os jogadores com rendimento previsto de **pelo menos {minimo}**, qual tem o **maior**
+      `rendimento_por_milhao`? Responda com o nome.
+    dicas:
+      - "`opcoes['rendimento_previsto'] / (opcoes['valor'] / 1_000_000)`."
+      - Filtre o mínimo e use `set_index('nome')[...].idxmax()`.
+  sobra_do_orcamento:
+    tarefa: t2
+    tabelas: [opcoes]
+    tipo: numero
+    titulo: O troco
+    enunciado: |
+      A diretoria liberou **R$ {orcamento}** para três reforços. Ache o trio da tabela `[[opcoes]]` que cabe no
+      orçamento e tem a maior soma de `rendimento_previsto`.
+
+      Quanto **sobra** do orçamento depois de contratá-lo? Responda em reais.
+    dicas:
+      - Guarde o melhor trio e a soma dos valores dele.
+      - O troco é o orçamento menos essa soma.
+  baratos_e_bons:
+    tarefa: t2
+    tabelas: [opcoes]
+    tipo: numero
+    titulo: Baratos e bons
+    enunciado: |
+      Na tabela `[[opcoes]]`, quantos jogadores custam **até R$ {teto}** e têm rendimento previsto de **pelo menos
+      {minimo}**?
+    dicas:
+      - Duas condições juntas com `&`.
+      - "`len()` ou `.sum()` dos True."
+  melhor_por_posicao:
+    tarefa: t2
+    tabelas: [opcoes]
+    tipo: categoria
+    titulo: O melhor da posição no orçamento
+    enunciado: |
+      Com **R$ {orcamento}** para um único **{posicao}**, qual jogador da tabela `[[opcoes]]` tem o **maior rendimento
+      previsto** entre os que cabem no orçamento? Responda com o nome.
+    dicas:
+      - Filtre a posição e o valor.
+      - "`set_index('nome')['rendimento_previsto'].idxmax()`."
+
+  trio_pela_reputacao:
+    tarefa: t3
+    tabelas: [opcoes]
+    tipo: lista
+    titulo: O trio que a reputação escolheria
+    enunciado: |
+      Um dirigente sem análise escolheria pela reputação. Com **R$ {orcamento}** para três reforços, qual trio da
+      tabela `[[opcoes]]` que cabe no orçamento tem a **maior soma de `reputacao`**?
+
+      Envie a **lista dos 3 ids**, em ordem crescente.
+    dicas:
+      - É a mesma busca de trios, trocando a coluna somada.
+      - "`itertools.combinations(opcoes.index, 3)`."
+  perda_sem_analise:
+    tarefa: t3
+    tabelas: [opcoes]
+    tipo: numero
+    correcao: {tolerancia: 0.05}
+    titulo: Quanto custa não analisar
+    enunciado: |
+      Com **R$ {orcamento}** para três reforços, ache dois trios da tabela `[[opcoes]]` que cabem no orçamento: o de
+      maior soma de `rendimento_previsto` e o de maior soma de `reputacao`.
+
+      Quanto `rendimento_previsto` o trio da reputação **perde** para o trio da análise (a soma do primeiro menos a do
+      segundo)? Responda com uma casa decimal.
+    dicas:
+      - Duas buscas de trios, uma para cada coluna.
+      - Some o `rendimento_previsto` dos dois trios e subtraia.
+  em_comum:
+    tarefa: t3
+    tabelas: [opcoes]
+    tipo: numero
+    titulo: O que os dois trios têm em comum
+    enunciado: |
+      Com **R$ {orcamento}** para três reforços, ache dois trios da tabela `[[opcoes]]` que cabem no orçamento: o de
+      maior soma de `rendimento_previsto` e o de maior soma de `reputacao`.
+
+      Quantos jogadores aparecem **nos dois** trios?
+    dicas:
+      - Duas buscas de trios, uma para cada coluna.
+      - "`len(set(trio1) & set(trio2))`."
+  reputacao_engana:
+    tarefa: t3
+    tabelas: [opcoes]
+    tipo: numero
+    titulo: Onde a reputação engana
+    enunciado: |
+      Na tabela `[[opcoes]]`, crie a coluna `diferenca` = `rendimento_previsto` menos `reputacao`.
+
+      Quantos jogadores têm `diferenca` de **pelo menos {margem}**, isto é, rendem bem mais do que a reputação faz
+      parecer?
+    dicas:
+      - "`opcoes['rendimento_previsto'] - opcoes['reputacao']`."
+      - Conte os valores maiores ou iguais à margem.

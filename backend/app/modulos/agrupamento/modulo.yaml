@@ -2,214 +2,202 @@ notebook: 11-agrupamento.ipynb
 aceita_sujeira: false
 
 tabelas:
-  times:
-    descricao: |-
-      Médias por partida de cada time que jogou contra o seu clube ou contra o próximo adversário, em fases de até 5
-      partidas seguidas. Cada linha é um time numa fase.
+  observados:
+    descricao: Jogadores de linha do mercado com pelo menos 900 minutos nas três últimas temporadas, com os números por 90 minutos.
     colunas:
-      time: código do time
-      fase: fase do time (1 é a mais antiga)
-      quem: seu clube, adversário (o próximo) ou outro
-      partidas: partidas na fase
-      posse: posse de bola, em %
-      passes: passes tentados
-      precisao_passe: passes certos, em % dos tentados
-      finalizacoes: finalizações
-      bola_parada: finalizações de escanteio ou falta, em % das finalizações
-      faltas: faltas cometidas
-      desarmes: desarmes feitos
-      escanteios: escanteios a favor
-
-variacoes:
-  grupo_do_adversario:
-    tarefa: t1
-    tabelas: [times]
-    tipo: numero
-    titulo: Os parecidos com o adversário
-    enunciado: |
-      Na tabela `[[times]]`, padronize as colunas `posse`, `precisao_passe`, `faltas`, `desarmes` e `bola_parada` com o
-      `StandardScaler` e agrupe com `KMeans(n_clusters=4, n_init=10, random_state=0)`.
-
-      Considere a **fase mais recente do próximo adversário** (a linha com `quem` igual a `adversário` e a maior `fase`).
-      Quantas linhas ficaram no mesmo grupo dela, contando ela?
-    dicas:
-      - "`modelo.labels_` dá o grupo de cada linha, na ordem da tabela."
-      - "Guarde os grupos numa coluna nova e ache o grupo da fase mais recente do adversário."
-  maior_grupo:
-    tarefa: t1
-    tabelas: [times]
-    tipo: numero
-    titulo: O maior grupo
-    enunciado: |
-      Na tabela `[[times]]`, padronize as colunas `posse`, `precisao_passe`, `faltas`, `desarmes` e `bola_parada` com o
-      `StandardScaler` e agrupe com `KMeans(n_clusters=3, n_init=10, random_state=0)`.
-
-      Quantas linhas tem o **maior grupo**?
-    dicas:
-      - "`pd.Series(modelo.labels_).value_counts()`"
-      - Sem padronizar, a posse (dezenas) e os desarmes (unidades) não pesariam igual.
-  inercia:
-    tarefa: t1
-    tabelas: [times]
-    tipo: numero
-    correcao: {tolerancia: 0.06}
-    titulo: Quão juntos ficaram os grupos
-    enunciado: |
-      Na tabela `[[times]]`, padronize as colunas `posse`, `precisao_passe`, `faltas`, `desarmes` e `bola_parada` com o
-      `StandardScaler` e agrupe com `KMeans(n_clusters=4, n_init=10, random_state=0)`.
-
-      Qual é a **inércia** do agrupamento (a soma das distâncias ao quadrado de cada linha ao centro do seu grupo)?
-      Envie com 1 casa decimal.
-    dicas:
-      - "`modelo.inertia_`"
-      - Quanto menor, mais compactos os grupos. Ela sempre cai quando k aumenta.
-  suas_fases_no_grupo_do_adversario:
-    tarefa: t1
-    tabelas: [times]
-    tipo: numero
-    titulo: Quando você jogou como o adversário
-    enunciado: |
-      Na tabela `[[times]]`, padronize as colunas `posse`, `precisao_passe`, `faltas`, `desarmes` e `bola_parada` com o
-      `StandardScaler` e agrupe com `KMeans(n_clusters=4, n_init=10, random_state=0)`.
-
-      Quantas fases do **seu clube** caíram no mesmo grupo da **fase mais recente do próximo adversário** (a linha com
-      `quem` igual a `adversário` e a maior `fase`)?
-    dicas:
-      - "Guarde `modelo.labels_` numa coluna nova da tabela."
-      - Filtre o grupo e depois as linhas do seu clube.
-
-  melhor_k_silhueta:
-    # Validação cruzada ou vários ajustes: longa demais para o aquecimento e cara para o servidor
-    revisao: false
-    tarefa: t2
-    tabelas: [times]
-    tipo: numero
-    titulo: Quantos estilos existem
-    enunciado: |
-      Na tabela `[[times]]`, padronize as colunas `posse`, `precisao_passe`, `faltas`, `desarmes` e `bola_parada` com o
-      `StandardScaler`. Para k de 2 a 6, agrupe com `KMeans(n_clusters=k, n_init=10, random_state=0)` e calcule a
-      **silhueta média** (`silhouette_score`).
-
-      Qual k dá a maior silhueta?
-    dicas:
-      - "`silhouette_score(X, modelo.labels_)`, de `sklearn.metrics`."
-      - A silhueta vai de -1 a 1. Perto de 1, cada linha está bem no seu grupo.
-  silhueta_k3:
-    # Validação cruzada ou vários ajustes: longa demais para o aquecimento e cara para o servidor
-    revisao: false
-    tarefa: t2
-    tabelas: [times]
-    tipo: numero
-    correcao: {tolerancia: 0.006}
-    titulo: A silhueta com três grupos
-    enunciado: |
-      Na tabela `[[times]]`, padronize as colunas `posse`, `precisao_passe`, `faltas`, `desarmes` e `bola_parada` com o
-      `StandardScaler` e agrupe com `KMeans(n_clusters=3, n_init=10, random_state=0)`.
-
-      Qual é a **silhueta média**? Envie com 2 casas decimais.
-    dicas:
-      - "`silhouette_score(X, modelo.labels_)`, com o X padronizado."
-      - Valores perto de zero indicam grupos que se sobrepõem.
-  cotovelo:
-    # Validação cruzada ou vários ajustes: longa demais para o aquecimento e cara para o servidor
-    revisao: false
-    tarefa: t2
-    tabelas: [times]
-    tipo: numero
-    correcao: {tolerancia: 0.06}
-    titulo: O método do cotovelo
-    enunciado: |
-      Na tabela `[[times]]`, padronize as colunas `posse`, `precisao_passe`, `faltas`, `desarmes` e `bola_parada` com o
-      `StandardScaler`. Agrupe com `KMeans(n_clusters=k, n_init=10, random_state=0)` para k de 1 a 8 e desenhe a
-      inércia em função de k.
-
-      Quanto a inércia **cai** de k = 2 para k = 3? Envie a inércia com k = 2 menos a inércia com k = 3, com 1 casa
-      decimal.
-    dicas:
-      - "`modelo.inertia_` para cada k."
-      - O cotovelo é onde a queda passa a ser pequena.
-  silhueta_k4_menos_k2:
-    # Validação cruzada ou vários ajustes: longa demais para o aquecimento e cara para o servidor
-    revisao: false
-    tarefa: t2
-    tabelas: [times]
-    tipo: numero
-    correcao: {tolerancia: 0.006}
-    titulo: Dois ou quatro grupos?
-    enunciado: |
-      Na tabela `[[times]]`, padronize as colunas `posse`, `precisao_passe`, `faltas`, `desarmes` e `bola_parada` com o
-      `StandardScaler`. Calcule a silhueta média com `KMeans(n_clusters=4, n_init=10, random_state=0)` e com
-      `KMeans(n_clusters=2, n_init=10, random_state=0)`.
-
-      Envie a silhueta com 4 grupos **menos** a com 2 grupos, com 2 casas decimais.
-    dicas:
-      - "`silhouette_score(X, modelo.labels_)` para cada um."
-      - Um valor negativo quer dizer que 2 grupos separam melhor estes dados.
-
-  atributo_do_grupo_do_adversario:
-    tarefa: t3
-    tabelas: [times]
-    tipo: categoria
-    titulo: O que marca o grupo do adversário
-    enunciado: |
-      Na tabela `[[times]]`, padronize as colunas `posse`, `precisao_passe`, `faltas`, `desarmes` e `bola_parada` com o
-      `StandardScaler` e agrupe com `KMeans(n_clusters=4, n_init=10, random_state=0)`.
-
-      No **centro do grupo da fase mais recente do próximo adversário** (a linha com `quem` igual a `adversário` e a
-      maior `fase`), em valores padronizados, qual atributo tem o maior valor? Envie o
-      nome da coluna. Ele diz muito sobre o estilo do rival.
-    dicas:
-      - "`modelo.cluster_centers_` tem uma linha por grupo e uma coluna por atributo, na ordem que você usou."
-      - O grupo da fase do adversário está em `modelo.labels_`, na posição da linha dela.
-  posse_do_grupo_do_adversario:
-    tarefa: t3
-    tabelas: [times]
-    tipo: numero
-    correcao: {tolerancia: 0.06}
-    titulo: A posse dos parecidos com o adversário
-    enunciado: |
-      Na tabela `[[times]]`, padronize as colunas `posse`, `precisao_passe`, `faltas`, `desarmes` e `bola_parada` com o
-      `StandardScaler` e agrupe com `KMeans(n_clusters=4, n_init=10, random_state=0)`.
-
-      Qual é a **média da posse original** (sem padronizar) das linhas no grupo da fase mais recente do próximo
-      adversário (a linha com `quem` igual a `adversário` e a maior `fase`)? Envie com 1 casa
-      decimal.
-    dicas:
-      - Guarde os grupos numa coluna da tabela original e use `groupby`.
-      - "`groupby('grupo')[colunas].mean()` resume o perfil de todos os grupos de uma vez."
-  faltas_no_grupo_de_mais_posse:
-    tarefa: t3
-    tabelas: [times]
-    tipo: numero
-    correcao: {tolerancia: 0.06}
-    titulo: O grupo que fica com a bola
-    enunciado: |
-      Na tabela `[[times]]`, padronize as colunas `posse`, `precisao_passe`, `faltas`, `desarmes` e `bola_parada` com o
-      `StandardScaler` e agrupe com `KMeans(n_clusters=4, n_init=10, random_state=0)`.
-
-      No grupo com a **maior posse média**, qual é a média de `faltas`, nos valores originais? Envie com 1 casa decimal.
-    dicas:
-      - "`groupby('grupo')[['posse', 'faltas']].mean()`"
-      - "`idxmax()` na coluna da posse dá o grupo."
-  times_no_grupo_de_menos_posse:
-    tarefa: t3
-    tabelas: [times]
-    tipo: numero
-    titulo: O grupo que abre mão da bola
-    enunciado: |
-      Na tabela `[[times]]`, padronize as colunas `posse`, `precisao_passe`, `faltas`, `desarmes` e `bola_parada` com o
-      `StandardScaler` e agrupe com `KMeans(n_clusters=4, n_init=10, random_state=0)`.
-
-      Quantas linhas há no grupo com a **menor posse média**?
-    dicas:
-      - "`groupby('grupo')['posse'].mean().idxmin()`"
-      - "Depois, conte as linhas desse grupo."
+      id: código do jogador na base
+      nome: nome do jogador
+      posicao: posição (ZAG, LAT, VOL, MEI ou ATA)
+      gols_90: gols a cada 90 minutos
+      assistencias_90: assistências a cada 90 minutos
+      passes_90: passes tentados a cada 90 minutos
+      desarmes_90: desarmes a cada 90 minutos
+      taxa_passe: fração dos passes que chegaram ao companheiro
+  elenco:
+    descricao: Os jogadores de linha do seu elenco, com os mesmos números.
+    colunas:
+      id: código do jogador
+      nome: nome do jogador
+      posicao: posição (ZAG, LAT, VOL, MEI ou ATA)
+      gols_90: gols a cada 90 minutos
+      assistencias_90: assistências a cada 90 minutos
+      passes_90: passes tentados a cada 90 minutos
+      desarmes_90: desarmes a cada 90 minutos
+      taxa_passe: fração dos passes que chegaram ao companheiro
 
 decisao:
-  precisa: [t1]
-  texto: |
-    Escolha a formação contra o estilo do próximo adversário. Pelo perfil do grupo dele: quem tem muita posse e passe
-    certo cansa quem pressiona, então espere compacto; quem joga no contra-ataque ataca o espaço nas costas; quem vive de
-    bola parada pede zagueiros altos; quem pressiona com faltas e desarmes é superado com lançamentos.
-  campos:
-    formacao: {rotulo: Formação}
+  precisa: []
+
+variacoes:
+  maior_grupo:
+    tarefa: t1
+    tabelas: [observados]
+    tipo: numero
+    titulo: O maior grupo
+    enunciado: &kmeans |
+      Padronize as colunas `gols_90`, `assistencias_90`, `passes_90`, `desarmes_90` e `taxa_passe` da tabela
+      `[[observados]]` com `StandardScaler` e agrupe com `KMeans(n_clusters={k}, random_state=0, n_init=10)`.
+
+      Quantos jogadores tem o **maior** grupo?
+    dicas:
+      - "`KMeans(...).fit_predict(X_padronizado)` devolve o grupo de cada linha."
+      - "`pd.Series(grupos).value_counts()` conta os jogadores de cada grupo."
+  menor_grupo:
+    tarefa: t1
+    tabelas: [observados]
+    tipo: numero
+    titulo: O menor grupo
+    enunciado: |
+      Padronize as colunas `gols_90`, `assistencias_90`, `passes_90`, `desarmes_90` e `taxa_passe` da tabela
+      `[[observados]]` com `StandardScaler` e agrupe com `KMeans(n_clusters={k}, random_state=0, n_init=10)`.
+
+      Quantos jogadores tem o **menor** grupo?
+    dicas:
+      - "`KMeans(...).fit_predict(X_padronizado)` devolve o grupo de cada linha."
+      - "`value_counts().min()` dá o tamanho do menor."
+  inercia:
+    tarefa: t1
+    tabelas: [observados]
+    tipo: numero
+    correcao: {tolerancia: 0.6}
+    titulo: A inércia
+    enunciado: |
+      Padronize as colunas `gols_90`, `assistencias_90`, `passes_90`, `desarmes_90` e `taxa_passe` da tabela
+      `[[observados]]` com `StandardScaler` e agrupe com `KMeans(n_clusters={k}, random_state=0, n_init=10)`.
+
+      Qual é a **inércia** do agrupamento (a soma das distâncias ao quadrado de cada jogador até o centro do seu
+      grupo)? Responda com uma casa decimal.
+    dicas:
+      - "Depois do `fit`, a inércia fica em `modelo.inertia_`."
+      - Quanto menor a inércia, mais juntos estão os grupos.
+  queda_inercia:
+    tarefa: t1
+    tabelas: [observados]
+    tipo: numero
+    correcao: {tolerancia: 0.6}
+    titulo: O cotovelo
+    enunciado: |
+      Padronize as colunas `gols_90`, `assistencias_90`, `passes_90`, `desarmes_90` e `taxa_passe` da tabela
+      `[[observados]]` com `StandardScaler`. Agrupe com `KMeans(n_clusters=k, random_state=0, n_init=10)` para k = {a}
+      e para k = {b}.
+
+      Quanto a **inércia cai** de k = {a} para k = {b}? Responda com uma casa decimal.
+    dicas:
+      - "Dois `fit` e a diferença entre os `inertia_`."
+      - Ver a queda a cada k a mais é o "método do cotovelo".
+
+  grupo_do_artilheiro:
+    tarefa: t2
+    tabelas: [observados]
+    tipo: numero
+    titulo: O grupo do artilheiro
+    enunciado: |
+      Padronize as colunas `gols_90`, `assistencias_90`, `passes_90`, `desarmes_90` e `taxa_passe` da tabela
+      `[[observados]]` com `StandardScaler` e agrupe com `KMeans(n_clusters={k}, random_state=0, n_init=10)`.
+
+      Quantos jogadores estão no **mesmo grupo** do jogador com o maior `gols_90` (contando com ele)?
+    dicas:
+      - "Guarde o grupo numa coluna nova: `observados['grupo'] = ...`."
+      - "Ache o grupo do artilheiro com `idxmax()` e conte as linhas desse grupo."
+  posicao_do_grupo:
+    tarefa: t2
+    tabelas: [observados]
+    tipo: categoria
+    titulo: A cara do grupo
+    enunciado: |
+      Padronize as colunas `gols_90`, `assistencias_90`, `passes_90`, `desarmes_90` e `taxa_passe` da tabela
+      `[[observados]]` com `StandardScaler` e agrupe com `KMeans(n_clusters={k}, random_state=0, n_init=10)`.
+
+      Qual **posição** aparece mais no grupo do jogador com o maior `{coluna}`? Responda com a sigla.
+    dicas:
+      - Ache o grupo do jogador pedido e filtre as linhas desse grupo.
+      - "`value_counts()` da coluna `posicao` e `.idxmax()`."
+  media_do_grupo:
+    tarefa: t2
+    tabelas: [observados]
+    tipo: numero
+    correcao: {tolerancia: 0.006}
+    titulo: O perfil do grupo
+    enunciado: |
+      Padronize as colunas `gols_90`, `assistencias_90`, `passes_90`, `desarmes_90` e `taxa_passe` da tabela
+      `[[observados]]` com `StandardScaler` e agrupe com `KMeans(n_clusters={k}, random_state=0, n_init=10)`.
+
+      Qual é a **média de `{coluna}`** (nos números originais, sem padronizar) do grupo do jogador de id **{id}**?
+      Responda com duas casas decimais.
+    dicas:
+      - "Guarde o grupo numa coluna nova e use `groupby('grupo')[...].mean()`."
+      - A média é dos números originais, não dos padronizados.
+  grupo_de_um_jogador:
+    tarefa: t2
+    tabelas: [observados]
+    tipo: numero
+    titulo: Os parecidos com ele
+    enunciado: |
+      Padronize as colunas `gols_90`, `assistencias_90`, `passes_90`, `desarmes_90` e `taxa_passe` da tabela
+      `[[observados]]` com `StandardScaler` e agrupe com `KMeans(n_clusters={k}, random_state=0, n_init=10)`.
+
+      Quantos jogadores estão no **mesmo grupo** do jogador de id **{id}** (contando com ele)?
+    dicas:
+      - "Guarde o grupo numa coluna nova: `observados['grupo'] = ...`."
+      - Ache o grupo do id pedido e conte as linhas desse grupo.
+
+  perfil_que_falta:
+    tarefa: t3
+    tabelas: [observados, elenco]
+    tipo: numero
+    titulo: O perfil que falta no elenco
+    enunciado: &falta |
+      Padronize as colunas `gols_90`, `assistencias_90`, `passes_90`, `desarmes_90` e `taxa_passe` da tabela
+      `[[observados]]` com `StandardScaler` e agrupe com `KMeans(n_clusters={k}, random_state=0, n_init=10)`.
+
+      Coloque os jogadores do seu `[[elenco]]` nos grupos, com o **mesmo** scaler e o **mesmo** modelo
+      (`transform` e `predict`). Há um grupo sem nenhum jogador do elenco: é o perfil que falta.
+
+      Quantos jogadores do mercado (tabela `observados`) estão nesse grupo?
+    dicas:
+      - "`modelo.predict(scaler.transform(elenco[colunas]))` coloca o elenco nos grupos."
+      - "`set(range(k)) - set(grupos_do_elenco)` mostra o grupo que falta."
+  posicao_que_falta:
+    tarefa: t3
+    tabelas: [observados, elenco]
+    tipo: categoria
+    titulo: A posição do perfil que falta
+    enunciado: |
+      Padronize as colunas `gols_90`, `assistencias_90`, `passes_90`, `desarmes_90` e `taxa_passe` da tabela
+      `[[observados]]` com `StandardScaler` e agrupe com `KMeans(n_clusters={k}, random_state=0, n_init=10)`.
+
+      Coloque os jogadores do seu `[[elenco]]` nos grupos, com o **mesmo** scaler e o **mesmo** modelo. Há um grupo
+      sem nenhum jogador do elenco. Qual **posição** aparece mais entre os jogadores do mercado desse grupo? Responda
+      com a sigla.
+    dicas:
+      - "`modelo.predict(scaler.transform(elenco[colunas]))` coloca o elenco nos grupos."
+      - Filtre o grupo que falta em `observados` e conte as posições.
+  reforco_do_perfil:
+    tarefa: t3
+    tabelas: [observados, elenco]
+    tipo: categoria
+    titulo: O reforço do perfil que falta
+    enunciado: |
+      Padronize as colunas `gols_90`, `assistencias_90`, `passes_90`, `desarmes_90` e `taxa_passe` da tabela
+      `[[observados]]` com `StandardScaler` e agrupe com `KMeans(n_clusters={k}, random_state=0, n_init=10)`.
+
+      Coloque os jogadores do seu `[[elenco]]` nos grupos, com o **mesmo** scaler e o **mesmo** modelo. Há um grupo
+      sem nenhum jogador do elenco. Entre os jogadores do mercado desse grupo, qual tem o **maior `{coluna}`**?
+      Responda com o nome.
+    dicas:
+      - Filtre o grupo que falta em `observados`.
+      - "`set_index('nome')[...].idxmax()`."
+  grupos_que_faltam:
+    tarefa: t3
+    tabelas: [observados, elenco]
+    tipo: numero
+    titulo: Quantos perfis faltam
+    enunciado: |
+      Padronize as colunas `gols_90`, `assistencias_90`, `passes_90`, `desarmes_90` e `taxa_passe` da tabela
+      `[[observados]]` com `StandardScaler` e agrupe com `KMeans(n_clusters={k}, random_state=0, n_init=10)`.
+
+      Coloque os jogadores do seu `[[elenco]]` nos grupos, com o **mesmo** scaler e o **mesmo** modelo. Quantos grupos
+      **não têm nenhum** jogador do elenco?
+    dicas:
+      - "`modelo.predict(scaler.transform(elenco[colunas]))` coloca o elenco nos grupos."
+      - "`k - len(set(grupos_do_elenco))`."

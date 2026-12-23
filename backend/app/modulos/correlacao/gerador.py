@@ -1,192 +1,117 @@
-"""Atuações e partidas do clube, para estudar correlação."""
-
-import itertools
+"""Missão 5: correlações. O que acompanha a reputação, e se a reputação exagera os gols."""
 
 import pandas as pd
 
-from app.modulos.base import Campo, Contexto, Dados, Gabarito, Indefinida, atuacoes, jogos, mais_altos
+from app.modulos import mercado
+from app.modulos.base import Contexto, Dados, Gabarito, Indefinida
 
-NUMEROS = ["minutos", "gols", "finalizacoes", "passes", "desarmes", "distancia_km", "sprints", "nota"]
-CANDIDATAS = ["finalizacoes", "passes", "desarmes", "distancia_km", "sprints"]
-DO_JOGO = ["posse", "finalizacoes", "no_alvo", "escanteios", "passes", "faltas"]
-POSICOES = {"ZAG": "zagueiro", "LAT": "lateral", "VOL": "volante", "MEI": "meia", "ATA": "atacante"}
-TREINOS = {
-    "finalizacoes": "Finalização",
-    "passes": "Passe",
-    "desarmes": "Marcação",
-    "distancia_km": "Resistência",
-    "sprints": "Velocidade",
-}
+COLUNAS = ["id", "nome", "posicao", "idade", "reputacao", "valor", "jogos", "minutos", "gols", "assistencias",
+           "passes", "desarmes"]  # fmt: skip
+FOLGA = 0.02  # diferença mínima entre a primeira e a segunda colocada, para a resposta não depender de arredondamento
 
 
 def gerar(ctx: Contexto) -> Dados:
-    tabela = atuacoes(ctx.partidas, ctx.clube_id, ctx.nomes)
-    return Dados({"atuacoes": tabela, "partidas": jogos(ctx.partidas, ctx.clube_id)})
+    cadastro, temporadas, _ = mercado.amostra(ctx)
+    t = cadastro.merge(temporadas[temporadas["temporada"] == 3], on="id")[COLUNAS]
+    return Dados({"observados": t.reset_index(drop=True)})
 
 
-def _sem_empate(serie: pd.Series, quantos: int = 1, folga: float = 0.01) -> None:
-    ordem = serie.sort_values(ascending=False).to_numpy()
-    if any(ordem[i] - ordem[i + 1] < folga for i in range(min(quantos, len(ordem) - 1))):
+def decisao(dados: Dados) -> list:
+    return []
+
+
+def _o(d: Dados) -> pd.DataFrame:
+    return d.tabelas["observados"]
+
+
+def _r(x: float) -> float:
+    return round(float(x), 2)
+
+
+def _primeira(serie: pd.Series, maior: bool = True) -> str:
+    s = serie.sort_values(ascending=not maior)
+    if abs(s.iloc[0] - s.iloc[1]) < FOLGA:
         raise Indefinida
+    return str(s.index[0])
 
 
-def _linha(d: Dados) -> pd.DataFrame:
-    a = d.tabelas["atuacoes"]
-    return a[a["posicao"] != "GOL"]
-
-
-# ------------------------------------------------------------ t1: correlação com a nota
-def correlacao_com_nota(d: Dados, rng) -> Gabarito:
-    x = str(rng.choice(CANDIDATAS))
-    a = d.tabelas["atuacoes"]
-    return Gabarito(
-        round(float(a[x].corr(a["nota"])), 4),
-        textos={"metrica": x},
-        erros_comuns=[
-            (
-                round(float(a[x].corr(a["nota"], method="spearman")), 4),
-                "Esse é o coeficiente de Spearman. Use o de Pearson, o padrão do corr().",
-            ),
-        ],
-    )
-
-
-def metrica_mais_ligada_a_nota(d: Dados, rng) -> Gabarito:
-    a = d.tabelas["atuacoes"]
-    r = a[CANDIDATAS].corrwith(a["nota"])
-    _sem_empate(r)
-    menor = [m for m in mais_altos(-r) if m not in mais_altos(r)]
-    return Gabarito(
-        aceitos=mais_altos(r),
-        erros_comuns=[
-            (m, "Essa é a métrica com a correlação mais negativa. A pergunta quer a mais positiva.") for m in menor
-        ],
-    )
-
-
-def spearman_com_nota(d: Dados, rng) -> Gabarito:
-    x = str(rng.choice(CANDIDATAS))
-    a = d.tabelas["atuacoes"]
-    return Gabarito(
-        round(float(a[x].corr(a["nota"], method="spearman")), 4),
-        textos={"metrica": x},
-        erros_comuns=[
-            (round(float(a[x].corr(a["nota"])), 4), "Esse é o coeficiente de Pearson. Use method='spearman'.")
-        ],
-    )
-
-
-def pares_fortes(d: Dados, rng) -> Gabarito:
-    m = d.tabelas["atuacoes"][NUMEROS].corr()
-    valores = [abs(m.loc[x, y]) for x, y in itertools.combinations(NUMEROS, 2)]
-    if any(abs(v - 0.5) < 0.01 for v in valores):
-        raise Indefinida
-    certos = sum(v > 0.5 for v in valores)
-    return Gabarito(
-        certos,
-        erros_comuns=[
-            (2 * certos + len(NUMEROS), "Você contou a diagonal e cada par duas vezes. A matriz é simétrica."),
-            (2 * certos, "Você contou cada par duas vezes. A matriz é simétrica."),
-            (certos + len(NUMEROS), "Você contou a diagonal, em que cada métrica se compara com ela mesma."),
-        ],
-    )
-
-
-# ------------------------------------------------------------ t2: números das partidas
-def estatistica_ligada_aos_gols(d: Dados, rng) -> Gabarito:
-    p = d.tabelas["partidas"]
-    r = p[DO_JOGO].corrwith(p["gols_pro"])
-    _sem_empate(r)
-    return Gabarito(aceitos=mais_altos(r))
-
-
-def correlacao_posse_pontos(d: Dados, rng) -> Gabarito:
-    p = d.tabelas["partidas"]
-    return Gabarito(round(float(p["posse"].corr(p["pontos"])), 4))
-
-
-def tres_ligadas_aos_pontos(d: Dados, rng) -> Gabarito:
-    p = d.tabelas["partidas"]
-    r = p[[*DO_JOGO, "gols_pro"]].corrwith(p["pontos"])
-    _sem_empate(r, quantos=3)
-    absolutos = r.abs().sort_values(ascending=False)
-    return Gabarito(
-        list(r.sort_values(ascending=False).index[:3]),
-        erros_comuns=[
-            (
-                list(absolutos.index[:3]),
-                "Parece que você ordenou pelo valor absoluto. A pergunta quer as mais positivas.",
-            )
-        ],
-    )
-
-
-def correlacao_com_gols_sofridos(d: Dados, rng) -> Gabarito:
-    x = str(rng.choice(["posse", "faltas", "passes", "escanteios"]))
-    p = d.tabelas["partidas"]
-    return Gabarito(round(float(p[x].corr(p["gols_contra"])), 4), textos={"metrica": x})
-
-
-# ------------------------------------------------------------ t3: correlação por grupo
-def correlacao_na_posicao(d: Dados, rng) -> Gabarito:
-    x, y = [("passes", "nota"), ("desarmes", "nota"), ("sprints", "distancia_km"), ("finalizacoes", "nota")][
+def corr_par(d: Dados, rng) -> Gabarito:
+    a, b = [("minutos", "gols"), ("jogos", "minutos"), ("valor", "reputacao"), ("passes", "assistencias")][
         int(rng.integers(4))
     ]
-    posicao = str(rng.choice(list(POSICOES)))
-    a = d.tabelas["atuacoes"]
-    grupo = a[a["posicao"] == posicao]
-    if len(grupo) < 20:
-        raise Indefinida
+    return Gabarito(_r(_o(d)[a].corr(_o(d)[b])), textos={"a": a, "b": b})
+
+
+def corr_par_posicao(d: Dados, rng) -> Gabarito:
+    p, (a, b) = [("ATA", ("minutos", "gols")), ("ZAG", ("minutos", "desarmes")), ("MEI", ("passes", "assistencias"))][
+        int(rng.integers(3))
+    ]
+    o = _o(d)[_o(d)["posicao"] == p]
+    return Gabarito(_r(o[a].corr(o[b])), textos={"posicao": f"{mercado.NOMES_POSICAO[p]}s ({p})", "a": a, "b": b})
+
+
+def corr_idade(d: Dados, rng) -> Gabarito:
+    return Gabarito(_r(_o(d)["idade"].corr(_o(d)["reputacao"])))
+
+
+def corr_minimo_minutos(d: Dados, rng) -> Gabarito:
+    minutos = int(rng.choice([500, 900, 1200]))
+    o = _o(d)[_o(d)["minutos"] >= minutos]
+    todos = _r(_o(d)["minutos"].corr(_o(d)["gols"]))
+    certo = _r(o["minutos"].corr(o["gols"]))
+    comuns = [(todos, "Essa é a correlação de todos. Filtre quem jogou o mínimo pedido.")]
+    return Gabarito(certo, textos={"minutos": minutos}, erros_comuns=[c for c in comuns if abs(c[0] - certo) > 0.011])
+
+
+def segue_reputacao(d: Dados, rng) -> Gabarito:
+    o = _o(d)
+    return Gabarito(_primeira(o[["minutos", "gols", "assistencias", "passes", "desarmes"]].corrwith(o["reputacao"])))
+
+
+def segue_reputacao_posicao(d: Dados, rng) -> Gabarito:
+    p = str(rng.choice(["ZAG", "LAT", "VOL", "MEI", "ATA"]))
+    o = _o(d)[_o(d)["posicao"] == p]
+    certo = _primeira(o[["gols", "assistencias", "passes", "desarmes"]].corrwith(o["reputacao"]))
+    return Gabarito(certo, textos={"posicao": f"{mercado.NOMES_POSICAO[p]}s ({p})"})
+
+
+def segue_valor(d: Dados, rng) -> Gabarito:
+    o = _o(d)
     return Gabarito(
-        round(float(grupo[x].corr(grupo[y])), 4),
-        textos={"x": x, "y": y, "posicao": POSICOES[posicao], "sigla": posicao},
-        erros_comuns=[
-            (round(float(a[x].corr(a[y])), 4), "Essa é a correlação com todas as posições. Filtre a posição pedida.")
-        ],
+        _primeira(o[["idade", "jogos", "minutos", "gols", "assistencias", "desarmes"]].corrwith(o["valor"]))
     )
 
 
-def posicao_com_maior_correlacao(d: Dados, rng) -> Gabarito:
-    x = str(rng.choice(["passes", "desarmes", "finalizacoes"]))
-    a = _linha(d)
-    r = a.groupby("posicao")[[x, "nota"]].corr().xs(x, level=1)["nota"]
-    _sem_empate(r)
-    return Gabarito(aceitos=mais_altos(r), textos={"metrica": x})
+def menos_ligada(d: Dados, rng) -> Gabarito:
+    o = _o(d)
+    c = o[["idade", "jogos", "minutos", "gols", "assistencias", "passes", "desarmes"]].corrwith(o["reputacao"])
+    certo = _primeira(c.abs(), maior=False)
+    sem_abs = str(c.idxmin())
+    comuns = [(sem_abs, "Essa é a mais negativa. Perto de zero vale para os dois lados.")]
+    return Gabarito(certo, erros_comuns=[x for x in comuns if x[0] != certo])
 
 
-def distancia_em_jogo_inteiro(d: Dados, rng) -> Gabarito:
-    a = d.tabelas["atuacoes"]
-    inteiro = a[a["minutos"] >= 85]
+def exagero_gols(d: Dados, rng) -> Gabarito:
+    a = _o(d)[_o(d)["posicao"] == "ATA"]
+    return Gabarito(_r(a["reputacao"].corr(a["gols"]) - a["reputacao"].corr(a["minutos"])))
+
+
+def gols_por_jogo(d: Dados, rng) -> Gabarito:
+    p = str(rng.choice(["MEI", "ATA"]))
+    o = _o(d)[(_o(d)["posicao"] == p) & (_o(d)["jogos"] >= 5)]
     return Gabarito(
-        round(float(inteiro["distancia_km"].corr(inteiro["nota"])), 4),
-        erros_comuns=[
-            (
-                round(float(a["distancia_km"].corr(a["nota"])), 4),
-                "Essa é a correlação com todas as atuações. Considere só quem jogou 85 minutos ou mais.",
-            )
-        ],
+        _r((o["gols"] / o["jogos"]).corr(o["reputacao"])), textos={"posicao": f"{mercado.NOMES_POSICAO[p]}s ({p})"}
     )
 
 
-def distancia_por_minuto(d: Dados, rng) -> Gabarito:
-    a = d.tabelas["atuacoes"]
-    a = a[a["minutos"] >= 30]
-    ritmo = a["distancia_km"] / a["minutos"]
-    return Gabarito(
-        round(float(ritmo.corr(a["nota"])), 4),
-        erros_comuns=[
-            (
-                round(float(a["distancia_km"].corr(a["nota"])), 4),
-                "Essa é a correlação da distância total. Divida pelos minutos antes.",
-            )
-        ],
-    )
+def spearman_valor(d: Dados, rng) -> Gabarito:
+    o = _o(d)
+    certo = _r(o["valor"].corr(o["gols"], method="spearman"))
+    comuns = [(_r(o["valor"].corr(o["gols"])), "Essa é a correlação comum (Pearson). A pergunta pede a de Spearman.")]
+    return Gabarito(certo, erros_comuns=[c for c in comuns if abs(c[0] - certo) > 0.011])
 
 
-# ------------------------------------------------------------ decisão
-def decisao(d: Dados) -> list[Campo]:
-    a = _linha(d)
-    r = a[list(TREINOS)].corrwith(a["nota"])
-    valores = {m: float(r[m]) for m in TREINOS}
-    neutro = 2 * sum(valores.values()) / len(valores)
-    return [Campo("foco", list(TREINOS.items()), valores, neutro=neutro, maximo=2)]
+def diferenca_spearman(d: Dados, rng) -> Gabarito:
+    b = str(rng.choice(["reputacao", "minutos", "gols"]))
+    o = _o(d)
+    return Gabarito(_r(o["valor"].corr(o[b], method="spearman") - o["valor"].corr(o[b])), textos={"b": b})

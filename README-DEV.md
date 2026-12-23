@@ -167,14 +167,20 @@ Para uma **variação nova**, acrescente em `backend/app/modulos/<modulo>/`:
    `[[tabela]]` no lugar do nome da tabela e `{chave}` para os valores de `Gabarito.textos`;
 2. em `gerador.py`, uma função com o mesmo nome, que recebe `(dados, rng)` e devolve um `Gabarito`. Lance `Indefinida`
    se não houver resposta única. Em `erros_comuns`, liste respostas erradas típicas e a explicação de cada uma;
-3. em `backend/tests/test_modulos.py`, a solução em `SOLUCOES`, escrita como um aluno faria. O teste a compara com o
-   gabarito em 12 conjuntos de dados, com e sem sujeira. Nas previsões, a solução precisa chegar a 95% do XP.
+3. em `backend/tests/test_missoes_mercado.py`, a solução em `SOLUCOES`, escrita como um aluno faria. O teste a compara
+   com o gabarito em 12 conjuntos de dados, com e sem sujeira, e exige que a variação valha em pelo menos 8. Nas
+   previsões, a solução precisa chegar a 90% do XP. O nome da variação não pode repetir entre módulos.
+
+Os dados das missões 2 a 14 vêm da base de jogadores do mercado (`app/modulos/mercado.py`): cada pacote sorteia de 400
+a 600 jogadores, com a camada pública (cadastro e temporadas). A camada verdadeira (nota, potencial e propensão a
+lesão) fica no `oculto` e é com ela que as tarefas de modelo conferem as previsões. Os módulos não têm decisão da
+rodada (`decisao: {precisa: []}`): no modo carreira, o resultado vem do XP.
 
 Opções do módulo no `modulo.yaml`:
 
-- `ja_vem_sujo: true` quando os dados já vêm sujos (módulo 1): a opção "incluir sujeira" não acrescenta nada.
-- `aceita_sujeira: false` quando a resposta depende da ordem das linhas (validação cruzada, árvores, K-means: módulos 8
-  a 11). A sujeira embaralha a tabela, então o módulo a ignora, e a tela do professor avisa.
+- `ja_vem_sujo: true` quando os dados já vêm sujos: a opção "incluir sujeira" não acrescenta nada.
+- `aceita_sujeira: false` quando a resposta depende da ordem das linhas (separação treino e validação, árvores, K-means: missões
+  2, 3 e 8 a 14). A sujeira embaralha a tabela, então o módulo a ignora, e a tela do professor avisa.
 
 | Tipo | Opções em `correcao` |
 |---|---|
@@ -196,10 +202,12 @@ teste (ou um DataFrame com a `chave` e uma coluna de previsões). O servidor nun
   (`modulos/metricas.py`). A tarefa conta como concluída a partir do baseline.
 - Tabelas de teste levam `limpa: true` no `modulo.yaml`: a opção "incluir sujeira" não mexe nelas.
 - Previsões nunca entram no aquecimento.
-- Os módulos 7 a 10 e a parte de classificação do 12 usam o mesmo problema (risco de lesão), gerado por
-  `base.lesoes(...)`. O risco real da semana atual, que vem da mesma fórmula, define a melhor decisão de quem poupar.
-- Módulo 12 (PyCaret): a tarefa com o PyCaret é conferida pelo resultado, como as outras. O servidor não instala o
-  PyCaret; o notebook instala a versão 4.0.0a8 (`pip install --pre`), que roda no Python 3.13 do Colab.
+- As previsões conferem com a verdade do jogo: lesão séria na próxima temporada (missão 8, pela propensão), potencial
+  dos jovens (missão 11) e rendimento dos alvos (missão 13, pela nota verdadeira). `mercado.gabarito_previsoes` só
+  aceita o sorteio quando o modelo de referência ganha do baseline nas duas metades.
+- Missão 13 (PyCaret): a comparação de modelos é conferida com o `cross_val_score` do scikit-learn, e as previsões
+  pelo resultado. O servidor não instala o PyCaret; o notebook instala a versão 4.0.0a8 (`pip install --pre`), que
+  roda no Python 3.13 do Colab.
 
 Um **módulo novo** precisa também de: entrada em `XP_PADRAO` (`modulos/__init__.py`), `modulos.<id>` no `pt-BR.json`,
 funções `gerar(contexto)` e `decisao(dados)` no gerador e o notebook em `notebooks/gerar.py`. O módulo aparece para o

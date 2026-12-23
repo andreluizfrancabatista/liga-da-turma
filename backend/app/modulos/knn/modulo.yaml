@@ -2,245 +2,209 @@ notebook: 08-knn.ipynb
 aceita_sujeira: false
 
 tabelas:
-  historico_lesoes:
-    descricao: Registros semanais do departamento médico, com o desfecho. Cada linha é um jogador numa semana.
+  observados:
+    descricao: Jogadores com pelo menos 900 minutos nas três últimas temporadas, com os números por 90 minutos.
     colunas:
-      registro_id: número do registro
-      jogador_id: código do jogador
-      posicao: GOL, ZAG, LAT, VOL, MEI ou ATA
-      idade: idade em anos
-      minutos_semana: minutos em campo na semana, em jogos e treinos com bola
-      carga: carga de treino da semana (0 é descanso total; acima de 1,5 é pesada)
-      sprints: corridas em alta velocidade na semana
-      dias_descanso: dias de folga antes do jogo seguinte
-      dor_relatada: dor relatada pelo próprio jogador, de 0 a 10
-      lesoes_anteriores: lesões do jogador até aquela semana
-      lesao: 1 se o jogador se lesionou naquela semana, 0 se não (o alvo)
-  teste_lesoes:
-    limpa: true
-    descricao: Outros registros, sem o desfecho. Preveja quais terminaram em lesão.
-    colunas:
-      registro_id: número do registro
-      jogador_id: código do jogador
-      posicao: GOL, ZAG, LAT, VOL, MEI ou ATA
-      idade: idade em anos
-      minutos_semana: minutos em campo na semana
-      carga: carga de treino da semana
-      sprints: corridas em alta velocidade na semana
-      dias_descanso: dias de folga antes do jogo seguinte
-      dor_relatada: dor relatada, de 0 a 10
-      lesoes_anteriores: lesões do jogador até aquela semana
-  semana:
-    descricao: A situação de cada jogador do elenco nesta semana, antes do próximo jogo.
-    colunas:
-      jogador_id: código do jogador
+      id: código do jogador na base
       nome: nome do jogador
-      posicao: GOL, ZAG, LAT, VOL, MEI ou ATA
+      posicao: posição (GOL, ZAG, LAT, VOL, MEI ou ATA)
       idade: idade em anos
-      minutos_semana: minutos em campo na semana
-      carga: carga de treino da semana
-      sprints: corridas em alta velocidade na semana
-      dias_descanso: dias de folga antes do próximo jogo
-      dor_relatada: dor relatada, de 0 a 10
-      lesoes_anteriores: lesões do jogador até agora
-  perfil:
-    descricao: Perfil de jogo dos jogadores de linha com pelo menos 270 minutos, por 90 minutos em campo.
+      altura_cm: altura em centímetros
+      gols_90: gols a cada 90 minutos
+      assistencias_90: assistências a cada 90 minutos
+      passes_90: passes tentados a cada 90 minutos
+      desarmes_90: desarmes a cada 90 minutos
+      taxa_passe: fração dos passes que chegaram ao companheiro
+  sem_posicao:
+    descricao: Jogadores da base de jovens que ainda não têm posição definida, com os mesmos números.
     colunas:
-      jogador_id: código do jogador
-      numero: número da camisa
+      id: código do jogador
       nome: nome do jogador
-      posicao: ZAG, LAT, VOL, MEI ou ATA
-      minutos: minutos em campo, somando todas as partidas
-      gols_90: gols por 90 minutos
-      finalizacoes_90: finalizações por 90 minutos
-      passes_90: passes por 90 minutos
-      desarmes_90: desarmes por 90 minutos
-      sprints_90: sprints por 90 minutos
-      distancia_90: quilômetros por 90 minutos
+      idade: idade em anos
+      altura_cm: altura em centímetros
+      gols_90: gols a cada 90 minutos
+      assistencias_90: assistências a cada 90 minutos
+      passes_90: passes tentados a cada 90 minutos
+      desarmes_90: desarmes a cada 90 minutos
+      taxa_passe: fração dos passes que chegaram ao companheiro
+
+decisao:
+  precisa: []
 
 variacoes:
-  distancia_crua:
-    tarefa: t1
-    tabelas: [perfil]
-    tipo: numero
-    correcao: {tolerancia: 0.0011}
-    titulo: Distância sem escala
-    enunciado: |
-      O KNN compara jogadores pela distância entre eles. Na tabela `[[perfil]]`, calcule a **distância euclidiana**
-      entre {a} e {b}, usando as seis colunas que terminam em `_90`, com os valores como estão. Envie com 3 casas
-      decimais.
-
-      Depois, olhe qual coluna mais pesou na conta.
-    dicas:
-      - "Distância euclidiana: raiz da soma dos quadrados das diferenças."
-      - "`np.linalg.norm(linha_a - linha_b)` faz a conta de uma vez."
-  distancia_padronizada:
-    tarefa: t1
-    tabelas: [perfil]
-    tipo: numero
-    correcao: {tolerancia: 0.0011}
-    titulo: Distância com escala
-    enunciado: |
-      Na tabela `[[perfil]]`, padronize as seis colunas que terminam em `_90` com o `StandardScaler` (ajustado em todas
-      as linhas). Depois, calcule a **distância euclidiana** entre {a} e {b}. Envie com 3 casas decimais.
-    dicas:
-      - "`StandardScaler().fit_transform(df[colunas])` devolve um array na mesma ordem das linhas."
-      - "`np.linalg.norm(linha_a - linha_b)`"
   mais_parecido:
     tarefa: t1
-    tabelas: [perfil]
-    tipo: categoria
-    titulo: O jogador mais parecido
-    enunciado: |
-      Na tabela `[[perfil]]`, padronize as seis colunas que terminam em `_90` com o `StandardScaler` (ajustado em todas
-      as linhas). Pela distância euclidiana, qual jogador é o **mais parecido** com {nome}? Envie o nome.
-    dicas:
-      - "`NearestNeighbors(n_neighbors=2)` acha o próprio jogador e o vizinho mais próximo."
-      - Sem padronizar, as colunas com números grandes dominam a distância.
-  atributo_que_domina:
-    tarefa: t1
-    tabelas: [perfil]
-    tipo: categoria
-    titulo: Quem manda na distância
-    enunciado: |
-      Sem padronizar, a coluna com a maior dispersão domina a distância euclidiana. Na tabela `[[perfil]]`, entre as
-      seis colunas que terminam em `_90`, qual tem o **maior desvio-padrão**? Envie o nome da coluna.
-    dicas:
-      - "`df[colunas].std()`"
-      - Por isso o KNN quase sempre precisa de padronização.
-
-  f1_knn:
-    # Validação cruzada ou vários ajustes: longa demais para o aquecimento e cara para o servidor
-    revisao: false
-    tarefa: t2
-    tabelas: [historico_lesoes]
+    tabelas: [observados]
     tipo: numero
-    correcao: {tolerancia: 0.006}
-    titulo: KNN com validação cruzada
-    enunciado: |
-      Use a tabela `[[historico_lesoes]]` com estes atributos: `idade`, `minutos_semana`, `carga`, `sprints`,
-      `dias_descanso`, `dor_relatada` e `lesoes_anteriores`. O alvo é `lesao`.
+    titulo: O substituto mais parecido
+    enunciado: &parecido |
+      O titular de id **{id}** ({nome}) vai sair do clube, e o técnico quer alguém parecido.
 
-      Monte um pipeline com `StandardScaler` e `KNeighborsClassifier(n_neighbors={k})` e avalie com
-      `cross_val_score(..., cv=5, scoring='f1')`. Qual é o **F1 médio**? Envie com 2 casas decimais.
+      Padronize as colunas `gols_90`, `assistencias_90`, `passes_90`, `desarmes_90` e `taxa_passe` da tabela
+      `[[observados]]` com `StandardScaler` e use a distância euclidiana (`NearestNeighbors`).
+
+      Qual é o **id** do jogador mais parecido com ele (sem contar ele mesmo)?
     dicas:
-      - "`make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=k))`"
-      - "`cross_val_score` devolve um valor por parte. Tire a média."
-  melhor_k:
-    # Validação cruzada ou vários ajustes: longa demais para o aquecimento e cara para o servidor
-    revisao: false
+      - "`NearestNeighbors(n_neighbors=...).fit(X)` e depois `.kneighbors(...)` devolve distâncias e posições."
+      - O vizinho mais próximo de um jogador é ele mesmo, a distância zero. Pule o primeiro.
+  tres_parecidos:
+    tarefa: t1
+    tabelas: [observados]
+    tipo: lista
+    titulo: Os três mais parecidos
+    enunciado: |
+      O titular de id **{id}** ({nome}) vai sair do clube, e o técnico quer alguém parecido.
+
+      Padronize as colunas `gols_90`, `assistencias_90`, `passes_90`, `desarmes_90` e `taxa_passe` da tabela
+      `[[observados]]` com `StandardScaler` e use a distância euclidiana (`NearestNeighbors`).
+
+      Envie a **lista dos ids** dos 3 jogadores mais parecidos com ele (sem contar ele mesmo), do mais parecido para
+      o menos.
+    dicas:
+      - "`kneighbors` devolve as posições das linhas; use `observados['id'].iloc[...]` para chegar aos ids."
+      - Peça 4 vizinhos e pule o primeiro, que é o próprio jogador.
+  distancia_mais_parecido:
+    tarefa: t1
+    tabelas: [observados]
+    tipo: numero
+    correcao: {tolerancia: 0.011}
+    titulo: Quão parecido
+    enunciado: |
+      O titular de id **{id}** ({nome}) vai sair do clube.
+
+      Padronize as colunas `gols_90`, `assistencias_90`, `passes_90`, `desarmes_90` e `taxa_passe` da tabela
+      `[[observados]]` com `StandardScaler`. Qual é a **distância euclidiana** entre ele e o jogador mais parecido
+      (sem contar ele mesmo)? Responda com duas casas decimais.
+    dicas:
+      - "`kneighbors` devolve as distâncias primeiro."
+      - A primeira distância é zero (ele mesmo). Pegue a segunda.
+  parecido_mesma_posicao:
+    tarefa: t1
+    tabelas: [observados]
+    tipo: numero
+    titulo: O mais parecido da mesma posição
+    enunciado: |
+      O titular de id **{id}** ({nome}) vai sair do clube. Padronize as colunas `gols_90`, `assistencias_90`,
+      `passes_90`, `desarmes_90` e `taxa_passe` de **toda** a tabela `[[observados]]` com `StandardScaler`.
+
+      Entre os jogadores da **mesma posição** que ele, qual é o **id** do mais parecido (distância euclidiana, sem
+      contar ele mesmo)?
+    dicas:
+      - Padronize com todos e só depois filtre a posição.
+      - "Calcule a distância de cada um até ele com `np.linalg.norm(X - x, axis=1)`."
+
+  posicao_prevista:
     tarefa: t2
-    tabelas: [historico_lesoes]
+    tabelas: [observados, sem_posicao]
+    tipo: categoria
+    titulo: Que posição ele joga
+    enunciado: |
+      Treine um `KNeighborsClassifier(n_neighbors={k})` com a tabela `[[observados]]` para prever a `posicao` a
+      partir de `gols_90`, `assistencias_90`, `passes_90`, `desarmes_90` e `taxa_passe`, padronizados com
+      `StandardScaler`.
+
+      Que posição o modelo prevê para o jogador de id **{id}** da tabela `[[sem_posicao]]`? Responda com a sigla.
+    dicas:
+      - "Padronize o treino com `fit_transform` e a outra tabela com `transform`, do mesmo scaler."
+      - "`modelo.predict(...)` devolve as siglas."
+  quantos_na_posicao_prevista:
+    tarefa: t2
+    tabelas: [observados, sem_posicao]
+    tipo: numero
+    titulo: Quantos de cada posição
+    enunciado: |
+      Treine um `KNeighborsClassifier(n_neighbors={k})` com a tabela `[[observados]]` para prever a `posicao` a
+      partir de `gols_90`, `assistencias_90`, `passes_90`, `desarmes_90` e `taxa_passe`, padronizados com
+      `StandardScaler`.
+
+      Quantos jogadores da tabela `[[sem_posicao]]` o modelo coloca como **{posicao}**?
+    dicas:
+      - "Padronize o treino com `fit_transform` e a outra tabela com `transform`, do mesmo scaler."
+      - Conte as previsões iguais à sigla.
+  acuracia_knn:
+    tarefa: t2
+    tabelas: [observados]
+    tipo: numero
+    correcao: {tolerancia: 0.011}
+    titulo: Quanto o KNN acerta
+    enunciado: |
+      Separe a tabela `[[observados]]` com `train_test_split(X, y, test_size=0.3, random_state={semente})`, onde X
+      são as colunas `gols_90`, `assistencias_90`, `passes_90`, `desarmes_90` e `taxa_passe` e y é a `posicao`.
+
+      Padronize com `StandardScaler` (ajustado no treino) e treine um `KNeighborsClassifier(n_neighbors={k})`. Qual
+      é a **acurácia na validação**? Responda com duas casas decimais.
+    dicas:
+      - "`scaler.fit_transform(X_treino)` e `scaler.transform(X_val)`."
+      - "`modelo.score(X_val_padronizado, y_val)`."
+  melhor_k:
+    tarefa: t2
+    tabelas: [observados]
     tipo: numero
     titulo: O melhor número de vizinhos
     enunciado: |
-      Use a tabela `[[historico_lesoes]]` com estes atributos: `idade`, `minutos_semana`, `carga`, `sprints`,
-      `dias_descanso`, `dor_relatada` e `lesoes_anteriores`. O alvo é `lesao`.
+      Separe a tabela `[[observados]]` com `train_test_split(X, y, test_size=0.3, random_state={semente})`, onde X
+      são as colunas `gols_90`, `assistencias_90`, `passes_90`, `desarmes_90` e `taxa_passe` e y é a `posicao`.
+      Padronize com `StandardScaler` ajustado no treino.
 
-      Teste k = 1, 3, 5, 7, 9, 11, 13 e 15, com um pipeline de `StandardScaler` e `KNeighborsClassifier`, avaliando com
-      `cross_val_score(..., cv=5, scoring='balanced_accuracy')`. Qual k dá a maior **acurácia balanceada média**?
+      Entre k = {ks}, qual número de vizinhos dá a **maior acurácia na validação**?
     dicas:
-      - Um laço `for k in [1, 3, ...]` guardando a média de cada um.
-      - k pequeno decora o treino; k grande fica genérico demais.
-  knn_contra_logistica:
-    # Validação cruzada ou vários ajustes: longa demais para o aquecimento e cara para o servidor
-    revisao: false
-    tarefa: t2
-    tabelas: [historico_lesoes]
+      - Um laço `for k in [...]` treinando e medindo cada um.
+      - Guarde as acurácias num dicionário e veja a maior.
+
+  sem_padronizar_parecido:
+    tarefa: t3
+    tabelas: [observados]
     tipo: numero
-    correcao: {tolerancia: 0.006}
-    titulo: KNN contra a logística
+    titulo: Sem padronizar
     enunciado: |
-      Use a tabela `[[historico_lesoes]]` com estes atributos: `idade`, `minutos_semana`, `carga`, `sprints`,
-      `dias_descanso`, `dor_relatada` e `lesoes_anteriores`. O alvo é `lesao`.
+      O titular de id **{id}** ({nome}) vai sair do clube. Desta vez, **sem padronizar**, use a distância euclidiana
+      nas colunas `gols_90`, `assistencias_90`, `passes_90`, `desarmes_90` e `taxa_passe` da tabela `[[observados]]`.
 
-      Compare, com `cross_val_score(..., cv=5, scoring='f1')`, dois pipelines com `StandardScaler`:
-      `LogisticRegression(class_weight='balanced', max_iter=2000)` e `KNeighborsClassifier(n_neighbors=5)`.
-
-      Envie o F1 médio da logística **menos** o do KNN, com 2 casas decimais.
+      Qual é o **id** do jogador mais parecido com ele (sem contar ele mesmo)? Compare com o resultado padronizado:
+      a coluna de números maiores (`passes_90`) manda sozinha na distância.
     dicas:
-      - Calcule as duas médias e subtraia.
-      - Um valor positivo quer dizer que a logística foi melhor.
-  balanceada_sem_escala:
-    # Validação cruzada ou vários ajustes: longa demais para o aquecimento e cara para o servidor
-    revisao: false
-    tarefa: t2
-    tabelas: [historico_lesoes]
+      - "`NearestNeighbors` direto nas colunas, sem `StandardScaler`."
+      - Pule o primeiro vizinho, que é o próprio jogador.
+  mudam_com_padronizacao:
+    tarefa: t3
+    tabelas: [observados]
     tipo: numero
-    correcao: {tolerancia: 0.006}
-    titulo: O efeito da escala
+    titulo: O que a padronização muda
     enunciado: |
-      Use a tabela `[[historico_lesoes]]` com estes atributos: `idade`, `minutos_semana`, `carga`, `sprints`,
-      `dias_descanso`, `dor_relatada` e `lesoes_anteriores`. O alvo é `lesao`.
+      O titular de id **{id}** ({nome}) vai sair do clube. Ache os **5 jogadores mais parecidos** com ele (sem contar
+      ele mesmo), pela distância euclidiana nas colunas `gols_90`, `assistencias_90`, `passes_90`, `desarmes_90` e
+      `taxa_passe` da tabela `[[observados]]`, de dois jeitos: sem padronizar e padronizando com `StandardScaler`.
 
-      Avalie `KNeighborsClassifier(n_neighbors={k})` com e sem `StandardScaler` antes, com
-      `cross_val_score(..., cv=5, scoring='balanced_accuracy')`. Envie a acurácia balanceada média **com** escala
-      menos a **sem** escala, com 2 casas decimais.
+      Quantos ids aparecem **nas duas listas**?
     dicas:
-      - Sem escala, `minutos_semana` (centenas) esmaga `carga` (de 0 a 2,6).
-      - "Com escala: `make_pipeline(StandardScaler(), KNeighborsClassifier(...))`."
-
-  prever_lesao_knn_f1:
+      - "Duas buscas com `NearestNeighbors(n_neighbors=6)`."
+      - "`len(set(lista1) & set(lista2))` conta os ids em comum."
+  ganho_padronizacao:
     tarefa: t3
-    tabelas: [historico_lesoes, teste_lesoes]
-    tipo: previsoes
-    correcao: {chave: registro_id}
-    titulo: Prever as lesões com KNN
-    enunciado: &binaria |
-      Treine um KNN com a tabela `[[historico_lesoes]]` para prever a coluna `lesao` e preveja as linhas de
-      `[[teste_lesoes]]`. Escolha o k com validação cruzada.
+    tabelas: [observados]
+    tipo: numero
+    correcao: {tolerancia: 0.011}
+    titulo: Quanto a padronização ajuda
+    enunciado: |
+      Separe a tabela `[[observados]]` com `train_test_split(X, y, test_size=0.3, random_state={semente})`, onde X
+      são as colunas `gols_90`, `assistencias_90`, `passes_90`, `desarmes_90` e `taxa_passe` e y é a `posicao`.
 
-      Envie a lista de previsões com **0 ou 1**, na ordem das linhas do teste. A avaliação usa a **{metrica}**, e a
-      régua é a mesma do módulo de regressão logística: compare os dois modelos. Vale a melhor entrega.
+      Treine um `KNeighborsClassifier(n_neighbors={k})` duas vezes: sem padronizar e padronizando com
+      `StandardScaler` (ajustado no treino). Quanto a acurácia na validação **sobe** com a padronização? Responda
+      com duas casas decimais, com o sinal.
     dicas:
-      - Padronize antes. O KNN depende das distâncias.
-      - "Com classes raras, `weights='distance'` ou um k menor ajudam a classe lesão a aparecer."
-      - "Não use `registro_id` como atributo: é só um número de linha."
-  prever_lesao_knn_balanceada:
+      - Dois modelos, duas acurácias e uma subtração (padronizado menos sem padronizar).
+      - Arredonde só no final.
+  distancia_sem_padronizar:
     tarefa: t3
-    tabelas: [historico_lesoes, teste_lesoes]
-    tipo: previsoes
-    correcao: {chave: registro_id}
-    titulo: Prever as lesões com KNN
-    enunciado: *binaria
-    dicas:
-      - Padronize antes. O KNN depende das distâncias.
-      - A acurácia balanceada cobra acertar as duas classes. Prever quase tudo 0 não serve.
-      - "Não use `registro_id` como atributo: é só um número de linha."
-  prever_lesao_knn_auc:
-    tarefa: t3
-    tabelas: [historico_lesoes, teste_lesoes]
-    tipo: previsoes
-    correcao: {chave: registro_id}
-    titulo: Ordenar o risco com KNN
-    enunciado: &probabilidade |
-      Treine um KNN com a tabela `[[historico_lesoes]]` para prever a coluna `lesao` e estime a **probabilidade de
-      lesão** de cada linha de `[[teste_lesoes]]`. Escolha o k com validação cruzada.
+    tabelas: [observados]
+    tipo: categoria
+    titulo: A coluna que manda
+    enunciado: |
+      Sem padronizar, a distância euclidiana soma as diferenças ao quadrado de cada coluna.
 
-      Envie a lista de probabilidades, de 0 a 1, na ordem das linhas do teste. A avaliação usa a **{metrica}**, e a
-      régua é a mesma do módulo de regressão logística. Vale a melhor entrega.
+      Entre as colunas `gols_90`, `assistencias_90`, `passes_90`, `desarmes_90` e `taxa_passe` da tabela
+      `[[observados]]`, qual tem o **maior desvio padrão**? É ela que domina a distância sem padronização.
     dicas:
-      - "`predict_proba(X)[:, 1]`. Com k vizinhos, a probabilidade é a fração deles com lesão."
-      - Um k maior deixa as probabilidades menos 'em degraus'.
-      - Padronize antes. O KNN depende das distâncias.
-  prever_lesao_knn_precisao_media:
-    tarefa: t3
-    tabelas: [historico_lesoes, teste_lesoes]
-    tipo: previsoes
-    correcao: {chave: registro_id}
-    titulo: Ordenar o risco com KNN
-    enunciado: *probabilidade
-    dicas:
-      - "`predict_proba(X)[:, 1]`. Com k vizinhos, a probabilidade é a fração deles com lesão."
-      - Um k maior deixa as probabilidades menos 'em degraus'.
-      - Padronize antes. O KNN depende das distâncias.
-
-decisao:
-  precisa: [t1, t3]
-  texto: |
-    Duas escolhas para o jogo. Primeiro, poupe os três jogadores com maior risco de lesão, segundo o seu modelo, na
-    tabela semana. Depois, o meia com mais minutos na tabela perfil está suspenso: escolha o substituto com o perfil
-    mais parecido com o dele, pela distância nas colunas _90 padronizadas.
-  campos:
-    poupar: {rotulo: Jogadores a poupar}
-    substituto: {rotulo: Substituto do meia suspenso}
+      - "`observados[[...]].std()` dá o desvio padrão de cada coluna."
+      - "`.idxmax()` aponta o maior."

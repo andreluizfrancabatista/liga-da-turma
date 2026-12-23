@@ -1,126 +1,138 @@
-"""Árvore de decisão no problema de lesão do módulo 7."""
+"""Missão 10: árvore de decisão. Que contratações renderam mais do que a reputação prometia."""
 
-import numpy as np
-from sklearn.linear_model import LogisticRegression
-from sklearn.model_selection import cross_val_score, cross_validate
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
+import pandas as pd
+from sklearn.model_selection import train_test_split
 from sklearn.tree import DecisionTreeClassifier
 
-from app.modulos.base import Campo, Contexto, Dados, Gabarito, Indefinida
-from app.modulos.regressao_logistica import gerador as logistica
+from app.modulos import mercado
+from app.modulos.base import Contexto, Dados, Gabarito, Indefinida
 
-ATRIBUTOS = logistica.ATRIBUTOS
-RAMIFICAVEIS = ["carga", "dor_relatada", "dias_descanso", "minutos_semana", "lesoes_anteriores", "idade"]
-ROTULOS = {
-    "carga": "Se a carga da semana passar do limite, poupe",
-    "dor_relatada": "Se o jogador relatar dor acima do limite, poupe",
-    "dias_descanso": "Se houver poucos dias de descanso, poupe",
-    "minutos_semana": "Se jogou minutos demais na semana, poupe",
-    "lesoes_anteriores": "Se já se lesionou antes, poupe",
-    "idade": "Se tiver idade acima do limite, poupe",
-}
+X = ["idade", "reputacao", "minutos", "gols_90", "assistencias_90", "desarmes_90", "taxa_passe"]
+COLUNAS = ["id", "nome", "posicao", *X[:2], "valor", *X[2:]]
+MARGEM = 2.0  # quanto a nota verdadeira precisa passar da reputação para ser bom negócio
+FRACAO_HISTORICO = 0.7
 
 
 def gerar(ctx: Contexto) -> Dados:
-    dados = logistica.gerar(ctx)
-    dados.tabelas.pop("triagem")
-    return dados
+    cadastro, temporadas, verdade = mercado.amostra(ctx)
+    t = mercado.por_90(cadastro, temporadas)
+    t = t[t["minutos"] >= mercado.MINUTOS_MINIMOS].merge(verdade, on="id")
+    for c in ("gols_90", "assistencias_90", "desarmes_90", "taxa_passe"):
+        t[c] = t[c].round(3)
+    t["bom_negocio"] = (t["nota"] - t["reputacao"] >= MARGEM).astype(int)
+    sorteio = ctx.rng.random(len(t)) < FRACAO_HISTORICO
+    negocios = t[sorteio][[*COLUNAS, "bom_negocio"]].reset_index(drop=True)
+    candidatos = t[~sorteio][COLUNAS].reset_index(drop=True)
+    return Dados({"negocios": negocios, "candidatos": candidatos})
 
 
-def _xy(d: Dados):
-    h = d.tabelas["historico_lesoes"]
-    return h[ATRIBUTOS], h["lesao"]
+def decisao(dados: Dados) -> list:
+    return []
 
 
-def arvore(profundidade: int | None) -> DecisionTreeClassifier:
-    return DecisionTreeClassifier(max_depth=profundidade, class_weight="balanced", random_state=0)
+def _n(d: Dados) -> pd.DataFrame:
+    return d.tabelas["negocios"]
 
 
-def _ajustada(d: Dados, profundidade: int | None) -> DecisionTreeClassifier:
-    return arvore(profundidade).fit(*_xy(d))
+def _arvore(df: pd.DataFrame, profundidade) -> DecisionTreeClassifier:
+    return DecisionTreeClassifier(max_depth=profundidade, random_state=0).fit(df[X], df["bom_negocio"])
 
 
-def _raiz(d: Dados) -> tuple[str, float]:
-    t = _ajustada(d, 1).tree_
-    return ATRIBUTOS[t.feature[0]], float(t.threshold[0])
+def raiz(d: Dados, rng) -> Gabarito:
+    p = int(rng.choice([1, 2, 3]))
+    return Gabarito(X[_arvore(_n(d), p).tree_.feature[0]], textos={"profundidade": p})
 
 
-def _cv(modelo, d: Dados, metrica: str = "f1") -> float:
-    return float(cross_val_score(modelo, *_xy(d), cv=5, scoring=metrica).mean())
-
-
-# ------------------------------------------------------------ t1: regras
-def atributo_da_raiz(d: Dados, rng) -> Gabarito:
-    return Gabarito(_raiz(d)[0])
-
-
-def limiar_da_raiz(d: Dados, rng) -> Gabarito:
-    atributo, limiar = _raiz(d)
-    return Gabarito(round(limiar, 5), textos={"atributo": atributo})
-
-
-def folhas_de_lesao(d: Dados, rng) -> Gabarito:
-    t = _ajustada(d, 2).tree_
-    folhas = t.children_left == -1
-    return Gabarito(int((t.value[folhas, 0, 1] > t.value[folhas, 0, 0]).sum()))
+def limiar_raiz(d: Dados, rng) -> Gabarito:
+    return Gabarito(round(float(_arvore(_n(d), 2).tree_.threshold[0]), 2))
 
 
 def mais_importante(d: Dados, rng) -> Gabarito:
-    imp = _ajustada(d, 3).feature_importances_
-    ordem = np.sort(imp)[::-1]
-    if ordem[0] - ordem[1] < 0.02:
+    imp = pd.Series(_arvore(_n(d), 4).feature_importances_, index=X)
+    fora = str(imp.idxmax())
+    resto = imp.drop(fora).sort_values(ascending=False)
+    if resto.iloc[0] - resto.iloc[1] < 0.01:
         raise Indefinida
-    return Gabarito(ATRIBUTOS[int(np.argmax(imp))])
+    return Gabarito(str(resto.index[0]), textos={"fora": f"`{fora}`"})
 
 
-# ------------------------------------------------------------ t2: profundidade e comparação
-def melhor_profundidade(d: Dados, rng) -> Gabarito:
-    notas = {p: _cv(arvore(p), d) for p in range(1, 9)}
-    ordem = sorted(notas.values(), reverse=True)
-    if ordem[0] - ordem[1] < 0.005:
+def folhas_bom_negocio(d: Dados, rng) -> Gabarito:
+    arv = _arvore(_n(d), 3).tree_
+    folhas = [v[0] for f, v in zip(arv.children_left, arv.value, strict=True) if f == -1]
+    if any(abs(v[0] - v[1]) < 1e-9 for v in folhas):
         raise Indefinida
-    return Gabarito(max(notas, key=notas.get))
+    return Gabarito(int(sum(v[1] > v[0] for v in folhas)))
 
 
-def sobreajuste(d: Dados, rng) -> Gabarito:
-    r = cross_validate(arvore(None), *_xy(d), cv=5, scoring="balanced_accuracy", return_train_score=True)
-    diferenca = float(r["train_score"].mean() - r["test_score"].mean())
+def _partes(d: Dados, semente: int):
+    return train_test_split(_n(d)[X], _n(d)["bom_negocio"], test_size=0.3, random_state=semente)
+
+
+def _profundidade(rng) -> int:
+    return int(rng.choice([2, 3, 4]))
+
+
+def acuracia_da_arvore(d: Dados, rng) -> Gabarito:
+    semente, p = int(rng.integers(1, 100)), _profundidade(rng)
+    xt, xv, yt, yv = _partes(d, semente)
+    m = DecisionTreeClassifier(max_depth=p, random_state=0).fit(xt, yt)
+    return Gabarito(round(float(m.score(xv, yv)), 2), textos={"semente": semente, "profundidade": p})
+
+
+def acuracia_no_treino(d: Dados, rng) -> Gabarito:
+    p = int(rng.choice([2, 4, 6]))
     return Gabarito(
-        round(diferenca, 5), erros_comuns=[(round(-diferenca, 5), "O sinal está trocado: treino menos validação.")]
+        round(float(_arvore(_n(d), p).score(_n(d)[X], _n(d)["bom_negocio"])), 2), textos={"profundidade": p}
     )
 
 
-def arvore_contra_logistica(d: Dados, rng) -> Gabarito:
-    logist = make_pipeline(StandardScaler(), LogisticRegression(class_weight="balanced", max_iter=2000))
-    return Gabarito(round(_cv(arvore(4), d) - _cv(logist, d), 5))
+def decorar(d: Dados, rng) -> Gabarito:
+    semente = int(rng.integers(1, 100))
+    xt, xv, yt, yv = _partes(d, semente)
+    m = DecisionTreeClassifier(max_depth=None, random_state=0).fit(xt, yt)
+    return Gabarito(round(float(m.score(xt, yt) - m.score(xv, yv)), 2), textos={"semente": semente})
 
 
-def folhas_sem_limite(d: Dados, rng) -> Gabarito:
-    return Gabarito(int(_ajustada(d, None).get_n_leaves()))
+def melhor_profundidade(d: Dados, rng) -> Gabarito:
+    semente = int(rng.integers(1, 100))
+    xt, xv, yt, yv = _partes(d, semente)
+    notas = {p: DecisionTreeClassifier(max_depth=p, random_state=0).fit(xt, yt).score(xv, yv) for p in range(1, 7)}
+    melhor = max(notas.values())
+    certos = [p for p, v in notas.items() if abs(v - melhor) < 1e-9]
+    return Gabarito(certos[0], aceitos=certos, textos={"semente": semente})
 
 
-# ------------------------------------------------------------ t3: previsões
-def prever_lesao_arvore_f1(d: Dados, rng) -> Gabarito:
-    return logistica.previsoes_de_lesao(d, rng, "f1")
+def _marcados(d: Dados, profundidade: int = 3) -> pd.DataFrame:
+    c = d.tabelas["candidatos"].copy()
+    c["previsto"] = _arvore(_n(d), profundidade).predict(c[X])
+    return c[c["previsto"] == 1]
 
 
-def prever_lesao_arvore_balanceada(d: Dados, rng) -> Gabarito:
-    return logistica.previsoes_de_lesao(d, rng, "acuracia_balanceada")
+def quantos_bons(d: Dados, rng) -> Gabarito:
+    p = _profundidade(rng)
+    return Gabarito(len(_marcados(d, p)), textos={"profundidade": p})
 
 
-def prever_lesao_arvore_auc(d: Dados, rng) -> Gabarito:
-    return logistica.previsoes_de_lesao(d, rng, "auc")
+def bom_mais_barato(d: Dados, rng) -> Gabarito:
+    p = str(rng.choice(["ZAG", "LAT", "VOL", "MEI", "ATA"]))
+    m = _marcados(d)
+    m = m[m["posicao"] == p].set_index("nome")["valor"]
+    if m.empty:
+        raise Indefinida
+    certos = mercado.empates(m, maior=False)
+    return Gabarito(certos[0], aceitos=certos, textos={"posicao": f"{mercado.NOMES_POSICAO[p]}s ({p})"})
 
 
-def prever_lesao_arvore_precisao_media(d: Dados, rng) -> Gabarito:
-    return logistica.previsoes_de_lesao(d, rng, "precisao_media")
+def custo_dos_bons(d: Dados, rng) -> Gabarito:
+    teto = int(rng.choice([300_000, 500_000, 1_000_000]))
+    m = _marcados(d)
+    return Gabarito(int(m.loc[m["valor"] <= teto, "valor"].sum()), textos={"teto": mercado.reais(teto)})
 
 
-# ------------------------------------------------------------ decisão
-def decisao(d: Dados) -> list[Campo]:
-    """Quem poupar e qual regra entregar ao técnico: vale a importância do atributo numa árvore de profundidade 3."""
-    imp = dict(zip(ATRIBUTOS, _ajustada(d, 3).feature_importances_, strict=True))
-    valores = {a: float(imp[a]) for a in RAMIFICAVEIS}
-    regra = Campo("regra", list(ROTULOS.items()), valores, neutro=float(np.mean(list(valores.values()))), peso=0.4)
-    return [logistica.poupar(d), regra]
+def bons_por_posicao(d: Dados, rng) -> Gabarito:
+    m = _marcados(d)
+    if m.empty:
+        raise Indefinida
+    contagem = m["posicao"].value_counts()
+    certos = [str(p) for p in contagem[contagem == contagem.max()].index]
+    return Gabarito(certos[0], aceitos=certos + [mercado.NOMES_POSICAO[p] for p in certos])

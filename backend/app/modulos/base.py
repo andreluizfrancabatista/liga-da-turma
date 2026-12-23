@@ -26,6 +26,7 @@ class Contexto:
     nomes: dict[int, str]  # jogadores dos dois clubes
     estilo_adversario: str = ""  # oculto: posse, contra_ataque, bola_aerea ou pressao
     mercado: pd.DataFrame | None = None  # modo carreira: a base de jogadores (missão de abertura)
+    atletas: tuple | None = None  # modo carreira: a base inteira, com a camada verdadeira (só no servidor)
 
 
 @dataclass

@@ -1,149 +1,130 @@
-"""Random Forest e a escolha do modelo oficial, no problema de lesão do módulo 7."""
+"""Missão 11: random forest. Até onde cada jovem vai chegar, conferido com o potencial verdadeiro."""
 
 import numpy as np
 import pandas as pd
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.linear_model import LogisticRegression
-from sklearn.model_selection import cross_val_score
-from sklearn.neighbors import KNeighborsClassifier
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
-from sklearn.tree import DecisionTreeClassifier
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.metrics import mean_absolute_error
+from sklearn.model_selection import train_test_split
 
-from app.modulos.base import Campo, Contexto, Dados, Gabarito, Indefinida
-from app.modulos.regressao_logistica import gerador as logistica
+from app.modulos import mercado
+from app.modulos.base import Contexto, Dados, Gabarito, Indefinida
 
-ATRIBUTOS = logistica.ATRIBUTOS
-TREINAVEIS = {
-    "carga": "Controlar a carga da semana",
-    "minutos_semana": "Revezar os minutos em campo",
-    "sprints": "Reduzir os sprints nos treinos",
-    "dias_descanso": "Garantir mais dias de descanso",
-}
-NOMES_MODELOS = {
-    "logistica": "Regressão logística",
-    "knn": "KNN",
-    "arvore": "Árvore de decisão",
-    "floresta": "Random Forest",
-}
+X = ["idade", "altura_cm", "reputacao", "minutos", "gols_90", "assistencias_90", "desarmes_90", "taxa_passe"]
+COLUNAS = ["id", "nome", "posicao", *X]
+IDADE_MAXIMA = 24
+FRACAO_HISTORICO = 0.65
 
 
 def gerar(ctx: Contexto) -> Dados:
-    dados = logistica.gerar(ctx)
-    dados.tabelas.pop("triagem")
-    return dados
+    cadastro, temporadas, verdade = mercado.amostra(ctx, 700, 900)
+    t = mercado.por_90(cadastro, temporadas).merge(verdade, on="id")
+    t = t[(t["idade"] <= IDADE_MAXIMA) & (t["minutos"] > 0)].copy()
+    for c in ("gols_90", "assistencias_90", "desarmes_90", "taxa_passe"):
+        t[c] = t[c].round(3)
+    t["minutos"] = t["minutos"].astype(int)
+    sorteio = ctx.rng.random(len(t)) < FRACAO_HISTORICO
+    acompanhados = t[sorteio][[*COLUNAS, "potencial"]].reset_index(drop=True)
+    jovens = t[~sorteio]
+    return Dados(
+        {"acompanhados": acompanhados, "jovens": jovens[COLUNAS].reset_index(drop=True)},
+        {"potencial_jovens": jovens["potencial"].to_numpy(float)},
+    )
 
 
-def floresta(arvores: int = 50) -> RandomForestClassifier:
-    return RandomForestClassifier(n_estimators=arvores, min_samples_leaf=5, class_weight="balanced", random_state=0)
+def decisao(dados: Dados) -> list:
+    return []
 
 
-def modelos() -> dict:
-    return {
-        "logistica": make_pipeline(StandardScaler(), LogisticRegression(class_weight="balanced", max_iter=2000)),
-        "knn": make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=5)),
-        "arvore": DecisionTreeClassifier(max_depth=4, class_weight="balanced", random_state=0),
-        "floresta": floresta(),
-    }
+def _a(d: Dados) -> pd.DataFrame:
+    return d.tabelas["acompanhados"]
 
 
-def _xy(d: Dados):
-    h = d.tabelas["historico_lesoes"]
-    return h[ATRIBUTOS], h["lesao"]
+def _floresta(x, y, arvores: int = 100) -> RandomForestRegressor:
+    return RandomForestRegressor(n_estimators=arvores, random_state=0).fit(x, y)
+
+
+def _toda(d: Dados) -> RandomForestRegressor:
+    return _floresta(_a(d)[X], _a(d)["potencial"])
+
+
+def _validacao(d: Dados, semente: int):
+    xt, xv, yt, yv = train_test_split(_a(d)[X], _a(d)["potencial"], test_size=0.3, random_state=semente)
+    return _floresta(xt, yt), xv, yv
+
+
+def r2_floresta(d: Dados, rng) -> Gabarito:
+    semente = int(rng.integers(1, 100))
+    m, xv, yv = _validacao(d, semente)
+    return Gabarito(round(float(m.score(xv, yv)), 2), textos={"semente": semente})
+
+
+def mae_floresta(d: Dados, rng) -> Gabarito:
+    semente = int(rng.integers(1, 100))
+    m, xv, yv = _validacao(d, semente)
+    return Gabarito(round(float(mean_absolute_error(yv, m.predict(xv))), 2), textos={"semente": semente})
+
+
+def potencial_de_um(d: Dados, rng) -> Gabarito:
+    j = d.tabelas["jovens"]
+    i = int(rng.integers(len(j)))
+    return Gabarito(round(float(_toda(d).predict(j[X].iloc[[i]])[0]), 2), textos={"id": int(j["id"].iloc[i])})
+
+
+def quantos_promissores(d: Dados, rng) -> Gabarito:
+    limite = int(rng.choice([60, 65, 70]))
+    p = _toda(d).predict(d.tabelas["jovens"][X])
+    if np.any(np.abs(p - limite) < 0.01):
+        raise Indefinida
+    return Gabarito(int((p >= limite).sum()), textos={"limite": limite})
 
 
 def _importancias(d: Dados) -> pd.Series:
-    if "importancias" not in d.oculto:
-        d.oculto["importancias"] = pd.Series(floresta().fit(*_xy(d)).feature_importances_, index=ATRIBUTOS)
-    return d.oculto["importancias"]
+    return pd.Series(_toda(d).feature_importances_, index=X).sort_values(ascending=False)
 
 
-def _notas(d: Dados, metrica: str = "f1") -> pd.Series:
-    chave = f"notas_{metrica}"
-    if chave not in d.oculto:
-        d.oculto[chave] = pd.Series(
-            {nome: cross_val_score(m, *_xy(d), cv=5, scoring=metrica).mean() for nome, m in modelos().items()}
-        )
-    return d.oculto[chave]
-
-
-def _folga(serie: pd.Series, quantos: int, minimo: float) -> None:
-    ordem = serie.sort_values(ascending=False).to_numpy()
-    if any(ordem[i] - ordem[i + 1] < minimo for i in range(quantos)):
+def mais_importante_floresta(d: Dados, rng) -> Gabarito:
+    imp = _importancias(d)
+    if imp.iloc[0] - imp.iloc[1] < 0.01:
         raise Indefinida
+    return Gabarito(str(imp.index[0]))
 
 
-# ------------------------------------------------------------ t1: importância
-def mais_importante(d: Dados, rng) -> Gabarito:
+def segundo_mais_importante(d: Dados, rng) -> Gabarito:
     imp = _importancias(d)
-    _folga(imp, 1, 0.02)
-    return Gabarito(imp.idxmax())
+    if min(imp.iloc[0] - imp.iloc[1], imp.iloc[1] - imp.iloc[2]) < 0.01:
+        raise Indefinida
+    return Gabarito(str(imp.index[1]))
 
 
-def tres_mais_importantes(d: Dados, rng) -> Gabarito:
-    imp = _importancias(d)
-    _folga(imp, 3, 0.005)
-    return Gabarito(list(imp.sort_values(ascending=False).index[:3]))
+def importancia_idade(d: Dados, rng) -> Gabarito:
+    coluna = str(rng.choice(["idade", "reputacao", "minutos"]))
+    return Gabarito(round(float(_importancias(d)[coluna]), 2), textos={"coluna": coluna})
 
 
-def menos_importante(d: Dados, rng) -> Gabarito:
-    imp = -_importancias(d)
-    _folga(imp, 1, 0.01)
-    return Gabarito(imp.idxmax())
-
-
-def carga_e_minutos(d: Dados, rng) -> Gabarito:
-    imp = _importancias(d)
-    return Gabarito(round(float(imp["carga"] + imp["minutos_semana"]), 5))
-
-
-# ------------------------------------------------------------ t2: comparar modelos
-def melhor_modelo(d: Dados, rng) -> Gabarito:
-    notas = _notas(d)
-    _folga(notas, 1, 0.01)
-    return Gabarito(notas.idxmax())
-
-
-def ordem_dos_modelos(d: Dados, rng) -> Gabarito:
-    notas = _notas(d)
-    _folga(notas, 3, 0.01)
-    return Gabarito(list(notas.sort_values(ascending=False).index))
-
-
-def f1_da_floresta(d: Dados, rng) -> Gabarito:
-    return Gabarito(round(float(_notas(d)["floresta"]), 5))
-
-
-def floresta_contra_arvore(d: Dados, rng) -> Gabarito:
-    notas = _notas(d)
-    return Gabarito(round(float(notas["floresta"] - notas["arvore"]), 5))
-
-
-# ------------------------------------------------------------ t3: previsões
-def prever_lesao_floresta_f1(d: Dados, rng) -> Gabarito:
-    return logistica.previsoes_de_lesao(d, rng, "f1")
-
-
-def prever_lesao_floresta_balanceada(d: Dados, rng) -> Gabarito:
-    return logistica.previsoes_de_lesao(d, rng, "acuracia_balanceada")
-
-
-def prever_lesao_floresta_auc(d: Dados, rng) -> Gabarito:
-    return logistica.previsoes_de_lesao(d, rng, "auc")
-
-
-def prever_lesao_floresta_precisao_media(d: Dados, rng) -> Gabarito:
-    return logistica.previsoes_de_lesao(d, rng, "precisao_media")
-
-
-# ------------------------------------------------------------ decisão
-def decisao(d: Dados) -> list[Campo]:
-    """O modelo oficial vale o F1 médio em validação cruzada; o foco do treino, a importância na floresta."""
-    notas = _notas(d)
-    modelo = Campo(
-        "modelo", list(NOMES_MODELOS.items()), {k: float(v) for k, v in notas.items()}, neutro=float(notas.mean())
+def importancia_somada(d: Dados, rng) -> Gabarito:
+    return Gabarito(
+        round(float(_importancias(d)[["gols_90", "assistencias_90", "desarmes_90", "taxa_passe"]].sum()), 2)
     )
-    imp = _importancias(d)
-    foco_valores = {k: float(imp[k]) for k in TREINAVEIS}
-    foco = Campo("foco", list(TREINAVEIS.items()), foco_valores, neutro=float(np.mean(list(foco_valores.values()))))
-    return [modelo, foco]
+
+
+def _previsoes(d: Dados, rng, metrica: str) -> Gabarito:
+    j = d.tabelas["jovens"]
+    referencia = _floresta(_a(d)[X], _a(d)["potencial"], 200).predict(j[X])
+    baseline = np.full(len(j), float(_a(d)["potencial"].mean()))
+    return mercado.gabarito_previsoes(metrica, j["id"], d.oculto["potencial_jovens"], baseline, referencia, rng)
+
+
+def prever_potencial_mae(d: Dados, rng) -> Gabarito:
+    return _previsoes(d, rng, "mae")
+
+
+def prever_potencial_rmse(d: Dados, rng) -> Gabarito:
+    return _previsoes(d, rng, "rmse")
+
+
+def prever_potencial_r2(d: Dados, rng) -> Gabarito:
+    return _previsoes(d, rng, "r2")
+
+
+def prever_potencial_medae(d: Dados, rng) -> Gabarito:
+    return _previsoes(d, rng, "medae")

@@ -60,15 +60,15 @@ def test_aula_pela_biblioteca(prof, conectada, db, capsys, tmp_path, monkeypatch
     biblioteca.enunciado("t1")
     biblioteca.dica("t1")
     saida = capsys.readouterr().out
-    assert "### cadastro" in saida and "### t1:" in saida and "Dica 1 de" in saida
+    assert "### planilha" in saida and "### t1:" in saida and "Dica 1 de" in saida
     biblioteca.enunciado("aq")
     biblioteca.enviar("aq", ...)  # "Executar tudo" não para na primeira rodada
     assert "não tem aquecimento" in capsys.readouterr().out
 
-    df = biblioteca.dados("cadastro")
+    df = biblioteca.dados("planilha")
     assert isinstance(df, pd.DataFrame) and len(df) > 60
     monkeypatch.chdir(tmp_path)
-    assert pd.read_csv(biblioteca.baixar("cadastro")).equals(df)
+    assert pd.read_csv(biblioteca.baixar("planilha")).equals(df)
 
     with pytest.raises(biblioteca.ErroLiga, match="três pontos"):
         biblioteca.enviar("t1", ...)
@@ -77,8 +77,8 @@ def test_aula_pela_biblioteca(prof, conectada, db, capsys, tmp_path, monkeypatch
     biblioteca.enviar("t1", gabarito(db, "t1"))
     assert "14 de 14" in capsys.readouterr().out
     valor = gabarito(db, "t3")
-    biblioteca.enviar("t3", pd.DataFrame(valor["linhas"], columns=valor["colunas"]))
-    assert "a tabela está limpa" in capsys.readouterr().out.lower()
+    biblioteca.enviar("t3", np.float64(valor) if isinstance(valor, float) else valor)
+    assert "correto" in capsys.readouterr().out.lower()
     assert list(biblioteca.tarefas()["situação"]) == ["concluída", "a fazer", "concluída"]
     with pytest.raises(biblioteca.ErroLiga, match="t1, t2, t3"):
         biblioteca.enunciado("t9")

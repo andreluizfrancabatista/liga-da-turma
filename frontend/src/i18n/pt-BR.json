@@ -360,56 +360,56 @@
   },
   "modulos": {
     "limpeza-1": {
-      "titulo": "Primeiro contato e Limpeza I",
-      "decisao": "Corrigir o cadastro do elenco para liberar a escalação"
+      "titulo": "A planilha do olheiro (Limpeza I)",
+      "decisao": "Saber quantos jogadores o olheiro observou de verdade"
     },
     "limpeza-2": {
-      "titulo": "Limpeza II e Estatística descritiva",
-      "decisao": "Escolher os cobradores de pênalti e de falta"
+      "titulo": "Números que vieram como texto (Limpeza II)",
+      "decisao": "Ler os contratos do empresário"
     },
     "visualizacao": {
-      "titulo": "Visualização",
-      "decisao": "Ajustar a tática na faixa de minutos em que o time mais sofre"
+      "titulo": "Gráficos do mercado (Visualização)",
+      "decisao": "Mostrar o mercado em gráficos"
     },
     "correlacao": {
-      "titulo": "Correlação e relações",
-      "decisao": "Montar o plano de treino"
+      "titulo": "O que acompanha a reputação (Correlação)",
+      "decisao": "Descobrir se a reputação exagera os gols"
     },
     "atributos": {
-      "titulo": "Engenharia de atributos",
-      "decisao": "Escalar o time pelo índice de forma"
+      "titulo": "Indicadores do olheiro (Criação de atributos)",
+      "decisao": "Achar o gol mais barato do mercado"
     },
     "regressao-linear": {
-      "titulo": "Regressão linear",
-      "decisao": "Definir o esquema defensivo contra o próximo adversário"
+      "titulo": "A reputação que os números justificam (Regressão linear)",
+      "decisao": "Achar quem o mercado subestima"
     },
     "regressao-logistica": {
-      "titulo": "Regressão logística",
-      "decisao": "Decidir quem poupar pelo risco de lesão"
+      "titulo": "Quem vai se lesionar (Regressão logística)",
+      "decisao": "Evitar contratar quem vai se lesionar"
     },
     "knn": {
-      "titulo": "KNN",
-      "decisao": "Decidir quem poupar e escolher o substituto mais parecido"
+      "titulo": "O substituto mais parecido (KNN)",
+      "decisao": "Achar o substituto do titular que vai sair"
     },
     "arvore": {
-      "titulo": "Árvore de decisão",
-      "decisao": "Decidir quem poupar com regras que o técnico entende"
+      "titulo": "Bons negócios (Árvore de decisão)",
+      "decisao": "Separar os bons negócios à venda"
     },
     "random-forest": {
-      "titulo": "Random Forest",
-      "decisao": "Escolher o modelo oficial do clube e o foco do treino"
+      "titulo": "Até onde ele vai chegar (Random forest)",
+      "decisao": "Apostar nos jovens com mais potencial"
     },
     "agrupamento": {
-      "titulo": "Agrupamento",
-      "decisao": "Escolher a formação contra o estilo do adversário"
+      "titulo": "Perfis de jogador (Agrupamento)",
+      "decisao": "Achar o perfil que falta no elenco"
     },
     "pycaret": {
-      "titulo": "PyCaret",
-      "decisao": "Poupar os jogadores com o modelo vencedor do duelo contra o AutoML"
+      "titulo": "Comparar modelos (PyCaret)",
+      "decisao": "Escolher o modelo e prever o rendimento dos alvos"
     },
     "extra": {
-      "titulo": "Extra: séries temporais e anomalias",
-      "decisao": "Definir a carga de treino da semana"
+      "titulo": "A janela final",
+      "decisao": "Montar o melhor trio no orçamento"
     },
     "abertura": {
       "titulo": "Abertura: o mercado",
@@ -428,7 +428,7 @@
     "cientista-chefe": "Cientista-chefe"
   },
   "atividade": {
-    "tarefas": "1. Tarefas no Colab",
+    "tarefas": "Tarefas no Colab",
     "colab_texto": "Abra o notebook, cole o seu token quando ele pedir e resolva por lá. Esta tela acompanha os seus envios. Vale a melhor entrega, e errar não tira nada.",
     "abrir_colab": "Abrir no Colab",
     "tarefa": "Tarefa",
@@ -441,7 +441,7 @@
     "concluida": "Concluída",
     "aquecimento": "Aquecimento: {titulo}",
     "indisponivel": "Este módulo ainda não tem tarefas no Colab. O seu clube joga com a decisão neutra.",
-    "decisao": "2. Decisão do clube",
+    "decisao": "Decisão do clube",
     "bloqueada": "Envie antes, pelo Colab: {tarefas}. Pode ser uma resposta errada, mas aí você decide com números ruins.",
     "suas_respostas": "O que você enviou",
     "escolha": "Escolha...",
@@ -450,7 +450,7 @@
     "mudar": "Mudar decisão",
     "decidida": "Decisão registrada. Você pode mudar até o professor fechar a rodada.",
     "sem_decisao": "Sem decisão, o time joga com a escolha neutra do técnico auxiliar.",
-    "relatorio": "3. Relatório ao técnico",
+    "relatorio": "Relatório ao técnico",
     "relatorio_texto": "Explique ao técnico o que você descobriu e o que recomenda, em poucas linhas e sem jargão.",
     "relatorio_rotulo": "Seu relatório",
     "contador": "{total} de 1200 caracteres",

@@ -285,7 +285,7 @@ def atividade(db: Session, aluno: Aluno, pacote: Pacote) -> s.AtividadeSaida:
             campos=[
                 s.CampoDecisao(
                     id=c["id"],
-                    rotulo=modulo.decisao["campos"][c["id"]]["rotulo"],
+                    rotulo=modulo.decisao.get("campos", {})[c["id"]]["rotulo"],
                     maximo=c["maximo"],
                     opcoes=[s.OpcaoSaida(id=o, rotulo=rotulo) for o, rotulo in c["opcoes"]],
                 )
@@ -307,7 +307,7 @@ def progresso(db: Session, aluno: Aluno) -> s.ProgressoSaida:
         if pacote is None:
             continue
         decisao = atividades.buscar_decisao(db, aluno.id, r.id)
-        rotulos = modulos.carregar(r.modulo).decisao["campos"]
+        rotulos = modulos.carregar(r.modulo).decisao.get("campos", {})
         melhores = atividades.melhor_escolha(pacote.decisao)
         passadas.append(
             s.RodadaPassada(

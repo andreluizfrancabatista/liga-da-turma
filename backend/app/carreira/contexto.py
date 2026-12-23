@@ -159,4 +159,5 @@ def montar(db: Session, liga: Liga, aluno: Aluno, rng: np.random.Generator) -> C
         nomes=nomes,
         estilo_adversario=adversario.estilo,
         mercado=tabela_mercado(mercado.base(liga)),
+        atletas=mercado.base(liga),
     )

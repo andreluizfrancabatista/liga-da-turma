@@ -1,186 +1,162 @@
-"""KNN: o problema de lesão do módulo 7 e o perfil dos jogadores, para achar parecidos."""
+"""Missão 9: KNN. Os jogadores mais parecidos com um titular, a posição prevista e o efeito da padronização."""
 
 import numpy as np
 import pandas as pd
-from sklearn.linear_model import LogisticRegression
-from sklearn.model_selection import cross_val_score
+from sklearn.model_selection import train_test_split
 from sklearn.neighbors import KNeighborsClassifier
-from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from app.modulos.base import Campo, Contexto, Dados, Gabarito, Indefinida, atuacoes, mais_altos
-from app.modulos.regressao_logistica import gerador as logistica
+from app.modulos import mercado
+from app.modulos.base import Contexto, Dados, Gabarito, Indefinida
 
-PERFIL = ["gols_90", "finalizacoes_90", "passes_90", "desarmes_90", "sprints_90", "distancia_90"]
-ATRIBUTOS = logistica.ATRIBUTOS
-KS = [1, 3, 5, 7, 9, 11, 13, 15]
-
-
-def perfil(ctx: Contexto) -> pd.DataFrame:
-    """Números por 90 minutos de cada jogador de linha, somando todas as atuações."""
-    a = atuacoes(ctx.partidas, ctx.clube_id, ctx.nomes)
-    numeros = {j.id: (j.numero, j.posicao) for j in ctx.jogadores}
-    soma = a.groupby(["jogador_id", "nome"])[
-        ["minutos", "gols", "finalizacoes", "passes", "desarmes", "sprints", "distancia_km"]
-    ].sum()
-    soma = soma[soma["minutos"] >= 270].reset_index()
-    tabela = pd.DataFrame(
-        {
-            "jogador_id": soma["jogador_id"],
-            "numero": [numeros[i][0] for i in soma["jogador_id"]],
-            "nome": soma["nome"],
-            "posicao": [numeros[i][1] for i in soma["jogador_id"]],
-            "minutos": soma["minutos"],
-        }
-    )
-    for coluna, origem in zip(
-        PERFIL, ["gols", "finalizacoes", "passes", "desarmes", "sprints", "distancia_km"], strict=True
-    ):
-        tabela[coluna] = (soma[origem] / soma["minutos"] * 90).round(3)
-    return tabela[tabela["posicao"] != "GOL"].reset_index(drop=True)
+X = ["gols_90", "assistencias_90", "passes_90", "desarmes_90", "taxa_passe"]
+SEM_POSICAO = 25
 
 
 def gerar(ctx: Contexto) -> Dados:
-    dados = logistica.gerar(ctx)
-    dados.tabelas.pop("triagem")
-    dados.tabelas["perfil"] = perfil(ctx)
-    return dados
+    cadastro, temporadas, _ = mercado.amostra(ctx)
+    t = mercado.por_90(cadastro, temporadas)
+    t = t[(t["minutos"] >= mercado.MINUTOS_MINIMOS) & (t["posicao"] != "GOL")].copy()
+    for c in X:
+        t[c] = t[c].round(3)
+    t = t[["id", "nome", "posicao", "idade", "altura_cm", *X]].reset_index(drop=True)
+    jovens = t.sample(SEM_POSICAO, random_state=int(ctx.rng.integers(2**31)))
+    observados = t.drop(jovens.index).reset_index(drop=True)
+    return Dados({"observados": observados, "sem_posicao": jovens.drop(columns="posicao").reset_index(drop=True)})
 
 
-def _padronizado(d: Dados) -> pd.DataFrame:
-    p = d.tabelas["perfil"]
-    return pd.DataFrame(StandardScaler().fit_transform(p[PERFIL]), index=p["nome"], columns=PERFIL)
+def decisao(dados: Dados) -> list:
+    return []
 
 
-def _distancias(tabela: pd.DataFrame, nome: str) -> pd.Series:
-    return np.sqrt(((tabela - tabela.loc[nome]) ** 2).sum(axis=1)).drop(nome)
+def _o(d: Dados) -> pd.DataFrame:
+    return d.tabelas["observados"]
 
 
-def _dois(d: Dados, rng) -> tuple[str, str]:
-    nomes = list(d.tabelas["perfil"]["nome"])
-    a, b = rng.choice(len(nomes), 2, replace=False)
-    return nomes[a], nomes[b]
+def _matriz(d: Dados, padronizar: bool = True) -> np.ndarray:
+    x = _o(d)[X].to_numpy(float)
+    return StandardScaler().fit_transform(x) if padronizar else x
 
 
-def _xy(d: Dados):
-    h = d.tabelas["historico_lesoes"]
-    return h[ATRIBUTOS], h["lesao"]
+def _titular(d: Dados, rng) -> tuple[int, dict]:
+    i = int(rng.integers(len(_o(d))))
+    linha = _o(d).iloc[i]
+    return i, {"id": int(linha["id"]), "nome": linha["nome"]}
 
 
-def _knn(k: int):
-    return make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=k))
+def _vizinhos(d: Dados, i: int, padronizar: bool = True, mascara=None) -> tuple[np.ndarray, np.ndarray]:
+    """Posições das linhas e distâncias, do mais perto ao mais longe, sem o próprio jogador. Empates: indefinida."""
+    m = _matriz(d, padronizar)
+    dist = np.linalg.norm(m - m[i], axis=1)
+    dist[i] = np.inf
+    if mascara is not None:
+        dist[~mascara] = np.inf
+    ordem = np.argsort(dist, kind="stable")
+    return ordem, dist[ordem]
 
 
-def _cv(modelo, d: Dados, metrica: str = "f1") -> float:
-    return float(cross_val_score(modelo, *_xy(d), cv=5, scoring=metrica).mean())
-
-
-# ------------------------------------------------------------ t1: escala e distância
-def distancia_crua(d: Dados, rng) -> Gabarito:
-    a, b = _dois(d, rng)
-    p = d.tabelas["perfil"].set_index("nome")[PERFIL]
-    return Gabarito(
-        round(float(np.sqrt(((p.loc[a] - p.loc[b]) ** 2).sum())), 5),
-        textos={"a": a, "b": b},
-        erros_comuns=[
-            (
-                round(float(_distancias(_padronizado(d), a)[b]), 5),
-                "Essa é a distância depois de padronizar. A pergunta pede os valores originais.",
-            )
-        ],
-    )
-
-
-def distancia_padronizada(d: Dados, rng) -> Gabarito:
-    a, b = _dois(d, rng)
-    p = d.tabelas["perfil"].set_index("nome")[PERFIL]
-    return Gabarito(
-        round(float(_distancias(_padronizado(d), a)[b]), 5),
-        textos={"a": a, "b": b},
-        erros_comuns=[
-            (round(float(np.sqrt(((p.loc[a] - p.loc[b]) ** 2).sum())), 5), "Essa é a distância sem padronizar.")
-        ],
-    )
+def _sem_empate(dist: np.ndarray, n: int) -> None:
+    if np.any(np.diff(dist[: n + 1]) < 1e-6):
+        raise Indefinida
 
 
 def mais_parecido(d: Dados, rng) -> Gabarito:
-    nome = str(rng.choice(d.tabelas["perfil"]["nome"]))
-    dist = _distancias(_padronizado(d), nome)
-    ordem = dist.sort_values()
-    if ordem.iloc[1] - ordem.iloc[0] < 0.01:
-        raise Indefinida
-    cru = _distancias(d.tabelas["perfil"].set_index("nome")[PERFIL], nome).idxmin()
-    certo = ordem.index[0]
-    erros = (
-        [(cru, "Esse é o mais parecido sem padronizar: passes e distância dominam a conta.")] if cru != certo else []
-    )
-    return Gabarito(certo, textos={"nome": nome}, erros_comuns=erros)
+    i, textos = _titular(d, rng)
+    ordem, dist = _vizinhos(d, i)
+    _sem_empate(dist, 1)
+    sem = _vizinhos(d, i, False)[0][0]
+    certo = int(_o(d)["id"].iloc[ordem[0]])
+    comuns = [(int(_o(d)["id"].iloc[sem]), "Esse é o mais parecido sem padronizar. Padronize antes.")]
+    return Gabarito(certo, textos=textos, erros_comuns=[c for c in comuns if c[0] != certo])
 
 
-def atributo_que_domina(d: Dados, rng) -> Gabarito:
-    desvio = d.tabelas["perfil"][PERFIL].std()
-    if desvio.sort_values().iloc[-1] - desvio.sort_values().iloc[-2] < 0.01:
-        raise Indefinida
-    return Gabarito(aceitos=mais_altos(desvio))
+def tres_parecidos(d: Dados, rng) -> Gabarito:
+    i, textos = _titular(d, rng)
+    ordem, dist = _vizinhos(d, i)
+    _sem_empate(dist, 3)
+    return Gabarito([int(v) for v in _o(d)["id"].iloc[ordem[:3]]], textos=textos)
 
 
-# ------------------------------------------------------------ t2: validação cruzada
-def f1_knn(d: Dados, rng) -> Gabarito:
-    k = int(rng.choice([5, 7, 9]))
-    return Gabarito(round(_cv(_knn(k), d), 5), textos={"k": k})
+def distancia_mais_parecido(d: Dados, rng) -> Gabarito:
+    i, textos = _titular(d, rng)
+    return Gabarito(round(float(_vizinhos(d, i)[1][0]), 2), textos=textos)
+
+
+def parecido_mesma_posicao(d: Dados, rng) -> Gabarito:
+    i, textos = _titular(d, rng)
+    mascara = (_o(d)["posicao"] == _o(d)["posicao"].iloc[i]).to_numpy()
+    ordem, dist = _vizinhos(d, i, mascara=mascara)
+    _sem_empate(dist, 1)
+    return Gabarito(int(_o(d)["id"].iloc[ordem[0]]), textos=textos)
+
+
+def _classificador(d: Dados, k: int):
+    scaler = StandardScaler().fit(_o(d)[X])
+    modelo = KNeighborsClassifier(n_neighbors=k).fit(scaler.transform(_o(d)[X]), _o(d)["posicao"])
+    return modelo.predict(scaler.transform(d.tabelas["sem_posicao"][X]))
+
+
+def _k(rng) -> int:
+    return int(rng.choice([3, 5, 7]))
+
+
+def posicao_prevista(d: Dados, rng) -> Gabarito:
+    k = _k(rng)
+    j = int(rng.integers(SEM_POSICAO))
+    previstas = _classificador(d, k)
+    return Gabarito(str(previstas[j]), textos={"k": k, "id": int(d.tabelas["sem_posicao"]["id"].iloc[j])})
+
+
+def quantos_na_posicao_prevista(d: Dados, rng) -> Gabarito:
+    k, p = _k(rng), str(rng.choice(["ZAG", "LAT", "VOL", "MEI", "ATA"]))
+    certo = int((_classificador(d, k) == p).sum())
+    return Gabarito(certo, textos={"k": k, "posicao": f"{mercado.NOMES_POSICAO[p]} ({p})"})
+
+
+def _acuracia(d: Dados, semente: int, k: int, padronizar: bool = True) -> float:
+    xt, xv, yt, yv = train_test_split(_o(d)[X], _o(d)["posicao"], test_size=0.3, random_state=semente)
+    if padronizar:
+        s = StandardScaler().fit(xt)
+        xt, xv = s.transform(xt), s.transform(xv)
+    return float(KNeighborsClassifier(n_neighbors=k).fit(xt, yt).score(xv, yv))
+
+
+def acuracia_knn(d: Dados, rng) -> Gabarito:
+    semente, k = int(rng.integers(1, 100)), _k(rng)
+    return Gabarito(round(_acuracia(d, semente, k), 2), textos={"semente": semente, "k": k})
 
 
 def melhor_k(d: Dados, rng) -> Gabarito:
-    notas = {k: _cv(_knn(k), d, "balanced_accuracy") for k in KS}
-    ordem = sorted(notas.values(), reverse=True)
-    if ordem[0] - ordem[1] < 0.005:
-        raise Indefinida
-    return Gabarito(max(notas, key=notas.get))
+    semente, ks = int(rng.integers(1, 100)), [1, 3, 5, 9, 15]
+    notas = {k: _acuracia(d, semente, k) for k in ks}
+    melhor = max(notas.values())
+    certos = [k for k, v in notas.items() if abs(v - melhor) < 1e-9]
+    return Gabarito(certos[0], aceitos=certos, textos={"semente": semente, "ks": ", ".join(map(str, ks))})
 
 
-def knn_contra_logistica(d: Dados, rng) -> Gabarito:
-    logist = make_pipeline(StandardScaler(), LogisticRegression(class_weight="balanced", max_iter=2000))
-    return Gabarito(round(_cv(logist, d) - _cv(_knn(5), d), 5))
+def sem_padronizar_parecido(d: Dados, rng) -> Gabarito:
+    i, textos = _titular(d, rng)
+    ordem, dist = _vizinhos(d, i, False)
+    _sem_empate(dist, 1)
+    certo = int(_o(d)["id"].iloc[ordem[0]])
+    pad = int(_o(d)["id"].iloc[_vizinhos(d, i)[0][0]])
+    comuns = [(pad, "Esse é o mais parecido depois de padronizar. Aqui é sem padronizar.")]
+    return Gabarito(certo, textos=textos, erros_comuns=[c for c in comuns if c[0] != certo])
 
 
-def balanceada_sem_escala(d: Dados, rng) -> Gabarito:
-    k = int(rng.choice([5, 9, 15]))
-    com = _cv(_knn(k), d, "balanced_accuracy")
-    sem = _cv(KNeighborsClassifier(n_neighbors=k), d, "balanced_accuracy")
-    return Gabarito(
-        round(com - sem, 5),
-        textos={"k": k},
-        erros_comuns=[(round(sem - com, 5), "O sinal está trocado: com escala menos sem escala.")],
-    )
+def mudam_com_padronizacao(d: Dados, rng) -> Gabarito:
+    i, textos = _titular(d, rng)
+    (a, da), (b, db) = _vizinhos(d, i), _vizinhos(d, i, False)
+    _sem_empate(da, 5)
+    _sem_empate(db, 5)
+    return Gabarito(len(set(a[:5]) & set(b[:5])), textos=textos)
 
 
-# ------------------------------------------------------------ t3: previsões
-def prever_lesao_knn_f1(d: Dados, rng) -> Gabarito:
-    return logistica.previsoes_de_lesao(d, rng, "f1")
+def ganho_padronizacao(d: Dados, rng) -> Gabarito:
+    semente, k = int(rng.integers(1, 100)), _k(rng)
+    ganho = _acuracia(d, semente, k) - _acuracia(d, semente, k, False)
+    return Gabarito(round(ganho, 2), textos={"semente": semente, "k": k})
 
 
-def prever_lesao_knn_balanceada(d: Dados, rng) -> Gabarito:
-    return logistica.previsoes_de_lesao(d, rng, "acuracia_balanceada")
-
-
-def prever_lesao_knn_auc(d: Dados, rng) -> Gabarito:
-    return logistica.previsoes_de_lesao(d, rng, "auc")
-
-
-def prever_lesao_knn_precisao_media(d: Dados, rng) -> Gabarito:
-    return logistica.previsoes_de_lesao(d, rng, "precisao_media")
-
-
-# ------------------------------------------------------------ decisão
-def decisao(d: Dados) -> list[Campo]:
-    """Quem poupar (como no módulo 7) e quem substitui o meia com mais minutos, pelo perfil padronizado."""
-    p = d.tabelas["perfil"]
-    titular = p[p["posicao"] == "MEI"].sort_values("minutos", ascending=False)["nome"].iloc[0]
-    dist = _distancias(_padronizado(d), titular)
-    ids = dict(zip(p["nome"], p["jogador_id"], strict=True))
-    valores = {str(ids[n]): -float(v) for n, v in dist.items()}
-    opcoes = [
-        (str(ids[n]), f"{n} ({pos})") for n, pos in sorted(zip(p["nome"], p["posicao"], strict=True)) if n in dist
-    ]
-    substituto = Campo("substituto", opcoes, valores, neutro=float(np.mean(list(valores.values()))))
-    return [logistica.poupar(d), substituto]
+def distancia_sem_padronizar(d: Dados, rng) -> Gabarito:
+    return Gabarito(str(_o(d)[X].std().idxmax()))

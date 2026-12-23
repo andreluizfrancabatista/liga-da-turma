@@ -7,7 +7,7 @@ import pytest
 from PIL import Image
 from sqlalchemy import func, select
 
-from app.modelos import Decisao, Entrega, Liga, Pacote, Partida, Relatorio, TabelaPacote, Tarefa
+from app.modelos import Entrega, Liga, Pacote, Partida, Relatorio, TabelaPacote, Tarefa
 from app.servicos import xp
 from tests.conftest import entrar, navegador, novo_professor
 
@@ -71,11 +71,11 @@ def test_pacote_pelo_colab(prof, liga, ana, db):
     rodada = ana.colab.get("colab/rodada").json()
     assert [t["codigo"] for t in rodada["tarefas"]] == ["t1", "t2", "t3"]  # sem aquecimento na primeira rodada
     assert sum(t["xp_maximo"] for t in rodada["tarefas"]) == 42  # 70% de 60
-    assert [t["nome"] for t in rodada["tabelas"]] == ["cadastro"]
-    tabela = pd.read_csv(io.StringIO(ana.colab.get("colab/dados/cadastro").text))
+    assert [t["nome"] for t in rodada["tabelas"]] == ["planilha"]
+    tabela = pd.read_csv(io.StringIO(ana.colab.get("colab/dados/planilha").text))
     assert list(tabela.columns) == list(rodada["tabelas"][0]["colunas"])
-    sem_gzip = ana.colab.get("colab/dados/cadastro", headers={"Accept-Encoding": "identity"})
-    assert sem_gzip.text == ana.colab.get("colab/dados/cadastro").text
+    sem_gzip = ana.colab.get("colab/dados/planilha", headers={"Accept-Encoding": "identity"})
+    assert sem_gzip.text == ana.colab.get("colab/dados/planilha").text
     assert ana.colab.get("colab/dados/outra").status_code == 404
     assert db.scalar(select(func.count(Pacote.id))) == 1
 
@@ -99,12 +99,12 @@ def test_site_e_colab_pedindo_juntos_criam_um_pacote_so(prof, liga, ana, db):
 def test_cada_aluno_recebe_dados_proprios(prof, liga, ana):
     bia = Aluno(liga["codigo"], clube="Raio Verde", nome="Bia Lima")
     abrir(prof, liga)
-    assert ana.colab.get("colab/dados/cadastro").text != bia.colab.get("colab/dados/cadastro").text
+    assert ana.colab.get("colab/dados/planilha").text != bia.colab.get("colab/dados/planilha").text
 
 
 def test_repetir_modulo_traz_dados_e_variacoes_novas_com_aquecimento(prof, liga, ana, db):
     abrir(prof, liga)
-    primeira = ana.colab.get("colab/dados/cadastro").text
+    primeira = ana.colab.get("colab/dados/planilha").text
     fechar_e_publicar(prof, liga, 1)
     vistas = []
     for numero in (2, 3, 4):
@@ -112,9 +112,9 @@ def test_repetir_modulo_traz_dados_e_variacoes_novas_com_aquecimento(prof, liga,
         rodada = ana.colab.get("colab/rodada").json()
         assert [t["codigo"] for t in rodada["tarefas"]] == ["aq", "t1", "t2", "t3"]
         assert rodada["tarefas"][0]["xp_maximo"] == 10
-        assert "`aq_cadastro`" in rodada["tarefas"][0]["enunciado"]
-        assert ana.colab.get("colab/dados/aq_cadastro").status_code == 200
-        assert ana.colab.get("colab/dados/cadastro").text != primeira
+        assert "`aq_planilha`" in rodada["tarefas"][0]["enunciado"]
+        assert ana.colab.get("colab/dados/aq_planilha").status_code == 200
+        assert ana.colab.get("colab/dados/planilha").text != primeira
         fechar_e_publicar(prof, liga, numero)
     for codigo in ("t1", "t2", "t3"):
         vistas = list(db.scalars(select(Tarefa.variacao).where(Tarefa.codigo == codigo)))
@@ -125,9 +125,9 @@ def test_sujeira_avisa_e_nao_muda_o_gabarito(prof, liga, ana, db):
     abrir(prof, liga, modulo="visualizacao", com_sujeira=True)
     rodada = ana.colab.get("colab/rodada").json()
     assert all("sujeira" in t["enunciado"] for t in rodada["tarefas"])
-    tabela = pd.read_csv(io.StringIO(ana.colab.get("colab/dados/finalizacoes").text))
+    tabela = pd.read_csv(io.StringIO(ana.colab.get("colab/dados/observados").text))
     assert tabela.duplicated().any()
-    assert not pd.api.types.is_numeric_dtype(tabela["xg"])
+    assert not pd.api.types.is_numeric_dtype(tabela["reputacao"])
     assert ana.enviar("t2", gabarito(db, "t2")).json()["correta"]
 
 
@@ -168,8 +168,7 @@ def test_dicas_uma_por_vez_sem_desconto(prof, liga, ana, db):
     dicas = [ana.colab.post("colab/dicas/t3").json() for _ in range(5)]
     assert dicas[0]["dica"] and dicas[0]["numero"] == 1
     assert dicas[-1]["dica"] is None and dicas[-1]["numero"] == dicas[-1]["total"]
-    valor = gabarito(db, "t3")
-    assert ana.enviar("t3", {"colunas": valor["colunas"], "linhas": valor["linhas"]}).json()["xp"] == 14
+    assert ana.enviar("t3", gabarito(db, "t3")).json()["xp"] == 14
 
 
 @pytest.mark.parametrize(
@@ -202,39 +201,18 @@ def test_limite_de_envios(prof, liga, ana):
 
 
 # ------------------------------------------------------------ decisão
-def test_decisao_liberada_pelo_envio_e_muda_a_forca(prof, liga, ana, db):
+def test_missoes_do_mercado_nao_tem_decisao(prof, liga, ana, db):
+    """As missões com dados do mercado não têm a decisão da rodada: a força não muda."""
     abrir(prof, liga, modulo="visualizacao")
     decisao = ana.web.get("aluno/atividade").json()["decisao"]
-    assert (decisao["liberada"], decisao["faltam"]) == (False, ["t1"])
-    assert ana.web.put("aluno/decisao", json={"escolha": {}}).json()["erro"] == "decisao_bloqueada"
-    assert ana.enviar("t1", "0-0").json()["decisao_liberada"] is True  # basta enviar, mesmo errado
-    decisao = ana.web.get("aluno/atividade").json()["decisao"]
-    assert decisao["respostas"][0]["resposta"] == "0-0"
-
-    for ruim in (
-        {},
-        {"marcacao": ["1-15"]},
-        {"marcacao": ["1-15"], "pressao": []},
-        {"marcacao": ["1-15", "16-30"], "pressao": ["1-15"]},
-        {"marcacao": ["9-9"], "pressao": ["1-15"]},
-    ):
-        assert ana.web.put("aluno/decisao", json={"escolha": ruim}).json()["erro"] == "escolha_invalida"
-
-    campos = db.scalar(select(Pacote.decisao))
-    otima = {c["id"]: [max(c["valores"], key=c["valores"].get)] for c in campos}
-    assert ana.web.put("aluno/decisao", json={"escolha": otima}).json()["decisao"]["escolha"] == otima
-    assert db.scalar(select(Decisao.qualidade)) == 1
-
+    assert (decisao["liberada"], decisao["faltam"], decisao["campos"]) == (True, [], [])
+    assert db.scalar(select(Pacote.decisao)) == []
     prof.post(f"{liga['url']}/rodadas/1/fechar", json={})
-    assert ana.web.get("aluno/progresso").json()["rodadas"] == []  # a avaliação espera a publicação
-    meu = ana.web.get("aluno/estado").json()["clube"]["id"]
     for p in db.scalars(select(Partida).where(Partida.temporada == 1)):
-        for lado, clube in (("mandante", p.mandante_id), ("visitante", p.visitante_id)):
-            assert p.forcas[lado] == (0.16 if clube == meu else 0)
+        assert set(p.forcas.values()) <= {0}
     prof.post(f"{liga['url']}/rodadas/1/publicar")
     passada = ana.web.get("aluno/progresso").json()["rodadas"][0]
-    assert passada["decisao"] == "otima"
-    assert passada["melhor_escolha"]["Reforçar a marcação"] == [otima["marcacao"][0] + " min"]
+    assert (passada["decisao"], passada["melhor_escolha"]) == (None, {})
 
 
 # ------------------------------------------------------------ relatório
@@ -390,24 +368,23 @@ def test_ninguem_ve_relatorio_alheio(prof, liga, ana):
 
 # ------------------------------------------------------------ previsões
 def test_previsoes_pela_api(prof, liga, ana, db):
-    abrir(prof, liga, modulo="regressao-linear", com_sujeira=True)
+    abrir(prof, liga, modulo="regressao-logistica")
     rodada = ana.colab.get("colab/rodada").json()
     t3 = rodada["tarefas"][-1]
-    assert t3["tipo"] == "previsoes" and "atuacao_id" not in t3["enunciado"].split("Envie")[0][-5:]
-    teste = pd.read_csv(io.StringIO(ana.colab.get("colab/dados/teste_atuacoes").text))
-    treino = pd.read_csv(io.StringIO(ana.colab.get("colab/dados/treino_atuacoes").text))
-    assert not teste.duplicated().any() and "nota" not in teste  # o teste nunca recebe sujeira
-    assert treino.duplicated().any()
+    assert t3["tipo"] == "previsoes"
+    candidatos = pd.read_csv(io.StringIO(ana.colab.get("colab/dados/candidatos").text))
+    assert "lesionou" not in candidatos
     g = db.scalar(select(Tarefa.gabarito).where(Tarefa.codigo == "t3"))["valor"]
-    media = ana.enviar("t3", [7.0] * len(teste)).json()
-    assert "parte pública" in media["mensagem"] and media["xp"] < t3["xp_maximo"]
-    certa = ana.enviar("t3", g["rotulos"]).json()
+    assert g["ids"] == candidatos["id"].tolist()
+    binaria = g["metrica"] in ("f1", "acuracia_balanceada")
+    certa = ana.enviar("t3", g["rotulos"] if binaria else [float(r) for r in g["rotulos"]]).json()
     assert (certa["correta"], certa["xp"]) == (True, t3["xp_maximo"])
-    pior = ana.enviar("t3", [0] * len(teste)).json()
+    invertida = [1 - r for r in g["rotulos"]] if binaria else [1 - r + i * 1e-6 for i, r in enumerate(g["rotulos"])]
+    pior = ana.enviar("t3", invertida).json()
     assert (pior["correta"], pior["xp"]) == (False, t3["xp_maximo"])  # vale a melhor
     assert "rotulos" not in ana.colab.get("colab/rodada").text
     entregas = ana.web.get("aluno/atividade").json()["tarefas"][-1]
-    assert (entregas["concluida"], entregas["tentativas"]) == (True, 3)
+    assert (entregas["concluida"], entregas["tentativas"]) == (True, 2)
 
 
 def test_aquecimento_nunca_pede_previsoes(prof, liga, ana, db):

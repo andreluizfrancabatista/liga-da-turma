@@ -1,174 +1,153 @@
-"""Séries temporais e anomalias: os números do clube jogo a jogo e a carga diária medida pelo GPS."""
+"""Missão 14: a janela final. Montar o melhor trio no orçamento com o rendimento previsto, e o que se perde sem análise."""
 
-from datetime import date, timedelta
+from itertools import combinations, product
 
 import numpy as np
 import pandas as pd
 
-from app.modulos import metricas
-from app.modulos.base import Campo, Contexto, Dados, Gabarito, Indefinida, jogos
+from app.modulos import mercado
+from app.modulos.base import Contexto, Dados, Gabarito, Indefinida
 
-DIAS = ["seg", "ter", "qua", "qui", "sex", "sab", "dom"]
-PADRAO = {"seg": 300, "ter": 620, "qua": 720, "qui": 560, "sex": 450, "sab": 260, "dom": 820}
-INICIO = date(2026, 7, 6)  # uma segunda-feira
-HISTORICO, FUTURO = 140, 21
-CARGAS = {
-    "leve": "Semana leve, para recuperar",
-    "moderada": "Semana normal",
-    "pesada": "Semana pesada, para ganhar ritmo",
-}
-
-
-def _carga(rng) -> tuple[pd.DataFrame, pd.DataFrame, np.ndarray, str]:
-    """Série com padrão semanal, uma mudança de nível nas últimas semanas e falhas do sensor."""
-    mudanca = float(rng.choice([-0.12, 0.0, 0.12]))
-    dias = np.arange(HISTORICO + FUTURO)
-    nivel = 1 + np.where(dias >= HISTORICO - 21, mudanca, 0.0)
-    base = np.array([PADRAO[DIAS[d % 7]] for d in dias]) * nivel
-    valor = np.round(base + rng.normal(0, 35, len(dias)), 1)
-    falhas = rng.choice(np.arange(7, HISTORICO - 3), int(rng.integers(4, 8)), replace=False)
-    for k, i in enumerate(falhas):
-        valor[i] = 0.0 if k % 3 == 0 else round(valor[i] * float(rng.uniform(2.2, 3.2)), 1)
-    datas = [(INICIO + timedelta(days=int(d))).isoformat() for d in dias]
-    tabela = pd.DataFrame({"dia": dias + 1, "data": datas, "dia_semana": [DIAS[d % 7] for d in dias], "carga": valor})
-    situacao = "leve" if mudanca > 0 else "pesada" if mudanca < 0 else "moderada"
-    return tabela.iloc[:HISTORICO], tabela.iloc[HISTORICO:].drop(columns="carga"), valor[HISTORICO:], situacao
+OPCOES = 40
+ERRO_ANALISE = 2.5  # o departamento acerta, mas não exatamente
 
 
 def gerar(ctx: Contexto) -> Dados:
-    partidas = jogos(ctx.partidas, ctx.clube_id).sort_values(["temporada", "jornada"]).reset_index(drop=True)
-    partidas.insert(0, "ordem", range(1, len(partidas) + 1))
-    historico, futuro, reais, situacao = _carga(ctx.rng)
-    return Dados(
-        {"partidas": partidas, "carga_diaria": historico, "proximos_dias": futuro},
-        {"carga_futura": reais, "situacao": situacao},
-    )
+    cadastro, _, verdade = mercado.amostra(ctx)
+    t = cadastro.merge(verdade, on="id")
+    t = t[(t["valor"] >= 50_000) & (t["posicao"] != "GOL")]
+    t = t.sample(OPCOES, random_state=int(ctx.rng.integers(2**31))).sort_values("id").copy()
+    t["rendimento_previsto"] = (t["nota"] + ctx.rng.normal(0, ERRO_ANALISE, len(t))).round(1)
+    colunas = ["id", "nome", "posicao", "idade", "reputacao", "valor", "rendimento_previsto"]
+    return Dados({"opcoes": t[colunas].reset_index(drop=True)})
 
 
-def _serie(d: Dados, coluna: str) -> pd.Series:
-    return d.tabelas["partidas"].sort_values("ordem")[coluna].reset_index(drop=True)
+def decisao(dados: Dados) -> list:
+    return []
 
 
-def _carga_serie(d: Dados) -> pd.Series:
-    return d.tabelas["carga_diaria"]["carga"]
+def _o(d: Dados) -> pd.DataFrame:
+    return d.tabelas["opcoes"]
 
 
-# ------------------------------------------------------------ t1: série de partidas
-def media_movel_finalizacoes(d: Dados, rng) -> Gabarito:
-    s = _serie(d, "finalizacoes")
+def _orcamento(d: Dados, rng, n: int = 3) -> int:
+    """Um orçamento que obriga a escolher: entre 25% e 45% do que custariam os n mais caros."""
+    caros = _o(d)["valor"].nlargest(n).sum()
+    return int(round(caros * float(rng.uniform(0.25, 0.45)), -4))
+
+
+def _melhor(df: pd.DataFrame, grupos, orcamento: int, coluna: str = "rendimento_previsto") -> tuple:
+    valor, alvo, ids = df["valor"].to_numpy(), df[coluna].to_numpy(float), df["id"].to_numpy()
+    melhores: list = []
+    for combo in grupos:
+        c = list(combo)
+        if valor[c].sum() <= orcamento:
+            melhores.append((round(float(alvo[c].sum()), 6), c))
+    if len(melhores) < 2:
+        raise Indefinida
+    melhores.sort(key=lambda m: m[0], reverse=True)
+    if melhores[0][0] - melhores[1][0] < 1e-6:
+        raise Indefinida
+    return sorted(int(ids[i]) for i in melhores[0][1]), melhores[0][1]
+
+
+def _trio(d: Dados, orcamento: int, coluna: str = "rendimento_previsto") -> tuple:
+    return _melhor(_o(d), combinations(range(len(_o(d))), 3), orcamento, coluna)
+
+
+def melhor_trio(d: Dados, rng) -> Gabarito:
+    orcamento = _orcamento(d, rng)
+    return Gabarito(_trio(d, orcamento)[0], textos={"orcamento": mercado.reais(orcamento)})
+
+
+def melhor_trio_posicoes(d: Dados, rng) -> Gabarito:
+    o = _o(d)
+    grupos = [np.flatnonzero(o["posicao"].to_numpy() == p) for p in ("ZAG", "MEI", "ATA")]
+    if any(len(g) == 0 for g in grupos):
+        raise Indefinida
+    orcamento = _orcamento(d, rng)
+    return Gabarito(_melhor(o, product(*grupos), orcamento)[0], textos={"orcamento": mercado.reais(orcamento)})
+
+
+def melhor_dupla_jovem(d: Dados, rng) -> Gabarito:
+    idade = int(rng.choice([22, 23, 24]))
+    o = _o(d)
+    jovens = np.flatnonzero(o["idade"].to_numpy() <= idade)
+    orcamento = _orcamento(d, rng, 2)
+    ids = _melhor(o, combinations(jovens, 2), orcamento)[0]
+    return Gabarito(ids, textos={"orcamento": mercado.reais(orcamento), "idade": idade})
+
+
+def soma_do_melhor_trio(d: Dados, rng) -> Gabarito:
+    orcamento = _orcamento(d, rng)
+    _, linhas = _trio(d, orcamento)
     return Gabarito(
-        round(float(s.rolling(5).mean().iloc[-1]), 4),
-        erros_comuns=[
-            (round(float(s.mean()), 4), "Essa é a média de todas as partidas. Use a média móvel das 5 últimas.")
-        ],
+        round(float(_o(d)["rendimento_previsto"].iloc[linhas].sum()), 1), textos={"orcamento": mercado.reais(orcamento)}
     )
 
 
-def tendencia_posse(d: Dados, rng) -> Gabarito:
-    s = _serie(d, "posse")
-    return Gabarito(round(float(np.polyfit(np.arange(1, len(s) + 1), s, 1)[0]), 5))
+def melhor_custo_beneficio(d: Dados, rng) -> Gabarito:
+    minimo = int(rng.choice([50, 55, 60]))
+    o = _o(d)
+    f = o[o["rendimento_previsto"] >= minimo].set_index("nome")
+    if f.empty:
+        raise Indefinida
+    certos = mercado.empates((f["rendimento_previsto"] / (f["valor"] / 1_000_000)).round(6))
+    return Gabarito(certos[0], aceitos=certos, textos={"minimo": minimo})
 
 
-def maior_queda_posse(d: Dados, rng) -> Gabarito:
-    s = _serie(d, "posse").diff()
+def sobra_do_orcamento(d: Dados, rng) -> Gabarito:
+    orcamento = _orcamento(d, rng)
+    _, linhas = _trio(d, orcamento)
+    return Gabarito(int(orcamento - _o(d)["valor"].iloc[linhas].sum()), textos={"orcamento": mercado.reais(orcamento)})
+
+
+def baratos_e_bons(d: Dados, rng) -> Gabarito:
+    teto, minimo = int(rng.choice([200_000, 300_000, 500_000])), int(rng.choice([45, 50, 55]))
+    o = _o(d)
+    return Gabarito(int(((o["valor"] <= teto) & (o["rendimento_previsto"] >= minimo)).sum()),
+                    textos={"teto": mercado.reais(teto), "minimo": minimo})  # fmt: skip
+
+
+def melhor_por_posicao(d: Dados, rng) -> Gabarito:
+    p = str(rng.choice(["ZAG", "LAT", "VOL", "MEI", "ATA"]))
+    o = _o(d)
+    da_posicao = o[o["posicao"] == p]
+    if len(da_posicao) < 2:
+        raise Indefinida
+    orcamento = int(round(float(da_posicao["valor"].median()), -4))
+    f = da_posicao[da_posicao["valor"] <= orcamento].set_index("nome")["rendimento_previsto"]
+    if f.empty:
+        raise Indefinida
+    certos = mercado.empates(f)
+    return Gabarito(certos[0], aceitos=certos,
+                    textos={"orcamento": mercado.reais(orcamento), "posicao": mercado.nome_posicao(p)})  # fmt: skip
+
+
+def trio_pela_reputacao(d: Dados, rng) -> Gabarito:
+    orcamento = _orcamento(d, rng)
+    return Gabarito(_trio(d, orcamento, "reputacao")[0], textos={"orcamento": mercado.reais(orcamento)})
+
+
+def perda_sem_analise(d: Dados, rng) -> Gabarito:
+    orcamento = _orcamento(d, rng)
+    r = _o(d)["rendimento_previsto"]
+    _, analise = _trio(d, orcamento)
+    _, fama = _trio(d, orcamento, "reputacao")
     return Gabarito(
-        round(float(s.min()), 4),
-        erros_comuns=[(round(float(s.max()), 4), "Essa é a maior alta. A pergunta é sobre a maior queda.")],
+        round(float(r.iloc[analise].sum() - r.iloc[fama].sum()), 1), textos={"orcamento": mercado.reais(orcamento)}
     )
 
 
-def acima_da_forma(d: Dados, rng) -> Gabarito:
-    s = _serie(d, "finalizacoes")
-    anterior = s.rolling(5).mean().shift(1)
-    if ((s - anterior).abs() < 1e-9).any():
+def em_comum(d: Dados, rng) -> Gabarito:
+    orcamento = _orcamento(d, rng)
+    a, b = _trio(d, orcamento)[0], _trio(d, orcamento, "reputacao")[0]
+    return Gabarito(len(set(a) & set(b)), textos={"orcamento": mercado.reais(orcamento)})
+
+
+def reputacao_engana(d: Dados, rng) -> Gabarito:
+    margem = int(rng.choice([2, 3, 5]))
+    diferenca = (_o(d)["rendimento_previsto"] - _o(d)["reputacao"]).round(6)
+    if np.any(np.abs(diferenca - margem) < 1e-6):
         raise Indefinida
-    sem_deslocar = s.rolling(5).mean()
-    return Gabarito(
-        int((s > anterior).sum()),
-        erros_comuns=[
-            (int((s > sem_deslocar).sum()), "A média móvel incluiu a própria partida. Use só as 5 anteriores (shift).")
-        ],
-    )
-
-
-# ------------------------------------------------------------ t2: anomalias
-def _z(d: Dados) -> pd.Series:
-    c = _carga_serie(d)
-    return (c - c.mean()) / c.std()
-
-
-def anomalias_zscore(d: Dados, rng) -> Gabarito:
-    z = _z(d)
-    if ((z.abs() - 3).abs() < 0.01).any():
-        raise Indefinida
-    return Gabarito(int((z.abs() > 3).sum()))
-
-
-def anomalias_iqr(d: Dados, rng) -> Gabarito:
-    c = _carga_serie(d)
-    q1, q3 = c.quantile(0.25), c.quantile(0.75)
-    return Gabarito(int(((c < q1 - 1.5 * (q3 - q1)) | (c > q3 + 1.5 * (q3 - q1))).sum()))
-
-
-def maior_anomalia(d: Dados, rng) -> Gabarito:
-    z = _z(d).abs()
-    if z.sort_values().diff().iloc[-1] < 0.01:
-        raise Indefinida
-    return Gabarito(d.tabelas["carga_diaria"].loc[z.idxmax(), "data"])
-
-
-def anomalias_por_dia_da_semana(d: Dados, rng) -> Gabarito:
-    t = d.tabelas["carga_diaria"]
-    residuo = (t["carga"] - t.groupby("dia_semana")["carga"].transform("median")).abs()
-    if ((residuo - 200).abs() < 2).any():
-        raise Indefinida
-    return Gabarito(
-        int((residuo > 200).sum()),
-        erros_comuns=[
-            (
-                int((_z(d).abs() > 3).sum()),
-                "Esse é o total pelo z-score da série inteira. Compare cada dia com a mediana do seu dia da semana.",
-            )
-        ],
-    )
-
-
-# ------------------------------------------------------------ t3: previsões
-def _previsoes(d: Dados, rng, metrica: str) -> Gabarito:
-    t = d.tabelas["carga_diaria"]
-    recente = t[t["dia"] > HISTORICO - 42]
-    mediana = recente.groupby("dia_semana")["carga"].median()
-    futuro = d.tabelas["proximos_dias"]
-    referencia = futuro["dia_semana"].map(mediana).to_numpy()
-    baseline = np.full(len(futuro), t["carga"].mean())
-    valor = metricas.gabarito(metrica, futuro["dia"], d.oculto["carga_futura"], baseline, referencia, rng)
-    if not metricas.melhor(metrica, valor["referencia"]["privado"], valor["baseline"]["privado"]):
-        raise Indefinida
-    return Gabarito(valor, textos={"metrica": metricas.METRICAS[metrica][0]})
-
-
-def prever_carga_mae(d: Dados, rng) -> Gabarito:
-    return _previsoes(d, rng, "mae")
-
-
-def prever_carga_rmse(d: Dados, rng) -> Gabarito:
-    return _previsoes(d, rng, "rmse")
-
-
-def prever_carga_r2(d: Dados, rng) -> Gabarito:
-    return _previsoes(d, rng, "r2")
-
-
-def prever_carga_medae(d: Dados, rng) -> Gabarito:
-    return _previsoes(d, rng, "medae")
-
-
-# ------------------------------------------------------------ decisão
-def decisao(d: Dados) -> list[Campo]:
-    """Se a carga das últimas semanas subiu, alivie; se caiu, aperte; se ficou estável, siga normal."""
-    melhor = d.oculto["situacao"]
-    if melhor == "moderada":
-        valores = {c: 1.0 if c == melhor else 0.2 for c in CARGAS}
-    else:
-        valores = {c: 1.0 if c == melhor else 0.4 if c == "moderada" else 0.0 for c in CARGAS}
-    return [Campo("carga", list(CARGAS.items()), valores, neutro=0.4)]
+    return Gabarito(int((diferenca >= margem).sum()), textos={"margem": margem})

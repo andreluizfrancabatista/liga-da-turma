@@ -1,195 +1,143 @@
-"""Atuações e cadastro do clube, para criar atributos."""
+"""Missão 6: indicadores criados pelo aluno. Por 90 minutos, preço por gol e o mínimo de minutos."""
 
-import numpy as np
 import pandas as pd
 
-from app.modulos.base import Campo, Contexto, Dados, Gabarito, Indefinida, atuacoes, mais_altos
+from app.modulos import mercado
+from app.modulos.base import Contexto, Dados, Gabarito, Indefinida
 
-MINIMO_MINUTOS = 900
-POSICOES = ("ATA", "GOL", "LAT", "MEI", "VOL", "ZAG")
+TEMPORADAS = ["id", "temporada", "jogos", "minutos", "gols", "assistencias", "passes", "passes_certos", "desarmes"]
 
 
 def gerar(ctx: Contexto) -> Dados:
-    cadastro = pd.DataFrame(
-        [
-            {"jogador_id": j.id, "nome": j.nome, "posicao": j.posicao, "idade": j.idade, "altura_cm": j.altura_cm,
-             "peso_kg": j.peso_kg, "pe": j.pe}
-            for j in ctx.jogadores
-        ]
-    )  # fmt: skip
-    return Dados({"atuacoes": atuacoes(ctx.partidas, ctx.clube_id, ctx.nomes), "jogadores": cadastro})
+    cadastro, temporadas, _ = mercado.amostra(ctx)
+    cadastro = cadastro[["id", "nome", "posicao", "idade", "reputacao", "valor"]]
+    estreantes = set(cadastro["id"].sample(max(5, len(cadastro) // 30), random_state=int(ctx.rng.integers(2**31))))
+    temporadas = temporadas[~temporadas["id"].isin(estreantes)][TEMPORADAS]
+    return Dados({"cadastro": cadastro.reset_index(drop=True), "temporadas": temporadas.reset_index(drop=True)})
 
 
-def _ordem(d: Dados) -> pd.DataFrame:
-    return d.tabelas["atuacoes"].sort_values(["temporada", "jornada"], kind="stable")
+def decisao(dados: Dados) -> list:
+    return []
 
 
-def _por_90(d: Dados, coluna: str) -> pd.Series:
-    soma = d.tabelas["atuacoes"].groupby("nome")[["minutos", coluna]].sum()
-    soma = soma[soma["minutos"] >= MINIMO_MINUTOS]
-    return soma[coluna] / soma["minutos"] * 90
+def _t(d: Dados, so_ultima: bool = False) -> pd.DataFrame:
+    temps = d.tabelas["temporadas"]
+    if so_ultima:
+        temps = temps[temps["temporada"] == 3]
+    somas = temps.drop(columns="temporada").groupby("id", as_index=False).sum()
+    t = d.tabelas["cadastro"].merge(somas, on="id", how="left").fillna(0)
+    jogou = t["minutos"] > 0
+    for c in ("gols", "assistencias", "desarmes"):
+        t[f"{c}_90"] = (t[c] / t["minutos"].where(jogou) * 90).fillna(0)
+    t["taxa_passe"] = t["passes_certos"] / t["passes"].where(t["passes"] > 0)
+    return t
 
 
-def _sem_empate(serie: pd.Series, quantos: int = 1, folga: float = 0.005) -> None:
-    ordem = serie.sort_values(ascending=False).to_numpy()
-    if len(ordem) <= quantos or any(ordem[i] - ordem[i + 1] < folga for i in range(quantos)):
+def _nome(serie: pd.Series, maior: bool = True) -> Gabarito:
+    if serie.dropna().empty:
         raise Indefinida
+    certos = mercado.empates(serie.dropna().round(6), maior)
+    return Gabarito(certos[0], aceitos=certos)
 
 
-# ------------------------------------------------------------ t1: taxas por 90 minutos
-def artilheiro_por_90(d: Dados, rng) -> Gabarito:
-    taxa = _por_90(d, "gols")
-    _sem_empate(taxa)
-    total = d.tabelas["atuacoes"].groupby("nome")["gols"].sum()
-    certos = mais_altos(taxa)
-    return Gabarito(
-        aceitos=certos,
-        textos={"minimo": MINIMO_MINUTOS},
-        erros_comuns=[
-            (n, "Esse é quem fez mais gols no total. A pergunta é por 90 minutos.")
-            for n in mais_altos(total)
-            if n not in certos
-        ],
+def _pos(p: str) -> str:
+    return f"{mercado.NOMES_POSICAO[p]}s ({p})"
+
+
+def _minutos(rng) -> int:
+    return int(rng.choice([900, 1500, 2000]))
+
+
+def lider_gols_90(d: Dados, rng) -> Gabarito:
+    m, t = _minutos(rng), _t(d)
+    g = _nome(t[t["minutos"] >= m].set_index("nome")["gols_90"])
+    sem = str(t[t["minutos"] > 0].set_index("nome")["gols_90"].idxmax())
+    g.erros_comuns = (
+        [(sem, "Esse jogador jogou poucos minutos. Aplique o mínimo pedido.")] if sem not in g.aceitos else []
     )
+    g.textos = {"minutos": m}
+    return g
 
 
-def gols_por_90_de(d: Dados, rng) -> Gabarito:
-    taxa = _por_90(d, "gols")
-    candidatos = sorted(taxa[taxa > 0].index)
-    if not candidatos:
+def lider_desarmes_90(d: Dados, rng) -> Gabarito:
+    m, p, t = _minutos(rng), str(rng.choice(["ZAG", "VOL", "LAT"])), _t(d)
+    g = _nome(t[(t["minutos"] >= m) & (t["posicao"] == p)].set_index("nome")["desarmes_90"])
+    g.textos = {"minutos": m, "posicao": _pos(p)}
+    return g
+
+
+def lider_assistencias_90(d: Dados, rng) -> Gabarito:
+    m, t = _minutos(rng), _t(d)
+    g = _nome(t[(t["minutos"] >= m) & (t["posicao"] == "MEI")].set_index("nome")["assistencias_90"])
+    g.textos = {"minutos": m}
+    return g
+
+
+def media_gols_90(d: Dados, rng) -> Gabarito:
+    m, p, t = _minutos(rng), str(rng.choice(["MEI", "ATA"])), _t(d)
+    certo = round(float(t[(t["minutos"] >= m) & (t["posicao"] == p)]["gols_90"].mean()), 2)
+    return Gabarito(certo, textos={"minutos": m, "posicao": _pos(p)})
+
+
+def preco_por_gol(d: Dados, rng) -> Gabarito:
+    gols, t = int(rng.choice([5, 10, 15])), _t(d)
+    f = t[(t["posicao"] == "ATA") & (t["gols"] >= gols)].set_index("nome")
+    g = _nome(f["valor"] / f["gols"], maior=False)
+    g.textos = {"gols": gols}
+    return g
+
+
+def preco_por_gol_medio(d: Dados, rng) -> Gabarito:
+    gols, p, t = int(rng.choice([3, 5])), str(rng.choice(["MEI", "ATA"])), _t(d)
+    f = t[(t["posicao"] == p) & (t["gols"] >= gols)]
+    if f.empty:
         raise Indefinida
-    nome = str(rng.choice(candidatos))
-    a = d.tabelas["atuacoes"]
-    media = float(a.loc[a["nome"] == nome, "gols"].mean())
-    return Gabarito(
-        round(float(taxa[nome]), 4),
-        textos={"nome": nome},
-        erros_comuns=[
-            (round(media, 4), "Essa é a média de gols por atuação. Some os gols e os minutos e converta para 90.")
-        ],
-    )
+    certo = round(float((f["valor"] / f["gols"]).median()))
+    media = round(float((f["valor"] / f["gols"]).mean()))
+    return Gabarito(certo, textos={"gols": gols, "posicao": _pos(p)},
+                    erros_comuns=[(media, "Essa é a média. A pergunta pede a mediana.")])  # fmt: skip
 
 
-def finalizadores(d: Dados, rng) -> Gabarito:
-    taxa = _por_90(d, "finalizacoes")
-    limite = 1.5
-    if (abs(taxa - limite) < 0.005).any():
+def preco_por_participacao(d: Dados, rng) -> Gabarito:
+    minimo, t = int(rng.choice([5, 8, 10])), _t(d)
+    t["participacoes"] = t["gols"] + t["assistencias"]
+    f = t[(t["posicao"] == "MEI") & (t["participacoes"] >= minimo)].set_index("nome")
+    g = _nome(f["valor"] / f["participacoes"], maior=False)
+    g.textos = {"minimo": minimo}
+    return g
+
+
+def preco_por_gol_ultima(d: Dados, rng) -> Gabarito:
+    gols, t = int(rng.choice([3, 5, 8])), _t(d, so_ultima=True)
+    f = t[t["gols"] >= gols].set_index("nome")
+    g = _nome(f["valor"] / f["gols"], maior=False)
+    g.textos = {"gols": gols}
+    return g
+
+
+def quantos_passam(d: Dados, rng) -> Gabarito:
+    m, t = _minutos(rng), _t(d)
+    return Gabarito(int((t["minutos"] >= m).sum()), textos={"minutos": m})
+
+
+def lider_sem_filtro(d: Dados, rng) -> Gabarito:
+    t = _t(d)
+    t = t[t["minutos"] > 0]
+    topo = t[t["gols_90"].round(6) == t["gols_90"].round(6).max()]
+    if len(topo) > 1:
         raise Indefinida
-    return Gabarito(int((taxa > limite).sum()), textos={"minimo": MINIMO_MINUTOS})
+    return Gabarito(int(topo["minutos"].iloc[0]))
 
 
-def tres_desarmadores(d: Dados, rng) -> Gabarito:
-    taxa = _por_90(d, "desarmes")
-    _sem_empate(taxa, quantos=3)
-    total = d.tabelas["atuacoes"].groupby("nome")["desarmes"].sum().sort_values(ascending=False)
-    return Gabarito(
-        list(taxa.sort_values(ascending=False).index[:3]),
-        textos={"minimo": MINIMO_MINUTOS},
-        erros_comuns=[
-            (list(total.index[:3]), "Esses são os que mais desarmaram no total. A pergunta é por 90 minutos.")
-        ],
-    )
+def taxa_de_passe(d: Dados, rng) -> Gabarito:
+    m, p, t = _minutos(rng), str(rng.choice(["ZAG", "VOL", "MEI"])), _t(d)
+    g = _nome(t[(t["minutos"] >= m) & (t["posicao"] == p)].set_index("nome")["taxa_passe"])
+    g.textos = {"minutos": m, "posicao": _pos(p)}
+    return g
 
 
-# ------------------------------------------------------------ t2: forma recente
-def _com_atuacoes(d: Dados, minimo: int) -> list[str]:
-    contagem = d.tabelas["atuacoes"].groupby("nome").size()
-    return sorted(contagem[contagem >= minimo].index)
-
-
-def _forma(d: Dados, janela: int) -> pd.Series:
-    """Última média móvel de cada jogador."""
-    return _ordem(d).groupby("nome")["nota"].apply(lambda s: s.rolling(janela).mean().iloc[-1]).dropna()
-
-
-def forma_de(d: Dados, rng) -> Gabarito:
-    nome = str(rng.choice(_com_atuacoes(d, 8)))
-    a = d.tabelas["atuacoes"]
-    return Gabarito(
-        round(float(_forma(d, 5)[nome]), 4),
-        textos={"nome": nome},
-        erros_comuns=[
-            (
-                round(float(a.loc[a["nome"] == nome, "nota"].mean()), 4),
-                "Essa é a média de todas as atuações. Use só as 5 últimas.",
-            ),
-            (
-                round(float(a.loc[a["nome"] == nome, "nota"].head(5).mean()), 4),
-                "Essas são as 5 primeiras atuações. Ordene e use as últimas.",
-            ),
-        ],
-    )
-
-
-def mais_em_forma(d: Dados, rng) -> Gabarito:
-    forma = _forma(d, 5)[_com_atuacoes(d, 10)]
-    _sem_empate(forma)
-    return Gabarito(aceitos=mais_altos(forma))
-
-
-def forma_do_time(d: Dados, rng) -> Gabarito:
-    por_jogo = _ordem(d).groupby(["temporada", "jornada"])["nota"].mean()
-    return Gabarito(
-        round(float(por_jogo.rolling(5).mean().iloc[-1]), 4),
-        erros_comuns=[
-            (round(float(por_jogo.mean()), 4), "Essa é a média de todas as partidas. Use a média móvel das 5 últimas.")
-        ],
-    )
-
-
-def jogos_acima_de(d: Dados, rng) -> Gabarito:
-    nome = str(rng.choice(_com_atuacoes(d, 10)))
-    a = _ordem(d)
-    movel = a.loc[a["nome"] == nome, "nota"].rolling(3).mean().dropna()
-    if (abs(movel - 7) < 1e-6).any():
-        raise Indefinida
-    return Gabarito(int((movel > 7).sum()), textos={"nome": nome})
-
-
-# ------------------------------------------------------------ t3: transformar colunas
-def _tabela(df: pd.DataFrame) -> Gabarito:
-    return Gabarito(df.reset_index(drop=True))
-
-
-def one_hot(d: Dados, rng) -> Gabarito:
-    j = d.tabelas["jogadores"]
-    colunas = {f"pos_{p}": (j["posicao"] == p).astype(int) for p in POSICOES}
-    return _tabela(pd.DataFrame({"jogador_id": j["jogador_id"], **colunas}))
-
-
-def min_max(d: Dados, rng) -> Gabarito:
-    j = d.tabelas["jogadores"]
-    a = j["altura_cm"]
-    return _tabela(pd.DataFrame({"jogador_id": j["jogador_id"], "altura_norm": (a - a.min()) / (a.max() - a.min())}))
-
-
-def z_score(d: Dados, rng) -> Gabarito:
-    j = d.tabelas["jogadores"]
-    p = j["peso_kg"]
-    return _tabela(pd.DataFrame({"jogador_id": j["jogador_id"], "peso_z": (p - p.mean()) / p.std()}))
-
-
-def faixas_de_idade(d: Dados, rng) -> Gabarito:
-    j = d.tabelas["jogadores"]
-    faixa = pd.cut(j["idade"], [0, 23, 29, 99], labels=["jovem", "auge", "veterano"]).astype(str)
-    return _tabela(pd.DataFrame({"jogador_id": j["jogador_id"], "faixa": faixa}))
-
-
-# ------------------------------------------------------------ decisão
-def decisao(d: Dados) -> list[Campo]:
-    a = _ordem(d)
-    linha = d.tabelas["jogadores"]
-    linha = linha[linha["posicao"] != "GOL"]
-    ultimas = a.groupby("nome")["nota"].apply(lambda s: s.tail(5).mean())
-    media = float(a["nota"].mean())
-    valores = {
-        str(i): float(ultimas.get(n, media - 0.3)) for i, n in zip(linha["jogador_id"], linha["nome"], strict=True)
-    }
-    opcoes = [
-        (str(i), f"{n} ({p})")
-        for i, n, p in sorted(
-            zip(linha["jogador_id"], linha["nome"], linha["posicao"], strict=True), key=lambda x: x[1]
-        )
-    ]
-    neutro = 4 * float(np.mean(list(valores.values())))
-    return [Campo("titulares", opcoes, valores, neutro=neutro, maximo=4)]
+def mediana_desarmes(d: Dados, rng) -> Gabarito:
+    m, p, t = _minutos(rng), str(rng.choice(["ZAG", "VOL", "LAT"])), _t(d)
+    f = t[t["posicao"] == p]
+    certo = round(float(f[f["minutos"] >= m]["desarmes_90"].median() - f[f["minutos"] > 0]["desarmes_90"].median()), 2)
+    return Gabarito(certo, textos={"minutos": m, "posicao": _pos(p)})

@@ -21,193 +21,180 @@ liga.conectar()"""
 
 MODULOS = {
     "01-limpeza-1.ipynb": {
-        "titulo": "Primeiro contato e Limpeza I",
+        "titulo": "A planilha do olheiro (Limpeza I)",
         "lembretes": """\
 | Para | Use |
 |---|---|
 | Ver o tamanho, os tipos e os ausentes | `df.shape`, `df.info()`, `df.isna().sum()` |
-| Encontrar e tirar repetições | `df.duplicated()`, `df.drop_duplicates(subset=...)` |
-| Ver as formas de escrever um valor | `df["coluna"].value_counts(dropna=False)` |
+| Encontrar e tirar repetições | `df.duplicated()`, `df.drop_duplicates()`, `df.drop_duplicates(subset="id")` |
+| Contar valores diferentes | `df["coluna"].nunique()`, `df["coluna"].value_counts()` |
 | Padronizar textos | `df["coluna"].str.strip().str.lower()`, `.replace({...})` |
-| Trocar vírgula por ponto e converter | `.str.replace(",", ".").astype(float)` |
-| Preencher ou descartar ausentes | `.fillna(valor)`, `df.dropna(subset=...)` |""",
-        "explorar": "df = liga.dados('cadastro')\ndf.info()\ndf.head()",
+| Filtrar e contar | `(df["coluna"] == valor).sum()` |""",
+        "explorar": "planilha = liga.dados('planilha')\nplanilha.info()\nplanilha.head(10)",
         "tarefas": ["t1", "t2", "t3"],
     },
     "02-limpeza-2.ipynb": {
-        "titulo": "Limpeza II e Estatística descritiva",
+        "titulo": "Números que vieram como texto (Limpeza II)",
         "lembretes": """\
 | Para | Use |
 |---|---|
-| Resumir uma coluna | `df["coluna"].describe()` |
-| Quartis e intervalo interquartil | `.quantile(0.25)`, `.quantile(0.75)` |
-| Juntar tabelas | `a.merge(b, on="chave", how="left")` |
-| Calcular por grupo | `df.groupby("grupo")["coluna"].agg(["mean", "size"])` |
-| Filtrar com duas condições | `df[(df["a"] == 1) & (df["b"] > 2)]` |
-| Medidas de forma | `.std()`, `.skew()`, `.kurt()`, `.mode()` |""",
-        "explorar": "cobrancas = liga.dados('cobrancas')\njogadores = liga.dados('jogadores')\ncobrancas.describe()",
+| Aplicar uma função a cada valor | `df["coluna"].apply(funcao)` |
+| Trocar partes de um texto | `texto.replace("R$", "").strip()`, `texto.endswith("mi")` |
+| Converter texto em número | `float(texto.replace(",", "."))` |
+| Juntar tabelas | `a.merge(b, on="id")`, `how="left"` para manter todos de `a` |
+| Quem está numa lista | `df["id"].isin(outra["id"])` |
+| Somar por grupo | `df.groupby("nome")["gols"].sum()` |""",
+        "explorar": "contratos = liga.dados('contratos')\ntemporadas = liga.dados('temporadas')\ncontratos.head(10)",
         "tarefas": ["t1", "t2", "t3"],
     },
     "03-visualizacao.ipynb": {
-        "titulo": "Visualização",
+        "titulo": "Gráficos do mercado (Visualização)",
         "lembretes": """\
 | Para | Use |
 |---|---|
-| Histograma | `df["coluna"].plot.hist(bins=...)` |
+| Barras de uma média por grupo | `df.groupby("posicao")["valor"].mean().plot.bar()` |
 | Barras de uma contagem | `df["coluna"].value_counts().plot.bar()` |
-| Boxplot | `df["coluna"].plot.box()` ou `df.boxplot(column=..., by=...)` |
-| Separar em faixas | `pd.cut(df["coluna"], limites, labels=[...])` |
-| Títulos e eixos | `plt.title(...)`, `plt.xlabel(...)`, `plt.ylabel(...)` |
-| Salvar a figura, para o relatório | `plt.savefig("grafico.png", dpi=150, bbox_inches="tight")` |""",
-        "explorar": "finalizacoes = liga.dados('finalizacoes')\nfinalizacoes.head()",
+| Histograma com faixas escolhidas | `df["coluna"].plot.hist(bins=[16, 20, 24, 28])` |
+| Contar por faixa | `pd.cut(df["coluna"], bins=[...], right=False).value_counts()` |
+| Dispersão | `df.plot.scatter(x="idade", y="reputacao")` |
+| Títulos e eixos | `plt.title(...)`, `plt.xlabel(...)`, `plt.ylabel(...)` |""",
+        "explorar": "observados = liga.dados('observados')\nobservados.plot.scatter(x='idade', y='reputacao')",
         "tarefas": ["t1", "t2", "t3"],
         "grafico": True,
     },
     "04-correlacao.ipynb": {
-        "titulo": "Correlação e relações",
+        "titulo": "O que acompanha a reputação (Correlação)",
         "lembretes": """\
 | Para | Use |
 |---|---|
-| Correlação entre duas colunas | `df["a"].corr(df["b"])`, ou `method="spearman"` |
-| Várias colunas contra uma | `df[colunas].corrwith(df["alvo"])` |
-| Matriz de correlação | `df[colunas].corr()` |
-| Heatmap | `plt.imshow(m, cmap="coolwarm", vmin=-1, vmax=1)` e `plt.colorbar()` |
-| Dispersão | `df.plot.scatter(x="a", y="b")` |
-| Todos contra todos | `pd.plotting.scatter_matrix(df[colunas])` |""",
-        "explorar": "atuacoes = liga.dados('atuacoes')\npartidas = liga.dados('partidas')\natuacoes.describe()",
+| Correlação entre duas colunas | `df["a"].corr(df["b"])` |
+| Correlação de várias com uma | `df[["a", "b", "c"]].corrwith(df["alvo"])` |
+| Matriz de correlação | `df[["a", "b", "c"]].corr()` |
+| Correlação de postos | `df["a"].corr(df["b"], method="spearman")` |
+| Valor absoluto | `.abs()` |""",
+        "explorar": "observados = liga.dados('observados')\nobservados.select_dtypes('number').corr().round(2)",
         "tarefas": ["t1", "t2", "t3"],
-        "grafico": True,
     },
     "05-atributos.ipynb": {
-        "titulo": "Engenharia de atributos",
+        "titulo": "Indicadores do olheiro (Criação de atributos)",
         "lembretes": """\
 | Para | Use |
 |---|---|
-| Somar por grupo | `df.groupby("nome")[["gols", "minutos"]].sum()` |
-| Taxa por 90 minutos | `soma["gols"] / soma["minutos"] * 90` |
-| Ordenar no tempo | `df.sort_values(["temporada", "jornada"])` |
-| Média móvel | `serie.rolling(5).mean()` |
-| One-hot encoding | `pd.get_dummies(df["coluna"], prefix="x", dtype=int)` |
-| Normalizar e padronizar | `(x - x.min()) / (x.max() - x.min())`, `(x - x.mean()) / x.std()` |
-| Faixas | `pd.cut(x, limites, labels=[...])` |""",
-        "explorar": "atuacoes = liga.dados('atuacoes')\njogadores = liga.dados('jogadores')\natuacoes.head()",
+| Somar as temporadas de cada jogador | `temporadas.groupby("id", as_index=False).sum()` |
+| Juntar com o cadastro | `cadastro.merge(somas, on="id", how="left")` |
+| Indicador por 90 minutos | `df["gols"] / df["minutos"] * 90` |
+| Preço por gol | `df["valor"] / df["gols"]` (filtre antes quem tem gol) |
+| Mínimo de minutos | `df[df["minutos"] >= 900]` |
+| Mediana | `.median()` |""",
+        "explorar": "cadastro = liga.dados('cadastro')\ntemporadas = liga.dados('temporadas')\ntemporadas.head(9)",
         "tarefas": ["t1", "t2", "t3"],
     },
     "06-regressao-linear.ipynb": {
-        "titulo": "Regressão linear",
+        "titulo": "A reputação que os números justificam (Regressão linear)",
         "lembretes": """\
 | Para | Use |
 |---|---|
-| Ajustar | `from sklearn.linear_model import LinearRegression`; `modelo = LinearRegression().fit(X, y)` |
-| X e y | `X = df[["a", "b"]]` (colchetes duplos) e `y = df["alvo"]` |
-| Coeficientes | `modelo.coef_`, `modelo.intercept_` |
-| Prever | `modelo.predict(X_novo)` |
-| Métricas | `from sklearn.metrics import mean_absolute_error, root_mean_squared_error, r2_score` |
-| Separar treino e teste | `from sklearn.model_selection import train_test_split` |
-| Texto em números | `pd.get_dummies(df, columns=["posicao"], dtype=int)` |""",
-        "explorar": "jogos = liga.dados('jogos')\ntreino = liga.dados('treino_atuacoes')\nteste = liga.dados('teste_atuacoes')\njogos.head()",
+| Treinar | `from sklearn.linear_model import LinearRegression`; `modelo = LinearRegression().fit(X, y)` |
+| Coeficientes e intercepto | `modelo.coef_`, `modelo.intercept_` |
+| R² | `modelo.score(X, y)` |
+| Prever | `modelo.predict(X)` |
+| Resíduo | `y - modelo.predict(X)` |""",
+        "explorar": "from sklearn.linear_model import LinearRegression\n\nobservados = liga.dados('observados')\nobservados.plot.scatter(x='minutos', y='reputacao')",
         "tarefas": ["t1", "t2", "t3"],
-        "grafico": True,
     },
     "07-regressao-logistica.ipynb": {
-        "titulo": "Regressão logística",
+        "titulo": "Quem vai se lesionar (Regressão logística)",
         "lembretes": """\
 | Para | Use |
 |---|---|
-| Ajustar | `from sklearn.linear_model import LogisticRegression` |
-| Padronizar e ajustar juntos | `from sklearn.pipeline import make_pipeline`; `make_pipeline(StandardScaler(), LogisticRegression())` |
-| Classes desbalanceadas | `LogisticRegression(class_weight="balanced")` |
-| Classe ou probabilidade | `modelo.predict(X)`, `modelo.predict_proba(X)[:, 1]` |
-| Matriz de confusão | `from sklearn.metrics import confusion_matrix`, ou `pd.crosstab(real, previsto)` |
-| Métricas | `precision_score`, `recall_score`, `f1_score`, `roc_auc_score`, de `sklearn.metrics` |""",
-        "explorar": "historico = liga.dados('historico_lesoes')\nteste = liga.dados('teste_lesoes')\nsemana = liga.dados('semana')\ntriagem = liga.dados('triagem')\nhistorico['lesao'].value_counts(normalize=True)",
+| Treinar | `from sklearn.linear_model import LogisticRegression`; `LogisticRegression(max_iter=1000).fit(X, y)` |
+| Acurácia | `modelo.score(X, y)` |
+| Probabilidades | `modelo.predict_proba(X)[:, 1]` |
+| Matriz de confusão | `from sklearn.metrics import confusion_matrix`; `confusion_matrix(y, previsto)` |
+| Recall | `from sklearn.metrics import recall_score` |
+| Separar treino e validação | `from sklearn.model_selection import train_test_split` |
+| Padronizar | `from sklearn.preprocessing import StandardScaler`; `make_pipeline(StandardScaler(), modelo)` |""",
+        "explorar": "historico = liga.dados('historico')\ncandidatos = liga.dados('candidatos')\nhistorico['lesionou'].value_counts()",
         "tarefas": ["t1", "t2", "t3"],
     },
     "08-knn.ipynb": {
-        "titulo": "KNN",
-        "lembretes": """\\
+        "titulo": "O substituto mais parecido (KNN)",
+        "lembretes": """\
 | Para | Use |
 |---|---|
-| KNN | `from sklearn.neighbors import KNeighborsClassifier, NearestNeighbors` |
-| Padronizar e ajustar juntos | `make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=5))` |
-| Distância entre duas linhas | `np.linalg.norm(a - b)` |
-| Validação cruzada | `from sklearn.model_selection import cross_val_score`; `cross_val_score(modelo, X, y, cv=5, scoring="f1").mean()` |
-| Vizinhos mais próximos | `NearestNeighbors(n_neighbors=2).fit(X).kneighbors(X_linha)` |""",
-        "explorar": "historico = liga.dados('historico_lesoes')\nteste = liga.dados('teste_lesoes')\nsemana = liga.dados('semana')\nATRIBUTOS = ['idade', 'minutos_semana', 'carga', 'sprints', 'dias_descanso', 'dor_relatada', 'lesoes_anteriores']\nhistorico.head()\nperfil = liga.dados('perfil')",
+| Padronizar | `from sklearn.preprocessing import StandardScaler`; `scaler.fit_transform(X)`, `scaler.transform(outro)` |
+| Vizinhos mais próximos | `from sklearn.neighbors import NearestNeighbors`; `.fit(X).kneighbors(X[[i]])` |
+| Classificar pelos vizinhos | `from sklearn.neighbors import KNeighborsClassifier` |
+| Distância até um jogador | `np.linalg.norm(X - X[i], axis=1)` |
+| Separar treino e validação | `from sklearn.model_selection import train_test_split` |""",
+        "explorar": "observados = liga.dados('observados')\nsem_posicao = liga.dados('sem_posicao')\nobservados.describe()",
         "tarefas": ["t1", "t2", "t3"],
     },
     "09-arvore.ipynb": {
-        "titulo": "Árvore de decisão",
-        "lembretes": """\\
+        "titulo": "Bons negócios (Árvore de decisão)",
+        "lembretes": """\
 | Para | Use |
 |---|---|
-| Árvore | `from sklearn.tree import DecisionTreeClassifier, plot_tree, export_text` |
-| Limitar o tamanho | `max_depth=3`, `min_samples_leaf=10` |
-| Desenhar | `plot_tree(modelo, feature_names=ATRIBUTOS, class_names=["ok", "lesão"], filled=True)` |
-| Regras em texto | `print(export_text(modelo, feature_names=ATRIBUTOS))` |
-| Importância | `pd.Series(modelo.feature_importances_, index=ATRIBUTOS)` |
-| Treino e validação | `from sklearn.model_selection import cross_validate` |""",
-        "explorar": "historico = liga.dados('historico_lesoes')\nteste = liga.dados('teste_lesoes')\nsemana = liga.dados('semana')\nATRIBUTOS = ['idade', 'minutos_semana', 'carga', 'sprints', 'dias_descanso', 'dor_relatada', 'lesoes_anteriores']\nhistorico.head()",
+| Treinar | `from sklearn.tree import DecisionTreeClassifier`; `DecisionTreeClassifier(max_depth=3, random_state=0)` |
+| Desenhar a árvore | `from sklearn.tree import plot_tree`; `plot_tree(modelo, feature_names=colunas, filled=True)` |
+| Atributo e corte da raiz | `modelo.tree_.feature[0]`, `modelo.tree_.threshold[0]` |
+| Importâncias | `pd.Series(modelo.feature_importances_, index=colunas)` |
+| Separar treino e validação | `from sklearn.model_selection import train_test_split` |""",
+        "explorar": "negocios = liga.dados('negocios')\ncandidatos = liga.dados('candidatos')\nnegocios['bom_negocio'].value_counts()",
         "tarefas": ["t1", "t2", "t3"],
         "grafico": True,
     },
     "10-random-forest.ipynb": {
-        "titulo": "Random Forest",
-        "lembretes": """\\
+        "titulo": "Até onde ele vai chegar (Random forest)",
+        "lembretes": """\
 | Para | Use |
 |---|---|
-| Floresta | `from sklearn.ensemble import RandomForestClassifier` |
-| Configuração | `RandomForestClassifier(n_estimators=50, min_samples_leaf=5, class_weight="balanced", random_state=0)` |
-| Importância | `pd.Series(modelo.feature_importances_, index=ATRIBUTOS).sort_values().plot.barh()` |
-| Comparar modelos | um dicionário de modelos e um laço com `cross_val_score(..., cv=5, scoring="f1")` |""",
-        "explorar": "historico = liga.dados('historico_lesoes')\nteste = liga.dados('teste_lesoes')\nsemana = liga.dados('semana')\nATRIBUTOS = ['idade', 'minutos_semana', 'carga', 'sprints', 'dias_descanso', 'dor_relatada', 'lesoes_anteriores']\nhistorico.head()",
+| Treinar | `from sklearn.ensemble import RandomForestRegressor`; `RandomForestRegressor(n_estimators=100, random_state=0)` |
+| R² e erro médio | `modelo.score(X, y)`; `from sklearn.metrics import mean_absolute_error` |
+| Importâncias | `pd.Series(modelo.feature_importances_, index=colunas).sort_values()` |
+| Separar treino e validação | `from sklearn.model_selection import train_test_split` |""",
+        "explorar": "acompanhados = liga.dados('acompanhados')\njovens = liga.dados('jovens')\nacompanhados.plot.scatter(x='idade', y='potencial')",
         "tarefas": ["t1", "t2", "t3"],
-        "grafico": True,
     },
     "11-agrupamento.ipynb": {
-        "titulo": "Agrupamento",
-        "lembretes": """\\
+        "titulo": "Perfis de jogador (Agrupamento)",
+        "lembretes": """\
 | Para | Use |
 |---|---|
-| K-means | `from sklearn.cluster import KMeans`; `KMeans(n_clusters=4, n_init=10, random_state=0).fit(X)` |
-| Padronizar | `X = StandardScaler().fit_transform(df[colunas])` |
-| Grupo de cada linha | `modelo.labels_` |
-| Centros e inércia | `modelo.cluster_centers_`, `modelo.inertia_` |
-| Silhueta | `from sklearn.metrics import silhouette_score`; `silhouette_score(X, modelo.labels_)` |
-| Perfil dos grupos | `df.assign(grupo=modelo.labels_).groupby("grupo")[colunas].mean()` |""",
-        "explorar": "times = liga.dados('times')\nATRIBUTOS = ['posse', 'precisao_passe', 'faltas', 'desarmes', 'bola_parada']\ntimes.head()",
+| Padronizar | `from sklearn.preprocessing import StandardScaler` |
+| Agrupar | `from sklearn.cluster import KMeans`; `KMeans(n_clusters=4, random_state=0, n_init=10)` |
+| Grupo de cada linha | `modelo.fit_predict(X)` ou `modelo.labels_` |
+| Inércia | `modelo.inertia_` |
+| Colocar outros jogadores nos grupos | `modelo.predict(scaler.transform(outros))` |
+| Perfil de cada grupo | `df.groupby("grupo")[colunas].mean()` |""",
+        "explorar": "observados = liga.dados('observados')\nelenco = liga.dados('elenco')\nelenco",
         "tarefas": ["t1", "t2", "t3"],
-        "grafico": True,
     },
     "12-pycaret.ipynb": {
-        "titulo": "PyCaret",
-        "pycaret": True,
-        "lembretes": """\\
+        "titulo": "Comparar modelos (PyCaret)",
+        "lembretes": """\
 | Para | Use |
 |---|---|
-| Preparar | `from pycaret.classification import ClassificationExperiment` |
-| Configurar e ajustar | `exp = ClassificationExperiment(target="lesao", session_id=1, fold=5)`; `exp.fit(treino)` |
-| Comparar modelos | `resultado = exp.compare_models(sort="F1")`; `resultado.leaderboard` |
-| Melhor modelo | `resultado.best` |
-| Prever | `exp.predict_model(resultado.best, teste).predictions["prediction_label"]` |
-| Regressão | `from pycaret.regression import RegressionExperiment` |""",
-        "explorar": "historico = liga.dados('historico_lesoes')\nteste = liga.dados('teste_lesoes')\nsemana = liga.dados('semana')\nATRIBUTOS = ['idade', 'minutos_semana', 'carga', 'sprints', 'dias_descanso', 'dor_relatada', 'lesoes_anteriores']\nhistorico.head()\ntreino_atuacoes = liga.dados('treino_atuacoes')\nteste_atuacoes = liga.dados('teste_atuacoes')",
+| Validação cruzada | `from sklearn.model_selection import cross_val_score`; `cross_val_score(modelo, X, y, cv=5, scoring="r2")` |
+| Média e desvio das dobras | `.mean()`, `.std()` |
+| Preparar no PyCaret | `from pycaret.regression import *`; `setup(df, target="rendimento", ignore_features=["id", "nome"])` |
+| Comparar no PyCaret | `melhor = compare_models()` |
+| Prever no PyCaret | `predict_model(melhor, data=alvos)["prediction_label"]` |""",
+        "explorar": "avaliados = liga.dados('avaliados')\nalvos = liga.dados('alvos')\navaliados.describe()",
         "tarefas": ["t1", "t2", "t3"],
+        "pycaret": True,
     },
     "13-extra.ipynb": {
-        "titulo": "Séries temporais e anomalias",
-        "lembretes": """\\
+        "titulo": "A janela final",
+        "lembretes": """\
 | Para | Use |
 |---|---|
-| Média móvel | `serie.rolling(5).mean()`; só as anteriores: `.shift(1)` |
-| Diferença entre seguidas | `serie.diff()` |
-| Tendência linear | `np.polyfit(x, y, 1)` |
-| Z-score | `(c - c.mean()) / c.std()` |
-| Comparar com o mesmo dia da semana | `df.groupby("dia_semana")["carga"].transform("median")` |
-| Desenhar a série | `df.plot(x="dia", y="carga")` |""",
-        "explorar": "partidas = liga.dados('partidas')\ncarga = liga.dados('carga_diaria')\nproximos = liga.dados('proximos_dias')\ncarga.plot(x='dia', y='carga', figsize=(12, 3))",
+| Todos os trios de uma lista | `from itertools import combinations`; `combinations(df.index, 3)` |
+| Um de cada grupo | `from itertools import product`; `product(a.index, b.index, c.index)` |
+| Somar linhas escolhidas | `df.loc[list(trio), "valor"].sum()` |
+| Custo-benefício | `df["rendimento_previsto"] / (df["valor"] / 1_000_000)` |""",
+        "explorar": "opcoes = liga.dados('opcoes')\nopcoes.sort_values('rendimento_previsto', ascending=False).head(10)",
         "tarefas": ["t1", "t2", "t3"],
-        "grafico": True,
     },
 }
 
@@ -242,26 +229,22 @@ def montar(modulo: dict, missao: int | None = None) -> dict:
             "as células de novo, de cima para baixo."
         )
         codigo('%pip install -q --pre "pycaret==4.0.0a8"')
-    texto("## A rodada\n\nVeja as tarefas e as tabelas que o seu clube recebeu.")
+    texto(
+        "## A missão\n\nVeja as tarefas e as tabelas que você recebeu. Os dados são só seus: cada aluno recebe outra amostra do mercado."
+    )
     codigo("liga.tarefas()")
     codigo("liga.tabelas()")
     codigo(modulo["explorar"])
     texto(f"### Para lembrar\n\n{modulo['lembretes']}")
-    texto(
-        "## Aquecimento\n\nUma tarefa curta de revisão de um módulo que a turma já fez. Se for a primeira rodada da "
-        "liga, não há aquecimento: siga para a próxima."
-    )
-    for tarefa in ["aq", *modulo["tarefas"]]:
-        if tarefa != "aq":
-            texto(f"## Tarefa {tarefa}")
+    for tarefa in modulo["tarefas"]:
+        texto(f"## Tarefa {tarefa}")
         codigo(f'liga.enunciado("{tarefa}")')
         codigo("# Seu código\n\nresposta = ...")
-        codigo(
-            f'# liga.dica("{tarefa}")  # tire o # do começo se precisar de ajuda\nliga.enviar("{tarefa}", resposta)'
-        )
+        codigo(f'# liga.dica("{tarefa}")  # tire o # do começo se precisar de ajuda\nliga.enviar("{tarefa}", resposta)')
     fim = (
-        "## Para terminar\n\nVolte ao jogo, na aba **Rodada**:\n\n1. tome a **decisão do clube** com base no que você "
-        "descobriu;\n2. escreva o **relatório ao técnico**, em poucas linhas e sem jargão. Se quiser, anexe um gráfico."
+        "## Para terminar\n\nA rodada do seu campeonato acontece quando você envia as três tarefas, certas ou não. "
+        "Volte ao jogo, na aba **Missões**, e escreva o **relatório ao técnico**: o que os dados mostram e que "
+        "contratação você faria, em poucas linhas e sem jargão. Se quiser, anexe um gráfico."
     )
     if modulo.get("grafico"):
         fim += "\n\nPara baixar um gráfico, salve a figura e use a pasta de arquivos, à esquerda no Colab."
@@ -272,11 +255,7 @@ def montar(modulo: dict, missao: int | None = None) -> dict:
 
 def _instalar(missao: int | None) -> str:
     """No modo carreira, cada notebook conecta direto na sua missão."""
-    return (
-        INSTALAR
-        if missao is None
-        else INSTALAR.replace("liga.conectar()", f"liga.conectar(missao={missao})")
-    )
+    return INSTALAR if missao is None else INSTALAR.replace("liga.conectar()", f"liga.conectar(missao={missao})")
 
 
 def montar_abertura() -> dict:
@@ -403,9 +382,7 @@ def montar_scouting() -> dict:
         "e encontre jogadores bons e baratos. Use o que aprendeu nos módulos: limpeza, gráficos, correlação, "
         "modelos."
     )
-    codigo(
-        "# Seu código\n\ncandidatos = dados[dados['posicao'] == 'ATA']\ncandidatos.head()"
-    )
+    codigo("# Seu código\n\ncandidatos = dados[dados['posicao'] == 'ATA']\ncandidatos.head()")
     texto(
         "## O relatório\n\n"
         "Informe os `id` dos jogadores analisados (até 10) e explique, em poucas linhas, por que eles. Depois, "
@@ -421,17 +398,12 @@ def montar_scouting() -> dict:
 
 def gerar() -> dict[str, str]:
     # No modo carreira, o notebook do módulo n da lista é a missão n + 1 (a missão 1 é a abertura)
-    notebooks = {
-        nome: montar(m, missao=k + 2) for k, (nome, m) in enumerate(MODULOS.items())
-    }
+    notebooks = {nome: montar(m, missao=k + 2) for k, (nome, m) in enumerate(MODULOS.items())}
     notebooks |= {
         "00-abertura.ipynb": montar_abertura(),
         "14-scouting.ipynb": montar_scouting(),
     }
-    return {
-        nome: json.dumps(n, ensure_ascii=False, indent=1) + "\n"
-        for nome, n in notebooks.items()
-    }
+    return {nome: json.dumps(n, ensure_ascii=False, indent=1) + "\n" for nome, n in notebooks.items()}
 
 
 if __name__ == "__main__":

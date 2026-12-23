@@ -1,265 +1,207 @@
 notebook: 12-pycaret.ipynb
+aceita_sujeira: false
 
 tabelas:
-  historico_lesoes:
-    descricao: Registros semanais do departamento médico, com o desfecho. Cada linha é um jogador numa semana.
+  avaliados:
+    descricao: Jogadores que já passaram pelos clubes da liga, com a nota de rendimento dada pelo departamento de análise.
     colunas:
-      registro_id: número do registro
-      jogador_id: código do jogador
-      posicao: GOL, ZAG, LAT, VOL, MEI ou ATA
-      idade: idade em anos
-      minutos_semana: minutos em campo na semana, em jogos e treinos com bola
-      carga: carga de treino da semana (0 é descanso total; acima de 1,5 é pesada)
-      sprints: corridas em alta velocidade na semana
-      dias_descanso: dias de folga antes do jogo seguinte
-      dor_relatada: dor relatada pelo próprio jogador, de 0 a 10
-      lesoes_anteriores: lesões do jogador até aquela semana
-      lesao: 1 se o jogador se lesionou naquela semana, 0 se não (o alvo)
-  teste_lesoes:
-    limpa: true
-    descricao: Outros registros, sem o desfecho. Preveja quais terminaram em lesão.
-    colunas:
-      registro_id: número do registro
-      jogador_id: código do jogador
-      posicao: GOL, ZAG, LAT, VOL, MEI ou ATA
-      idade: idade em anos
-      minutos_semana: minutos em campo na semana
-      carga: carga de treino da semana
-      sprints: corridas em alta velocidade na semana
-      dias_descanso: dias de folga antes do jogo seguinte
-      dor_relatada: dor relatada, de 0 a 10
-      lesoes_anteriores: lesões do jogador até aquela semana
-  semana:
-    descricao: A situação de cada jogador do elenco nesta semana, antes do próximo jogo.
-    colunas:
-      jogador_id: código do jogador
+      id: código do jogador
       nome: nome do jogador
-      posicao: GOL, ZAG, LAT, VOL, MEI ou ATA
+      posicao: posição (GOL, ZAG, LAT, VOL, MEI ou ATA)
       idade: idade em anos
-      minutos_semana: minutos em campo na semana
-      carga: carga de treino da semana
-      sprints: corridas em alta velocidade na semana
-      dias_descanso: dias de folga antes do próximo jogo
-      dor_relatada: dor relatada, de 0 a 10
-      lesoes_anteriores: lesões do jogador até agora
-  treino_atuacoes:
-    descricao: Atuações de jogadores do seu clube e do adversário, com a nota. Use para treinar o modelo.
-    colunas:
-      atuacao_id: número da atuação
-      posicao: GOL, ZAG, LAT, VOL, MEI ou ATA
-      minutos: minutos em campo
-      gols: gols marcados
-      finalizacoes: finalizações feitas
-      passes: passes tentados
-      desarmes: desarmes feitos
-      distancia_km: distância percorrida, em km
-      sprints: corridas em alta velocidade
-      nota: nota da atuação (o alvo)
-  teste_atuacoes:
+      altura_cm: altura em centímetros
+      reputacao: nota pública do jogador, de 0 a 100
+      minutos: minutos em campo nas três temporadas
+      gols_90: gols a cada 90 minutos
+      assistencias_90: assistências a cada 90 minutos
+      passes_90: passes tentados a cada 90 minutos
+      desarmes_90: desarmes a cada 90 minutos
+      taxa_passe: fração dos passes que chegaram ao companheiro
+      rendimento: nota de rendimento de 0 a 100 (o alvo)
+  alvos:
     limpa: true
-    descricao: Atuações sem a nota. Preveja a nota de cada uma.
+    descricao: Os jogadores que você pensa em contratar. O rendimento deles ainda é desconhecido.
     colunas:
-      atuacao_id: número da atuação
-      posicao: GOL, ZAG, LAT, VOL, MEI ou ATA
-      minutos: minutos em campo
-      gols: gols marcados
-      finalizacoes: finalizações feitas
-      passes: passes tentados
-      desarmes: desarmes feitos
-      distancia_km: distância percorrida, em km
-      sprints: corridas em alta velocidade
-
-
-variacoes:
-  manual_f1:
-    tarefa: t1
-    tabelas: [historico_lesoes, teste_lesoes]
-    tipo: previsoes
-    correcao: {chave: registro_id}
-    titulo: "Round 1: o seu modelo"
-    enunciado: |
-      Primeiro round do duelo: o **seu modelo**, feito à mão (logística, KNN, árvore, floresta ou o que preferir). Treine
-      com a tabela `[[historico_lesoes]]` para prever `lesao` e preveja as linhas de `[[teste_lesoes]]`.
-
-      Envie a lista de previsões com **0 ou 1**, na ordem das linhas do teste. A avaliação usa a **{metrica}**. Anote a sua nota pública para
-      comparar com o PyCaret.
-    dicas:
-      - "Use `class_weight='balanced'`: as lesões são raras."
-      - "Não use `registro_id` como atributo: é só um número de linha."
-  manual_balanceada:
-    tarefa: t1
-    tabelas: [historico_lesoes, teste_lesoes]
-    tipo: previsoes
-    correcao: {chave: registro_id}
-    titulo: "Round 1: o seu modelo"
-    enunciado: |
-      Primeiro round do duelo: o **seu modelo**, feito à mão (logística, KNN, árvore, floresta ou o que preferir). Treine
-      com a tabela `[[historico_lesoes]]` para prever `lesao` e preveja as linhas de `[[teste_lesoes]]`.
-
-      Envie a lista de previsões com **0 ou 1**, na ordem das linhas do teste. A avaliação usa a **{metrica}**. Anote a sua nota pública para
-      comparar com o PyCaret.
-    dicas:
-      - "Use `class_weight='balanced'`: as lesões são raras."
-      - A acurácia balanceada cobra acertar as duas classes.
-  manual_auc:
-    tarefa: t1
-    tabelas: [historico_lesoes, teste_lesoes]
-    tipo: previsoes
-    correcao: {chave: registro_id}
-    titulo: "Round 1: o seu modelo"
-    enunciado: |
-      Primeiro round do duelo: o **seu modelo**, feito à mão (logística, KNN, árvore, floresta ou o que preferir). Treine
-      com a tabela `[[historico_lesoes]]` para prever `lesao` e preveja as linhas de `[[teste_lesoes]]`.
-
-      Envie a lista de probabilidades de lesão, de 0 a 1, na ordem das linhas do teste. A avaliação usa a **{metrica}**. Anote a sua nota pública para
-      comparar com o PyCaret.
-    dicas:
-      - "`modelo.predict_proba(X)[:, 1]` dá a probabilidade de lesão."
-      - Padronize os números para a logística e o KNN.
-  manual_precisao_media:
-    tarefa: t1
-    tabelas: [historico_lesoes, teste_lesoes]
-    tipo: previsoes
-    correcao: {chave: registro_id}
-    titulo: "Round 1: o seu modelo"
-    enunciado: |
-      Primeiro round do duelo: o **seu modelo**, feito à mão (logística, KNN, árvore, floresta ou o que preferir). Treine
-      com a tabela `[[historico_lesoes]]` para prever `lesao` e preveja as linhas de `[[teste_lesoes]]`.
-
-      Envie a lista de probabilidades de lesão, de 0 a 1, na ordem das linhas do teste. A avaliação usa a **{metrica}**. Anote a sua nota pública para
-      comparar com o PyCaret.
-    dicas:
-      - "`modelo.predict_proba(X)[:, 1]` dá a probabilidade de lesão."
-      - Padronize os números para a logística e o KNN.
-  pycaret_f1:
-    tarefa: t2
-    tabelas: [historico_lesoes, teste_lesoes]
-    tipo: previsoes
-    correcao: {chave: registro_id}
-    titulo: "Round 2: o PyCaret"
-    enunciado: |
-      Segundo round do duelo: o **PyCaret**. Com a tabela `[[historico_lesoes]]` (sem `registro_id`), monte um
-      `ClassificationExperiment(target='lesao', session_id=1, fold=5)`, rode `fit` e `compare_models`, e preveja as
-      linhas de `[[teste_lesoes]]` com o melhor modelo.
-
-      Envie a lista de previsões com **0 ou 1**, na ordem das linhas do teste. A avaliação usa a **{metrica}**, a mesma régua do primeiro round.
-      Quem venceu na parte pública?
-    dicas:
-      - "`compare_models(sort='F1')` ordena pelo F1."
-      - "`resultado.best` é o melhor modelo; `predict_model(...).predictions` traz a coluna `prediction_label`."
-  pycaret_balanceada:
-    tarefa: t2
-    tabelas: [historico_lesoes, teste_lesoes]
-    tipo: previsoes
-    correcao: {chave: registro_id}
-    titulo: "Round 2: o PyCaret"
-    enunciado: |
-      Segundo round do duelo: o **PyCaret**. Com a tabela `[[historico_lesoes]]` (sem `registro_id`), monte um
-      `ClassificationExperiment(target='lesao', session_id=1, fold=5)`, rode `fit` e `compare_models`, e preveja as
-      linhas de `[[teste_lesoes]]` com o melhor modelo.
-
-      Envie a lista de previsões com **0 ou 1**, na ordem das linhas do teste. A avaliação usa a **{metrica}**, a mesma régua do primeiro round.
-      Quem venceu na parte pública?
-    dicas:
-      - "`compare_models(sort='Recall')` prioriza achar as lesões."
-      - "`predict_model(...).predictions` traz a coluna `prediction_label`."
-  pycaret_auc:
-    tarefa: t2
-    tabelas: [historico_lesoes, teste_lesoes]
-    tipo: previsoes
-    correcao: {chave: registro_id}
-    titulo: "Round 2: o PyCaret"
-    enunciado: |
-      Segundo round do duelo: o **PyCaret**. Com a tabela `[[historico_lesoes]]` (sem `registro_id`), monte um
-      `ClassificationExperiment(target='lesao', session_id=1, fold=5)`, rode `fit` e `compare_models`, e preveja as
-      linhas de `[[teste_lesoes]]` com o melhor modelo.
-
-      Envie a lista de probabilidades de lesão, de 0 a 1, na ordem das linhas do teste. A avaliação usa a **{metrica}**, a mesma régua do primeiro round.
-      Quem venceu na parte pública?
-    dicas:
-      - "`compare_models(sort='AUC')` ordena pela AUC."
-      - "`predict_model(..., raw_score=True)` traz as probabilidades de cada classe."
-  pycaret_precisao_media:
-    tarefa: t2
-    tabelas: [historico_lesoes, teste_lesoes]
-    tipo: previsoes
-    correcao: {chave: registro_id}
-    titulo: "Round 2: o PyCaret"
-    enunciado: |
-      Segundo round do duelo: o **PyCaret**. Com a tabela `[[historico_lesoes]]` (sem `registro_id`), monte um
-      `ClassificationExperiment(target='lesao', session_id=1, fold=5)`, rode `fit` e `compare_models`, e preveja as
-      linhas de `[[teste_lesoes]]` com o melhor modelo.
-
-      Envie a lista de probabilidades de lesão, de 0 a 1, na ordem das linhas do teste. A avaliação usa a **{metrica}**, a mesma régua do primeiro round.
-      Quem venceu na parte pública?
-    dicas:
-      - "`compare_models(sort='AUC')` é um bom critério para ordenar risco."
-      - "`predict_model(..., raw_score=True)` traz as probabilidades de cada classe."
-  nota_mae:
-    tarefa: t3
-    tabelas: [treino_atuacoes, teste_atuacoes]
-    tipo: previsoes
-    correcao: {chave: atuacao_id}
-    titulo: "Round 3: prever a nota"
-    enunciado: |
-      Terceiro round, agora em regressão: use o `RegressionExperiment` do PyCaret (ou o seu modelo, se ele ganhar) para
-      prever a `nota` das atuações. Treine com `[[treino_atuacoes]]` (sem `atuacao_id`) e preveja `[[teste_atuacoes]]`.
-
-      Envie a lista de previsões, na ordem das linhas do teste. A avaliação usa o **{metrica}**.
-    dicas:
-      - "`RegressionExperiment(target='nota', session_id=1, fold=5).fit(treino)`"
-      - "`compare_models(sort='MAE')` ordena pelo erro."
-      - "`predict_model(...).predictions` traz a coluna `prediction_label`."
-  nota_rmse:
-    tarefa: t3
-    tabelas: [treino_atuacoes, teste_atuacoes]
-    tipo: previsoes
-    correcao: {chave: atuacao_id}
-    titulo: "Round 3: prever a nota"
-    enunciado: |
-      Terceiro round, agora em regressão: use o `RegressionExperiment` do PyCaret (ou o seu modelo, se ele ganhar) para
-      prever a `nota` das atuações. Treine com `[[treino_atuacoes]]` (sem `atuacao_id`) e preveja `[[teste_atuacoes]]`.
-
-      Envie a lista de previsões, na ordem das linhas do teste. A avaliação usa o **{metrica}**.
-    dicas:
-      - "`RegressionExperiment(target='nota', session_id=1, fold=5).fit(treino)`"
-      - "`compare_models(sort='MAE')` ordena pelo erro."
-      - "`predict_model(...).predictions` traz a coluna `prediction_label`."
-  nota_r2:
-    tarefa: t3
-    tabelas: [treino_atuacoes, teste_atuacoes]
-    tipo: previsoes
-    correcao: {chave: atuacao_id}
-    titulo: "Round 3: prever a nota"
-    enunciado: |
-      Terceiro round, agora em regressão: use o `RegressionExperiment` do PyCaret (ou o seu modelo, se ele ganhar) para
-      prever a `nota` das atuações. Treine com `[[treino_atuacoes]]` (sem `atuacao_id`) e preveja `[[teste_atuacoes]]`.
-
-      Envie a lista de previsões, na ordem das linhas do teste. A avaliação usa o **{metrica}**.
-    dicas:
-      - "`RegressionExperiment(target='nota', session_id=1, fold=5).fit(treino)`"
-      - "`compare_models(sort='MAE')` ordena pelo erro."
-      - "`predict_model(...).predictions` traz a coluna `prediction_label`."
-  nota_medae:
-    tarefa: t3
-    tabelas: [treino_atuacoes, teste_atuacoes]
-    tipo: previsoes
-    correcao: {chave: atuacao_id}
-    titulo: "Round 3: prever a nota"
-    enunciado: |
-      Terceiro round, agora em regressão: use o `RegressionExperiment` do PyCaret (ou o seu modelo, se ele ganhar) para
-      prever a `nota` das atuações. Treine com `[[treino_atuacoes]]` (sem `atuacao_id`) e preveja `[[teste_atuacoes]]`.
-
-      Envie a lista de previsões, na ordem das linhas do teste. A avaliação usa o **{metrica}**.
-    dicas:
-      - "`RegressionExperiment(target='nota', session_id=1, fold=5).fit(treino)`"
-      - "`compare_models(sort='MAE')` ordena pelo erro."
-      - "`predict_model(...).predictions` traz a coluna `prediction_label`."
+      id: código do jogador
+      nome: nome do jogador
+      posicao: posição (GOL, ZAG, LAT, VOL, MEI ou ATA)
+      idade: idade em anos
+      altura_cm: altura em centímetros
+      reputacao: nota pública do jogador, de 0 a 100
+      minutos: minutos em campo nas três temporadas
+      gols_90: gols a cada 90 minutos
+      assistencias_90: assistências a cada 90 minutos
+      passes_90: passes tentados a cada 90 minutos
+      desarmes_90: desarmes a cada 90 minutos
+      taxa_passe: fração dos passes que chegaram ao companheiro
 
 decisao:
-  precisa: [t1]
-  texto: |
-    Use o vencedor do duelo para estimar o risco de lesão de cada jogador na tabela semana e poupe os três com maior
-    risco para o próximo jogo.
-  campos:
-    poupar: {rotulo: Jogadores a poupar}
+  precisa: []
+
+variacoes:
+  melhor_modelo_r2:
+    tarefa: t1
+    tabelas: [avaliados]
+    tipo: categoria
+    titulo: Quem vence a comparação
+    enunciado: &comparar |
+      O `compare_models` do PyCaret treina vários modelos e mostra uma tabela com a média da validação cruzada. Aqui
+      você faz a mesma comparação à mão, para conferir.
+
+      Com a tabela `[[avaliados]]`, X sendo as colunas `{colunas}` e y o `rendimento`, rode `cross_val_score(modelo,
+      X, y, cv=5, scoring='{scoring}')` para cada um destes modelos:
+
+      - **linear**: `LinearRegression()`
+      - **knn**: `make_pipeline(StandardScaler(), KNeighborsRegressor(n_neighbors=5))`
+      - **arvore**: `DecisionTreeRegressor(max_depth=5, random_state=0)`
+      - **floresta**: `RandomForestRegressor(n_estimators=100, random_state=0)`
+
+      Qual modelo tem a **melhor média**? Responda com o apelido (linear, knn, arvore ou floresta).
+    dicas:
+      - Um dicionário com os quatro modelos e um laço calculando `cross_val_score(...).mean()`.
+      - "Com `neg_mean_absolute_error`, os valores são negativos: o melhor é o mais perto de zero."
+  melhor_modelo_mae:
+    tarefa: t1
+    tabelas: [avaliados]
+    tipo: categoria
+    titulo: Quem vence pelo erro
+    enunciado: *comparar
+    dicas:
+      - Um dicionário com os quatro modelos e um laço calculando `cross_val_score(...).mean()`.
+      - "Com `neg_mean_absolute_error`, os valores são negativos: o melhor é o mais perto de zero (o maior)."
+  pior_modelo:
+    tarefa: t1
+    tabelas: [avaliados]
+    tipo: categoria
+    titulo: Quem perde a comparação
+    enunciado: |
+      Com a tabela `[[avaliados]]`, X sendo as colunas `{colunas}` e y o `rendimento`, rode `cross_val_score(modelo,
+      X, y, cv=5, scoring='r2')` para cada um destes modelos:
+
+      - **linear**: `LinearRegression()`
+      - **knn**: `make_pipeline(StandardScaler(), KNeighborsRegressor(n_neighbors=5))`
+      - **arvore**: `DecisionTreeRegressor(max_depth=5, random_state=0)`
+      - **floresta**: `RandomForestRegressor(n_estimators=100, random_state=0)`
+
+      Qual modelo tem a **pior média**? Responda com o apelido (linear, knn, arvore ou floresta).
+    dicas:
+      - Um laço calculando `cross_val_score(...).mean()` para cada modelo.
+      - O pior é o de menor R² médio.
+  melhor_sem_reputacao:
+    tarefa: t1
+    tabelas: [avaliados]
+    tipo: categoria
+    titulo: Sem olhar a reputação
+    enunciado: *comparar
+    dicas:
+      - Desta vez a lista de colunas não tem a `reputacao`.
+      - Um laço calculando `cross_val_score(...).mean()` para cada modelo.
+
+  r2_do_melhor:
+    tarefa: t2
+    tabelas: [avaliados]
+    tipo: numero
+    correcao: {tolerancia: 0.011}
+    titulo: A nota do vencedor
+    enunciado: &metrica |
+      Com a tabela `[[avaliados]]`, X sendo as colunas `idade`, `altura_cm`, `reputacao`, `minutos`, `gols_90`,
+      `assistencias_90`, `passes_90`, `desarmes_90` e `taxa_passe` e y o `rendimento`, rode `cross_val_score(modelo,
+      X, y, cv=5, scoring='r2')` com o modelo **{modelo}** (`{codigo}`).
+
+      Qual é a **{pedido}** dos 5 valores? Responda com duas casas decimais.
+    dicas:
+      - "`cross_val_score` devolve um valor por dobra; use `.mean()` ou `.std()`."
+      - Arredonde só no final.
+  desvio_da_floresta:
+    tarefa: t2
+    tabelas: [avaliados]
+    tipo: numero
+    correcao: {tolerancia: 0.011}
+    titulo: Quanto a nota varia entre as dobras
+    enunciado: *metrica
+    dicas:
+      - "`cross_val_score` devolve um valor por dobra; use `.std()` para o desvio padrão."
+      - Um desvio grande quer dizer que o resultado depende muito de quais jogadores caíram em cada dobra.
+  mae_do_modelo:
+    tarefa: t2
+    tabelas: [avaliados]
+    tipo: numero
+    correcao: {tolerancia: 0.011}
+    titulo: O erro médio do modelo
+    enunciado: |
+      Com a tabela `[[avaliados]]`, X sendo as colunas `idade`, `altura_cm`, `reputacao`, `minutos`, `gols_90`,
+      `assistencias_90`, `passes_90`, `desarmes_90` e `taxa_passe` e y o `rendimento`, rode `cross_val_score(modelo,
+      X, y, cv=5, scoring='neg_mean_absolute_error')` com o modelo **{modelo}** (`{codigo}`).
+
+      Qual é o **erro absoluto médio**, em pontos de rendimento? Responda com duas casas decimais, **sem** o sinal de
+      menos.
+    dicas:
+      - "O scikit-learn devolve o erro com sinal negativo: troque o sinal da média."
+      - Arredonde só no final.
+  distancia_melhor_pior:
+    tarefa: t2
+    tabelas: [avaliados]
+    tipo: numero
+    correcao: {tolerancia: 0.011}
+    titulo: Do melhor ao pior
+    enunciado: |
+      Com a tabela `[[avaliados]]`, X sendo as colunas `idade`, `altura_cm`, `reputacao`, `minutos`, `gols_90`,
+      `assistencias_90`, `passes_90`, `desarmes_90` e `taxa_passe` e y o `rendimento`, rode `cross_val_score(modelo,
+      X, y, cv=5, scoring='r2')` para cada um destes modelos:
+
+      - **linear**: `LinearRegression()`
+      - **knn**: `make_pipeline(StandardScaler(), KNeighborsRegressor(n_neighbors=5))`
+      - **arvore**: `DecisionTreeRegressor(max_depth=5, random_state=0)`
+      - **floresta**: `RandomForestRegressor(n_estimators=100, random_state=0)`
+
+      Quanto o R² médio do **melhor** passa o do **pior**? Responda com duas casas decimais.
+    dicas:
+      - Guarde as quatro médias num dicionário.
+      - "`max(...) - min(...)`."
+
+  prever_rendimento_mae:
+    tarefa: t3
+    tabelas: [avaliados, alvos]
+    tipo: previsoes
+    correcao: {chave: id}
+    titulo: O rendimento dos alvos
+    enunciado: &rendimento |
+      Use o PyCaret (`setup`, `compare_models` e `predict_model`) ou o modelo que preferir para prever o
+      `rendimento` dos jogadores de `[[alvos]]`, treinando com a tabela `[[avaliados]]`.
+
+      Envie a lista de previsões, na ordem das linhas de `alvos`. A avaliação usa o **{metrica}**, conferido com o
+      rendimento verdadeiro de cada um: a nota da metade pública aparece na hora, e o XP sai da outra metade. Vale a
+      melhor entrega.
+    dicas:
+      - "No PyCaret: `setup(avaliados, target='rendimento', ignore_features=['id', 'nome'])`."
+      - "`predict_model(modelo, data=alvos)` devolve as previsões na coluna `prediction_label`."
+  prever_rendimento_rmse:
+    tarefa: t3
+    tabelas: [avaliados, alvos]
+    tipo: previsoes
+    correcao: {chave: id}
+    titulo: O rendimento dos alvos
+    enunciado: *rendimento
+    dicas:
+      - "No PyCaret: `setup(avaliados, target='rendimento', ignore_features=['id', 'nome'])`."
+      - O RMSE castiga mais os erros grandes do que o MAE.
+  prever_rendimento_r2:
+    tarefa: t3
+    tabelas: [avaliados, alvos]
+    tipo: previsoes
+    correcao: {chave: id}
+    titulo: O rendimento dos alvos
+    enunciado: *rendimento
+    dicas:
+      - "No PyCaret: `setup(avaliados, target='rendimento', ignore_features=['id', 'nome'])`."
+      - Prever a média para todos dá R² perto de zero.
+  prever_rendimento_medae:
+    tarefa: t3
+    tabelas: [avaliados, alvos]
+    tipo: previsoes
+    correcao: {chave: id}
+    titulo: O rendimento dos alvos
+    enunciado: *rendimento
+    dicas:
+      - "No PyCaret: `setup(avaliados, target='rendimento', ignore_features=['id', 'nome'])`."
+      - O erro absoluto mediano não se deixa levar por alguns erros muito grandes.

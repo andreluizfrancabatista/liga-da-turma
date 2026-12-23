@@ -1,203 +1,193 @@
 notebook: 05-atributos.ipynb
 
 tabelas:
-  atuacoes:
-    descricao: Uma linha por jogador em cada partida do clube, na temporada passada (0) e na liga (1).
+  cadastro:
+    descricao: Jogadores do mercado que o olheiro acompanha. Um jogador por linha.
     colunas:
-      atuacao_id: número da atuação
-      temporada: 0 para a temporada passada, 1 para a liga
-      jornada: jornada da partida
-      jogador_id: código do jogador
+      id: código do jogador na base
       nome: nome do jogador
-      posicao: GOL, ZAG, LAT, VOL, MEI ou ATA
+      posicao: posição (GOL, ZAG, LAT, VOL, MEI ou ATA)
+      idade: idade em anos
+      reputacao: nota pública do jogador, de 0 a 100
+      valor: valor de mercado em reais
+  temporadas:
+    descricao: Os números de cada jogador nas três últimas temporadas, uma linha por jogador e temporada.
+    colunas:
+      id: código do jogador na base
+      temporada: 1, 2 ou 3 (a 3 é a mais recente)
+      jogos: partidas disputadas
       minutos: minutos em campo
       gols: gols marcados
-      finalizacoes: finalizações feitas
+      assistencias: passes que viraram gol
       passes: passes tentados
-      desarmes: desarmes feitos
-      distancia_km: distância percorrida, em km
-      sprints: corridas em alta velocidade
-      nota: nota da atuação, de 3 a 10
-  jogadores:
-    descricao: Cadastro do elenco profissional.
-    colunas:
-      jogador_id: código do jogador
-      nome: nome do jogador
-      posicao: GOL, ZAG, LAT, VOL, MEI ou ATA
-      idade: idade em anos
-      altura_cm: altura em centímetros
-      peso_kg: peso em quilogramas
-      pe: pé preferido
-
-variacoes:
-  artilheiro_por_90:
-    tarefa: t1
-    tabelas: [atuacoes]
-    tipo: categoria
-    titulo: O artilheiro de verdade
-    enunciado: |
-      Quem joga mais tem mais chances de marcar. Na tabela `[[atuacoes]]`, some os gols e os minutos de cada jogador
-      e calcule os **gols por 90 minutos**, só para quem jogou pelo menos {minimo} minutos no total.
-
-      Qual jogador tem a maior taxa? Envie o nome.
-    dicas:
-      - "`groupby('nome')[['gols', 'minutos']].sum()` soma tudo por jogador."
-      - "Gols por 90 = gols / minutos * 90. Filtre os minutos antes de comparar."
-  gols_por_90_de:
-    tarefa: t1
-    tabelas: [atuacoes]
-    tipo: numero
-    correcao: {tolerancia: 0.006}
-    titulo: Gols por 90 minutos
-    enunciado: |
-      Na tabela `[[atuacoes]]`, quantos **gols por 90 minutos** tem {nome}? Some os gols e os minutos de todas as
-      atuações dele. Envie com 2 casas decimais.
-    dicas:
-      - "Gols por 90 = total de gols / total de minutos * 90."
-      - Não é a média de gols por partida, porque nem toda atuação dura 90 minutos.
-  finalizadores:
-    tarefa: t1
-    tabelas: [atuacoes]
-    tipo: numero
-    titulo: Quem finaliza bastante
-    enunciado: |
-      Na tabela `[[atuacoes]]`, calcule as **finalizações por 90 minutos** de cada jogador, somando todas as atuações,
-      só para quem jogou pelo menos {minimo} minutos no total.
-
-      Quantos jogadores passam de 1,5 finalização por 90 minutos?
-    dicas:
-      - "`groupby('nome')[['finalizacoes', 'minutos']].sum()`"
-      - Filtre os minutos antes de contar.
-  tres_desarmadores:
-    tarefa: t1
-    tabelas: [atuacoes]
-    tipo: lista
-    titulo: Os maiores desarmadores
-    enunciado: |
-      Na tabela `[[atuacoes]]`, calcule os **desarmes por 90 minutos** de cada jogador, somando todas as atuações, só
-      para quem jogou pelo menos {minimo} minutos no total.
-
-      Quais são os três com a maior taxa? Envie uma lista com os nomes, do primeiro ao terceiro.
-    dicas:
-      - "Desarmes por 90 = desarmes / minutos * 90."
-      - "`sort_values(ascending=False).index[:3].tolist()`"
-
-  forma_de:
-    tarefa: t2
-    tabelas: [atuacoes]
-    tipo: numero
-    correcao: {tolerancia: 0.006}
-    titulo: Forma recente
-    enunciado: |
-      A forma recente é a média das últimas atuações. Ordene a tabela `[[atuacoes]]` por `temporada` e `jornada` e
-      calcule a **média móvel de 5 atuações** da nota de {nome}.
-
-      Qual é o valor na atuação mais recente dele? Envie com 2 casas decimais.
-    dicas:
-      - "`sort_values(['temporada', 'jornada'])` antes de tudo."
-      - "`rolling(5).mean()` calcula a média móvel. O último valor é o que interessa."
-  mais_em_forma:
-    tarefa: t2
-    tabelas: [atuacoes]
-    tipo: categoria
-    titulo: Quem está em melhor fase
-    enunciado: |
-      Ordene a tabela `[[atuacoes]]` por `temporada` e `jornada`. Para cada jogador com pelo menos 10 atuações, calcule
-      a **média das notas nas suas 5 atuações mais recentes**.
-
-      Quem tem a maior? Envie o nome.
-    dicas:
-      - "`groupby('nome')['nota'].apply(lambda s: s.tail(5).mean())`, depois de ordenar."
-      - "Conte as atuações com `groupby('nome').size()`."
-  forma_do_time:
-    tarefa: t2
-    tabelas: [atuacoes]
-    tipo: numero
-    correcao: {tolerancia: 0.006}
-    titulo: A fase do time
-    enunciado: |
-      Na tabela `[[atuacoes]]`, calcule a nota média do time em cada partida (cada par `temporada` e `jornada`), em
-      ordem. Depois, calcule a **média móvel de 5 partidas** dessa série.
-
-      Qual é o valor na partida mais recente? Envie com 2 casas decimais.
-    dicas:
-      - "`groupby(['temporada', 'jornada'])['nota'].mean()` já sai em ordem."
-      - "`rolling(5).mean().iloc[-1]`"
-  jogos_acima_de:
-    tarefa: t2
-    tabelas: [atuacoes]
-    tipo: numero
-    titulo: Boas fases
-    enunciado: |
-      Ordene a tabela `[[atuacoes]]` por `temporada` e `jornada` e calcule a **média móvel de 3 atuações** da nota de
-      {nome}.
-
-      Em quantas atuações essa média ficou **acima de 7**? As primeiras, sem 3 atuações para a média, não contam.
-    dicas:
-      - "`rolling(3).mean()` deixa as duas primeiras vazias (NaN)."
-      - Compare com 7 e some os True.
-
-  one_hot:
-    tarefa: t3
-    tabelas: [jogadores]
-    tipo: tabela
-    correcao: {chave: jogador_id, tolerancia: 0.0001}
-    titulo: Posição em colunas
-    enunciado: |
-      Modelos precisam de números. Transforme a coluna `posicao` da tabela `[[jogadores]]` com **one-hot encoding**.
-
-      Entregue um DataFrame com `jogador_id` e uma coluna por posição, chamada `pos_` seguido da sigla (`pos_ATA`,
-      `pos_GOL`, `pos_LAT`, `pos_MEI`, `pos_VOL` e `pos_ZAG`), com 1 ou 0.
-    dicas:
-      - "`pd.get_dummies(df['posicao'], prefix='pos', dtype=int)`"
-      - "Junte de volta ao `jogador_id` com `pd.concat([..., ...], axis=1)`."
-  min_max:
-    tarefa: t3
-    tabelas: [jogadores]
-    tipo: tabela
-    correcao: {chave: jogador_id, tolerancia: 0.0001}
-    titulo: Altura de 0 a 1
-    enunciado: |
-      Normalize a coluna `altura_cm` da tabela `[[jogadores]]` para ficar entre 0 e 1 (**min-max**: o mais baixo vale
-      0 e o mais alto vale 1).
-
-      Entregue um DataFrame com `jogador_id` e `altura_norm`.
-    dicas:
-      - "(valor - mínimo) / (máximo - mínimo)"
-      - "O `MinMaxScaler` do scikit-learn faz o mesmo."
-  z_score:
-    tarefa: t3
-    tabelas: [jogadores]
-    tipo: tabela
-    correcao: {chave: jogador_id, tolerancia: 0.0001}
-    titulo: Peso padronizado
-    enunciado: |
-      Padronize a coluna `peso_kg` da tabela `[[jogadores]]` com o **z-score**: (valor - média) / desvio-padrão
-      **amostral**, como o `std()` do pandas.
-
-      Entregue um DataFrame com `jogador_id` e `peso_z`.
-    dicas:
-      - "Uma linha resolve: `(df['peso_kg'] - df['peso_kg'].mean()) / df['peso_kg'].std()`."
-      - "O `StandardScaler` usa o desvio populacional e dá valores um pouco diferentes."
-  faixas_de_idade:
-    tarefa: t3
-    tabelas: [jogadores]
-    tipo: tabela
-    correcao: {chave: jogador_id, tolerancia: 0.0001}
-    titulo: Faixas de idade
-    enunciado: |
-      Discretize a coluna `idade` da tabela `[[jogadores]]` em três faixas: `jovem` (até 23 anos), `auge` (de 24 a 29)
-      e `veterano` (30 ou mais).
-
-      Entregue um DataFrame com `jogador_id` e `faixa`, com esses textos.
-    dicas:
-      - "`pd.cut(df['idade'], [0, 23, 29, 99], labels=[...])`"
-      - "Por padrão, `pd.cut` inclui o limite da direita em cada faixa: 23 fica em `jovem`."
+      passes_certos: passes que chegaram ao companheiro
+      desarmes: bolas roubadas do adversário
 
 decisao:
-  precisa: [t2]
-  texto: |
-    O técnico vai escalar com prioridade quatro jogadores de linha que estão em boa fase. Use a forma recente (a média
-    das notas nas últimas atuações) para escolher.
-  campos:
-    titulares: {rotulo: Jogadores em melhor fase}
+  precisa: []
+
+variacoes:
+  lider_gols_90:
+    tarefa: t1
+    tabelas: [cadastro, temporadas]
+    tipo: categoria
+    titulo: Gols por 90 minutos
+    enunciado: |
+      Some as três temporadas de cada jogador (tabela `[[temporadas]]`) e junte com a tabela `[[cadastro]]`.
+
+      Crie a coluna `gols_90` (gols a cada 90 minutos: gols dividido por minutos, vezes 90). Entre os jogadores com
+      **pelo menos {minutos} minutos** somados, qual tem o **maior** `gols_90`? Responda com o nome.
+    dicas:
+      - "`temporadas.groupby('id', as_index=False).sum()` soma as temporadas; depois `merge` com o cadastro."
+      - "`df['gols'] / df['minutos'] * 90` cria a coluna. Filtre os minutos antes de procurar o maior."
+  lider_desarmes_90:
+    tarefa: t1
+    tabelas: [cadastro, temporadas]
+    tipo: categoria
+    titulo: Desarmes por 90 minutos
+    enunciado: |
+      Some as três temporadas de cada jogador (tabela `[[temporadas]]`) e junte com a tabela `[[cadastro]]`.
+
+      Crie a coluna `desarmes_90` (desarmes a cada 90 minutos). Entre os **{posicao}** com **pelo menos {minutos}
+      minutos** somados, qual tem o **maior** `desarmes_90`? Responda com o nome.
+    dicas:
+      - "Some por `id`, junte com o cadastro e divida: `desarmes / minutos * 90`."
+      - "Filtre a posição e os minutos antes do `idxmax()`."
+  lider_assistencias_90:
+    tarefa: t1
+    tabelas: [cadastro, temporadas]
+    tipo: categoria
+    titulo: Assistências por 90 minutos
+    enunciado: |
+      Some as três temporadas de cada jogador (tabela `[[temporadas]]`) e junte com a tabela `[[cadastro]]`.
+
+      Crie a coluna `assistencias_90`. Entre os **meias (MEI)** com **pelo menos {minutos} minutos** somados, qual tem
+      o **maior** `assistencias_90`? Responda com o nome.
+    dicas:
+      - "Some por `id`, junte com o cadastro e divida: `assistencias / minutos * 90`."
+      - "Filtre a posição e os minutos antes do `idxmax()`."
+  media_gols_90:
+    tarefa: t1
+    tabelas: [cadastro, temporadas]
+    tipo: numero
+    correcao: {tolerancia: 0.006}
+    titulo: Média de gols por 90
+    enunciado: |
+      Some as três temporadas de cada jogador (tabela `[[temporadas]]`) e junte com a tabela `[[cadastro]]`.
+
+      Crie a coluna `gols_90`. Qual é a **média** de `gols_90` dos **{posicao}** com **pelo menos {minutos} minutos**
+      somados? Responda com duas casas decimais.
+    dicas:
+      - "`gols / minutos * 90`, depois do `groupby` e do `merge`."
+      - "Filtre a posição e os minutos e use `mean()`."
+
+  preco_por_gol:
+    tarefa: t2
+    tabelas: [cadastro, temporadas]
+    tipo: categoria
+    titulo: O gol mais barato
+    enunciado: |
+      Some as três temporadas de cada jogador (tabela `[[temporadas]]`) e junte com a tabela `[[cadastro]]`.
+
+      Crie a coluna `preco_por_gol` (valor dividido pelos gols das três temporadas). Entre os **atacantes (ATA)** com
+      **pelo menos {gols} gols** somados, qual tem o **menor** `preco_por_gol`? Responda com o nome.
+    dicas:
+      - Filtre os gols antes de dividir: quem tem zero gol daria divisão por zero.
+      - "`idxmin()` aponta o menor."
+  preco_por_gol_medio:
+    tarefa: t2
+    tabelas: [cadastro, temporadas]
+    tipo: numero
+    correcao: {tolerancia: 1}
+    titulo: Quanto custa um gol
+    enunciado: |
+      Some as três temporadas de cada jogador (tabela `[[temporadas]]`) e junte com a tabela `[[cadastro]]`.
+
+      Crie a coluna `preco_por_gol`. Qual é a **mediana** do `preco_por_gol` dos **{posicao}** com **pelo menos
+      {gols} gols** somados? Responda em reais, arredondado para inteiro.
+    dicas:
+      - "`valor / gols`, filtrando os gols antes."
+      - "`median()` dá o valor do meio, sem se deixar levar pelos muito caros."
+  preco_por_participacao:
+    tarefa: t2
+    tabelas: [cadastro, temporadas]
+    tipo: categoria
+    titulo: Participação em gols
+    enunciado: |
+      Some as três temporadas de cada jogador (tabela `[[temporadas]]`) e junte com a tabela `[[cadastro]]`.
+
+      Uma **participação** é um gol ou uma assistência. Entre os **meias (MEI)** com **pelo menos {minimo}
+      participações** somadas, qual tem o **menor preço por participação**? Responda com o nome.
+    dicas:
+      - "`participacoes = gols + assistencias`; depois `valor / participacoes`."
+      - "Filtre o mínimo antes e use `idxmin()`."
+  preco_por_gol_ultima:
+    tarefa: t2
+    tabelas: [cadastro, temporadas]
+    tipo: categoria
+    titulo: O gol mais barato da última temporada
+    enunciado: |
+      Use só a **temporada 3** da tabela `[[temporadas]]` e junte com a tabela `[[cadastro]]`.
+
+      Entre os jogadores com **pelo menos {gols} gols** na temporada 3, qual tem o **menor** preço por gol (valor
+      dividido pelos gols da temporada 3)? Responda com o nome.
+    dicas:
+      - "Filtre `temporada == 3` antes do `merge`."
+      - "Filtre os gols, divida e use `idxmin()`."
+
+  quantos_passam:
+    tarefa: t3
+    tabelas: [cadastro, temporadas]
+    tipo: numero
+    titulo: Quem tem minutos
+    enunciado: |
+      Indicadores por 90 minutos enganam quando o jogador jogou pouco. Por isso a análise usa um mínimo de minutos.
+
+      Somando as três temporadas da tabela `[[temporadas]]`, quantos jogadores da tabela `[[cadastro]]` têm **pelo
+      menos {minutos} minutos**?
+    dicas:
+      - "`groupby('id')['minutos'].sum()` soma os minutos de cada jogador."
+      - Quem não aparece na tabela de temporadas tem zero minuto.
+  lider_sem_filtro:
+    tarefa: t3
+    tabelas: [cadastro, temporadas]
+    tipo: numero
+    titulo: O líder enganoso
+    enunciado: |
+      Somando as três temporadas da tabela `[[temporadas]]`, calcule o `gols_90` de todos os jogadores da tabela
+      `[[cadastro]]` que jogaram **pelo menos 1 minuto**, **sem** mínimo de minutos.
+
+      Quantos minutos somados tem o jogador com o **maior** `gols_90`?
+    dicas:
+      - "Calcule `gols / minutos * 90` só para quem tem `minutos > 0`."
+      - "`idxmax()` aponta a linha; leia a coluna `minutos` dela."
+  taxa_de_passe:
+    tarefa: t3
+    tabelas: [cadastro, temporadas]
+    tipo: categoria
+    titulo: O passe mais preciso
+    enunciado: |
+      Somando as três temporadas da tabela `[[temporadas]]`, crie a coluna `taxa_passe` (passes certos dividido por
+      passes tentados).
+
+      Entre os **{posicao}** da tabela `[[cadastro]]` com **pelo menos {minutos} minutos**, qual tem a **maior**
+      `taxa_passe`? Responda com o nome.
+    dicas:
+      - "`passes_certos / passes`, depois de somar por `id`."
+      - "Filtre a posição e os minutos e use `idxmax()`."
+  mediana_desarmes:
+    tarefa: t3
+    tabelas: [cadastro, temporadas]
+    tipo: numero
+    correcao: {tolerancia: 0.006}
+    titulo: Desarmes com e sem filtro
+    enunciado: |
+      Somando as três temporadas da tabela `[[temporadas]]`, crie a coluna `desarmes_90` para os **{posicao}** da
+      tabela `[[cadastro]]`.
+
+      Qual é a **diferença** entre a **mediana** de `desarmes_90` de quem jogou **pelo menos {minutos} minutos** e a
+      mediana de todos que jogaram **pelo menos 1 minuto** (a primeira menos a segunda)? Responda com duas casas
+      decimais, com o sinal.
+    dicas:
+      - "Duas medianas: uma com o filtro de minutos e outra só com `minutos > 0`."
+      - Arredonde só no final.
