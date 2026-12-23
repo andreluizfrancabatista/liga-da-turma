@@ -82,6 +82,7 @@
     },
     "abas": {
       "rotulo": "Seções do clube",
+      "carreira": "Carreira",
       "rodada": "Rodada",
       "campeonato": "Campeonato",
       "elenco": "Elenco",
@@ -623,5 +624,36 @@
     "concordo_1": "Ao entrar, você concorda com os",
     "concordo_2": "e com a",
     "concordo_3": ". Seu nome aparece só para o professor; a turma vê o clube."
+  },
+  "carreira": {
+    "titulo": "Estadual de {estado}",
+    "divisao": "Divisão",
+    "serie": "Série {serie}",
+    "fase": "Fase {fase}",
+    "rodadas": "Rodadas da fase",
+    "missoes": "{feitas} de {total} missões entregues",
+    "aproveitamento": "Aproveitamento",
+    "posicao_xp": "vale o {posicao}º lugar",
+    "como_funciona": "Cada missão entregue faz a próxima rodada do seu estadual acontecer. A sua posição na tabela segue o seu aproveitamento de XP: 90% ou mais é 1º lugar, 60% ou mais garante o acesso. O elenco decide os placares.",
+    "situacao": {
+      "aguardando_correcao": "A última rodada da fase espera a correção dos relatórios desta fase pelo professor.",
+      "aguardando_homologacao": "A rodada final espera a homologação do semestre pelo professor."
+    },
+    "fase_encerrada": "Fase encerrada. A próxima missão entregue abre a fase seguinte.",
+    "tabela": "Classificação da Série {serie}",
+    "criterio": "Sobem os 4 primeiros. Desempate: vitórias, saldo de gols e gols marcados.",
+    "historico": "Fases anteriores",
+    "linha_historico": "Fase {fase}, Série {serie}: {posicao}º lugar.",
+    "subiu": "Subiu de divisão.",
+    "ficou": "Continua na mesma divisão.",
+    "fim_serie_a": "Fim da Série A.",
+    "estado": {
+      "titulo": "Escolha o seu estado",
+      "texto": "Você vai dirigir um clube no estadual do estado que escolher. O estado dá a identidade do seu campeonato; clubes e cidades são fictícios. Cada estado tem um único dono na turma.",
+      "rotulo": "Estado",
+      "escolha": "Escolha um estado",
+      "ajuda": "Só aparecem os estados que ninguém escolheu ainda. A escolha não muda depois.",
+      "confirmar": "Começar a carreira"
+    }
   }
 }

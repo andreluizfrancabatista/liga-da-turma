@@ -349,43 +349,65 @@ def _encerrar_fase(universo: Universo, fase: FaseCarreira, tabela: rodadas.Tabel
 
 
 # ------------------------------------------------------------ leitura
+def _clubes_da_fase(universo: Universo, fase: FaseCarreira) -> list[dict]:
+    """No formato de ClubeSaida. Os clubes do jogo levam id negativo, para não colidir com os da liga."""
+    meu = universo.aluno.clube
+    clubes = {c.id: c for c in universo.clubes}
+    lista = [{"id": meu.id, "nome": meu.nome, "cor_primaria": meu.cor_primaria,
+              "cor_secundaria": meu.cor_secundaria, "escudo": meu.escudo, "bot": False}]  # fmt: skip
+    for i in fase.clubes:
+        c = clubes[i]
+        lista.append({"id": -c.id, "nome": c.nome, "cor_primaria": c.cor_primaria,
+                      "cor_secundaria": c.cor_secundaria, "escudo": c.escudo, "bot": True})  # fmt: skip
+    return lista
+
+
+def _classificacao(fase: FaseCarreira, clubes: list[dict]) -> list[dict]:
+    tabela = _tabela(fase.tabela)
+    linhas = [
+        {"clube": clubes[c], "pontos": int(tabela.pontos[c]), "jogos": 0, "vitorias": 0, "empates": 0,
+         "derrotas": 0, "gols_pro": 0, "gols_contra": 0, "ultimos": []}
+        for c in range(rodadas.CLUBES)
+    ]  # fmt: skip
+    for j in sorted(fase.jogos, key=lambda j: j.jornada):
+        for c, pro, contra in (
+            (j.mandante, j.gols_mandante, j.gols_visitante),
+            (j.visitante, j.gols_visitante, j.gols_mandante),
+        ):
+            linha = linhas[c]
+            resultado = "V" if pro > contra else "E" if pro == contra else "D"
+            linha["jogos"] += 1
+            linha[{"V": "vitorias", "E": "empates", "D": "derrotas"}[resultado]] += 1
+            linha["gols_pro"] += pro
+            linha["gols_contra"] += contra
+            linha["ultimos"] = [*linha["ultimos"], resultado][-5:]
+    saida = []
+    for posicao, c in enumerate(tabela.ordem(), start=1):
+        linha = linhas[c]
+        saida.append({**linha, "posicao": posicao, "saldo": linha["gols_pro"] - linha["gols_contra"]})
+    return saida
+
+
 def resumo(db: Session, universo: Universo) -> dict:
     """O que o painel do aluno mostra."""
     aluno = universo.aluno
     fase = universo.fases[-1]
-    clubes = {c.id: c for c in universo.clubes}
-    nomes = [aluno.clube.nome] + [clubes[i].nome for i in fase.clubes]
-    tabela = _tabela(fase.tabela)
-    saldo = tabela.gols_pro - tabela.gols_contra
-    linhas = [
-        {
-            "posicao": k + 1,
-            "indice": c,
-            "clube": nomes[c],
-            "do_aluno": c == 0,
-            "pontos": int(tabela.pontos[c]),
-            "vitorias": int(tabela.vitorias[c]),
-            "gols_pro": int(tabela.gols_pro[c]),
-            "gols_contra": int(tabela.gols_contra[c]),
-            "saldo": int(saldo[c]),
-        }
-        for k, c in enumerate(tabela.ordem())
-    ]
+    clubes = _clubes_da_fase(universo, fase)
     entregues = _missoes_ate(db, universo, MISSOES)
     obtido, maximo = xp_das_missoes(db, aluno, entregues)
     aproveitamento = faixas.aproveitamento(obtido, maximo)
     jogos = [
         {
             "id": j.id,
-            "rodada": j.rodada,
+            "rodada": j.rodada + 1,
             "jornada": j.jornada,
-            "mandante": nomes[j.mandante],
-            "visitante": nomes[j.visitante],
+            "mandante_id": clubes[j.mandante]["id"],
+            "visitante_id": clubes[j.visitante]["id"],
             "gols_mandante": j.gols_mandante,
             "gols_visitante": j.gols_visitante,
             "do_aluno": 0 in (j.mandante, j.visitante),
         }
-        for j in fase.jogos
+        for j in sorted(fase.jogos, key=lambda j: (j.jornada, j.id))
     ]
     return {
         "estado": universo.estado,
@@ -393,14 +415,43 @@ def resumo(db: Session, universo: Universo) -> dict:
         "divisao": fase.divisao,
         "fase": fase.numero,
         "rodadas_jogadas": fase.rodadas_jogadas,
+        "rodadas_por_fase": RODADAS_POR_FASE,
         "missoes_entregues": len(entregues),
+        "missoes": MISSOES,
         "aproveitamento": round(aproveitamento, 1),
         "posicao_pelo_xp": faixas.posicao(aproveitamento),
         "situacao": situacao(db, universo),
-        "tabela": linhas,
+        "clubes": clubes,
+        "tabela": _classificacao(fase, clubes),
         "jogos": jogos,
         "fases": [
             {"numero": f.numero, "divisao": f.divisao, "posicao_final": f.posicao_final, "subiu": f.subiu}
             for f in universo.fases
         ],
+    }
+
+
+def jogo(db: Session, universo: Universo, jogo_id: int) -> dict:
+    """Um jogo do aluno, com lances e números, no formato de PartidaSaida."""
+    registro = db.get(JogoCarreira, jogo_id)
+    fase = next((f for f in universo.fases if registro and f.id == registro.fase_id), None)
+    if fase is None or registro.eventos is None:
+        raise ErroApi("nao_encontrado")
+    clubes = _clubes_da_fase(universo, fase)
+    rivais = {c.id: c for c in universo.clubes}
+    nomes = dict(db.execute(select(Jogador.id, Jogador.nome).where(Jogador.clube_id == universo.aluno.clube_id)).all())
+    for lado in (registro.mandante, registro.visitante):
+        if lado:
+            for j in time_do_jogo(rivais[fase.clubes[lado - 1]], lado).jogadores:
+                nomes[j.id] = j.nome
+    return {
+        "id": registro.id,
+        "jornada": registro.jornada,
+        "gols_mandante": registro.gols_mandante,
+        "gols_visitante": registro.gols_visitante,
+        "mandante": clubes[registro.mandante],
+        "visitante": clubes[registro.visitante],
+        "estatisticas": registro.estatisticas,
+        "eventos": registro.eventos,
+        "jogadores": nomes,
     }

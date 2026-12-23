@@ -16,7 +16,7 @@ function descreverLance(e, nomes) {
 
 const NUMEROS = ['posse', 'finalizacoes', 'no_alvo', 'xg', 'passes_certos', 'escanteios', 'faltas', 'amarelos'];
 
-function Partida({ caminho, aoFechar }) {
+export function Partida({ caminho, aoFechar }) {
   const { dados: p, erro } = useDados(caminho);
   if (!p) return <Janela titulo={erro ? '' : t('geral.carregando')} aoFechar={aoFechar}><Erro>{erro}</Erro></Janela>;
   const lances = p.eventos.filter((e) => e.resultado === 'gol' || ['cartao_vermelho', 'lesao'].includes(e.tipo));
@@ -43,7 +43,7 @@ function Partida({ caminho, aoFechar }) {
   );
 }
 
-function Resultados({ jornadas, clubes, meuClube, abrir }) {
+export function Resultados({ jornadas, clubes, meuClube, abrir, podeAbrir = () => true }) {
   const [escolhida, setEscolhida] = useState(null);
   const ultima = jornadas.length - 1;
   const indice = Math.min(escolhida ?? ultima, ultima);
@@ -62,14 +62,21 @@ function Resultados({ jornadas, clubes, meuClube, abrir }) {
           const casa = clubes[p.mandante_id];
           const fora = clubes[p.visitante_id];
           const meu = [p.mandante_id, p.visitante_id].includes(meuClube);
+          const conteudo = (
+            <>
+              <span className="casa">{casa.nome} <Escudo clube={casa} /></span>
+              <b>{p.gols_mandante} x {p.gols_visitante}</b>
+              <span><Escudo clube={fora} /> {fora.nome}</span>
+            </>
+          );
           return (
             <li key={p.id}>
-              <button type="button" className={meu ? 'placar meu' : 'placar'} onClick={() => abrir(p.id)}
-                aria-label={t('campeonato.ver', { casa: casa.nome, fora: fora.nome, gols_casa: p.gols_mandante, gols_fora: p.gols_visitante })}>
-                <span className="casa">{casa.nome} <Escudo clube={casa} /></span>
-                <b>{p.gols_mandante} x {p.gols_visitante}</b>
-                <span><Escudo clube={fora} /> {fora.nome}</span>
-              </button>
+              {podeAbrir(p) ? (
+                <button type="button" className={meu ? 'placar meu' : 'placar'} onClick={() => abrir(p.id)}
+                  aria-label={t('campeonato.ver', { casa: casa.nome, fora: fora.nome, gols_casa: p.gols_mandante, gols_fora: p.gols_visitante })}>
+                  {conteudo}
+                </button>
+              ) : <div className="placar">{conteudo}</div>}
             </li>
           );
         })}

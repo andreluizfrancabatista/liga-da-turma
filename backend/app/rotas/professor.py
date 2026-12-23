@@ -269,7 +269,9 @@ def ver_carreiras(liga: LigaLeitura, db: Banco) -> list[dict]:
     resultado = []
     for universo in db.scalars(select(Universo).where(Universo.liga_id == liga.id).order_by(Universo.estado)):
         r = carreira.resumo(db, universo)
-        resultado.append({"aluno": universo.aluno.nome, **{k: v for k, v in r.items() if k not in ("tabela", "jogos")}})
+        resultado.append(
+            {"aluno": universo.aluno.nome, **{k: v for k, v in r.items() if k not in ("tabela", "jogos", "clubes")}}
+        )
     return resultado
 
 

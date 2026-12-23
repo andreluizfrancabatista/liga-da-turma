@@ -49,12 +49,13 @@ def test_escolher_estado(prof, liga, ana, db):
     assert ana.web.post("aluno/carreira", json={"estado": "XX"}).json()["erro"] == "estado_invalido"
     u = ana.web.post("aluno/carreira", json={"estado": "mg"}).json()["universo"]
     assert (u["estado"], u["nome_estado"], u["divisao"], u["rodadas_jogadas"]) == ("MG", "Minas Gerais", "C", 0)
-    assert len(u["tabela"]) == 8 and sum(linha["do_aluno"] for linha in u["tabela"]) == 1
+    assert len(u["tabela"]) == 8 and sum(not linha["clube"]["bot"] for linha in u["tabela"]) == 1
     assert ana.web.post("aluno/carreira", json={"estado": "SP"}).json()["erro"] == "universo_ja_existe"
 
     bia = Aluno(liga["codigo"], clube="Raio Verde", nome="Bia Lima")
     assert bia.web.post("aluno/carreira", json={"estado": "MG"}).json()["erro"] == "estado_ocupado"
-    assert "MG" not in bia.web.get("aluno/carreira").json()["estados_livres"]
+    livres = bia.web.get("aluno/carreira").json()["estados_livres"]
+    assert {"sigla": "BA", "nome": "Bahia"} in livres and all(e["sigla"] != "MG" for e in livres)
     assert bia.web.post("aluno/carreira", json={"estado": "BA"}).status_code == 201
 
     assert db.scalar(select(func.count(ClubeCarreira.id))) == 42  # 21 clubes do jogo por universo
@@ -86,7 +87,8 @@ def test_posicao_segue_o_aproveitamento(prof, liga, ana_mg, db):
     u = carreira_de(ana_mg)
     # Tarefas certas, sem relatório: 70% do XP da missão (o relatório vale 30%) = 3º lugar
     assert u["aproveitamento"] == 70 and u["posicao_pelo_xp"] == 3
-    assert next(linha["posicao"] for linha in u["tabela"] if linha["do_aluno"]) == 3
+    assert next(linha["posicao"] for linha in u["tabela"] if not linha["clube"]["bot"]) == 3
+    assert all(linha["jogos"] == 2 for linha in u["tabela"])
 
 
 def test_jogos_do_aluno_tem_o_que_o_telao_mostra(prof, liga, ana_mg, db):
@@ -98,6 +100,10 @@ def test_jogos_do_aluno_tem_o_que_o_telao_mostra(prof, liga, ana_mg, db):
         gols = [e for e in j.eventos if e["tipo"] == "finalizacao" and e["resultado"] == "gol"]
         assert len(gols) == j.gols_mandante + j.gols_visitante
     assert all(j.eventos is None for j in jogos if j not in do_aluno)
+    detalhe = ana_mg.web.get(f"aluno/carreira/jogos/{do_aluno[0].id}").json()
+    assert detalhe["eventos"] and detalhe["mandante"]["nome"] and len(detalhe["jogadores"]) == 36
+    outro = next(j for j in jogos if j not in do_aluno)
+    assert ana_mg.web.get(f"aluno/carreira/jogos/{outro.id}").json()["erro"] == "nao_encontrado"
 
 
 # ------------------------------------------------------------ fim de fase e acesso

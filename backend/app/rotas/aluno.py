@@ -6,6 +6,7 @@ from sqlalchemy import delete, select
 
 from app import esquemas as s
 from app.carreira import universo as carreira
+from app.dados.estados import ESTADOS
 from app.dependencias import COOKIE_ALUNO, AlunoAtual, Banco, Ip, apagar_cookie, definir_cookie
 from app.erros import ErroApi
 from app.limites import consumir, liberar
@@ -284,7 +285,8 @@ def ver_carreira(aluno: AlunoAtual, db: Banco) -> dict:
     """O estadual do aluno. Sem estado escolhido ainda, devolve os estados livres."""
     universo = carreira.buscar(db, aluno)
     if universo is None:
-        return {"universo": None, "estados_livres": carreira.estados_livres(db, aluno.clube.liga)}
+        livres = carreira.estados_livres(db, aluno.clube.liga)
+        return {"universo": None, "estados_livres": [{"sigla": uf, "nome": ESTADOS[uf]} for uf in livres]}
     return {"universo": carreira.resumo(db, universo)}
 
 
@@ -293,3 +295,11 @@ def escolher_estado(dados: s.EscolherEstado, aluno: AlunoAtual, db: Banco) -> di
     universo = carreira.criar(db, aluno.clube.liga, aluno, dados.estado)
     db.commit()
     return {"universo": carreira.resumo(db, universo)}
+
+
+@rotas.get("/aluno/carreira/jogos/{jogo_id}")
+def ver_jogo_da_carreira(jogo_id: int, aluno: AlunoAtual, db: Banco) -> dict:
+    universo = carreira.buscar(db, aluno)
+    if universo is None:
+        raise ErroApi("sem_universo")
+    return carreira.jogo(db, universo, jogo_id)

@@ -8,6 +8,7 @@ import { numero, t } from '../i18n/index.js';
 import { Letreiro, Vinheta } from '../transmissao.jsx';
 import { Decisao, Historico, Relatorio, Tarefas } from './Atividade.jsx';
 import Campeonato from './Campeonato.jsx';
+import Carreira from './Carreira.jsx';
 import Elenco from './Elenco.jsx';
 
 function Identidade({ clube, aoSalvar }) {
@@ -193,7 +194,7 @@ function FimDaLiga({ versao, meuClube }) {
   );
 }
 
-const ABAS = ['rodada', 'campeonato', 'elenco', 'clube'];
+const ABAS = ['carreira', 'rodada', 'campeonato', 'elenco', 'clube'];
 
 export default function Clube() {
   const navegar = useNavigate();
@@ -203,7 +204,7 @@ export default function Clube() {
   const versao = atual ? `${atual.jornadas_publicadas}-${atual.rodada?.id}-${atual.rodada?.status}-${atual.jogos[0]?.jornada}` : '';
   const { dados: estado, erro, setDados: setEstado } = useDados('aluno/estado', { aoDeslogar: deslogar, versao });
   const { dados: progresso } = useDados('aluno/progresso', { versao: `${versao}-${atual?.versao}` });
-  const [aba, setAba] = useState('rodada');
+  const [aba, setAba] = useState('carreira');
   const sair = async () => {
     await api('POST', 'aluno/logout').catch(() => {});
     navegar('/');
@@ -231,6 +232,7 @@ export default function Clube() {
           {progresso && <Historico rodadas={progresso.rodadas} />}
         </>
       )}
+      {aba === 'carreira' && <Carreira versao={`${versao}-${atual?.versao}`} />}
       {aba === 'campeonato' && <Campeonato base="aluno" versao={versao} meuClube={clube.id} />}
       {aba === 'elenco' && <Elenco versao={versao} />}
       {aba === 'clube' && (
@@ -244,7 +246,7 @@ export default function Clube() {
           </section>
         </div>
       )}
-      <Letreiro versao={versao} meuClube={clube.id} />
+      {aba !== 'carreira' && <Letreiro versao={versao} meuClube={clube.id} />}
     </Pagina>
   );
 }
