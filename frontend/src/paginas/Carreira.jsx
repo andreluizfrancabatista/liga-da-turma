@@ -4,6 +4,7 @@ import { Erro, useAcao, useDados } from '../componentes.jsx';
 import { numero, t } from '../i18n/index.js';
 import { TabelaClassificacao, usePosicoesAnteriores } from '../transmissao.jsx';
 import { Partida, Resultados } from './Campeonato.jsx';
+import { SupercopaDoAluno } from './Supercopa.jsx';
 
 function EscolherEstado({ estados, aoEscolher }) {
   const { ocupado, erro, executar } = useAcao();
@@ -114,6 +115,7 @@ function Conteudo({ u, aoMudar }) {
   return (
     <>
       <Situacao u={u} />
+      <SupercopaDoAluno versao={u.situacao} />
       <Festa u={u} aoMudar={aoMudar} />
       <section className="painel">
         <h2>{t('carreira.tabela', { serie: u.divisao })}</h2>

@@ -48,6 +48,7 @@ CODIGOS = {
     "prazo_encerrado": 409,
     "tarefa_de_scouting": 409,
     "sem_missoes": 409,
+    "semestre_homologado": 409,
     "alvos_invalidos": 422,
     "erro_interno": 500,
 }

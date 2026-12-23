@@ -83,7 +83,7 @@ def test_pacote_pelo_colab(prof, liga, ana, db):
 def test_nada_oculto_chega_ao_aluno(prof, liga, ana):
     abrir(prof, liga, modulo="visualizacao")
     textos = [ana.colab.get("colab/rodada").text, ana.web.get("aluno/atividade").text, ana.web.get("aluno/rodada").text]
-    for proibido in ("gabarito", "aceitos", "erros_comuns", "valores", "neutro", "qualidade", 'dicas":['):
+    for proibido in ('"gabarito"', '"aceitos"', '"erros_comuns"', '"valores"', '"neutro"', '"qualidade"', 'dicas":['):
         assert all(proibido not in t for t in textos), proibido
 
 

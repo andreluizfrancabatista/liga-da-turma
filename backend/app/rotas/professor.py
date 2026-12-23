@@ -3,7 +3,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import selectinload
 
 from app import esquemas as s
-from app.carreira import missoes
+from app.carreira import missoes, supercopa
 from app.carreira import universo as carreira
 from app.dependencias import (
     COOKIE_PROFESSOR,
@@ -134,7 +134,7 @@ def trocar_codigo(liga: LigaAlteracao, db: Banco) -> s.LigaDetalhe:
 
 @rotas.post("/ligas/{liga_id}/duplicar", status_code=201)
 def duplicar_liga(dados: s.DuplicarLiga, liga: LigaLeitura, db: Banco, professor: ProfessorAtual) -> s.LigaDetalhe:
-    nova = ligas.criar(db, professor, dados.nome, s.ConfiguracoesLiga(**liga.configuracoes))
+    nova = ligas.criar(db, professor, dados.nome, saidas.configuracoes(liga))
     db.commit()
     return saidas.liga_detalhe(nova)
 
@@ -258,6 +258,7 @@ def corrigir_relatorio(
     relatorio_id: int, dados: s.CorrigirRelatorio, liga: LigaAlteracao, db: Banco
 ) -> list[s.RelatorioParaCorrigir]:
     ligas.exigir_status(liga, StatusLiga.PREPARACAO, StatusLiga.ATIVA, StatusLiga.ENCERRADA)
+    carreira.exigir_semestre_aberto(liga)  # a nota do semestre e a Supercopa já foram fechadas
     relatorio = _relatorio(db, liga, relatorio_id)
     relatorio.nota, relatorio.comentario, relatorio.corrigido_em = dados.nota, dados.comentario, agora()
     db.flush()
@@ -271,9 +272,15 @@ def corrigir_relatorio(
 @rotas.post("/ligas/{liga_id}/homologar")
 def homologar(liga: LigaAlteracao, db: Banco) -> dict:
     """Fecha o semestre: as rodadas que esperavam a homologação são jogadas."""
+    ligas.exigir_status(liga, StatusLiga.ATIVA, StatusLiga.ENCERRADA)
     carreira.homologar(db, liga)
     db.commit()
-    return {"homologada": True}
+    return {"homologada": True, "supercopa": supercopa.para_o_professor(db, liga)}
+
+
+@rotas.get("/ligas/{liga_id}/supercopa")
+def ver_supercopa(liga: LigaLeitura, db: Banco) -> dict:
+    return supercopa.para_o_professor(db, liga)
 
 
 @rotas.get("/ligas/{liga_id}/carreira")
@@ -368,6 +375,7 @@ def ver_missoes(liga: LigaLeitura, db: Banco) -> dict:
 
 @rotas.post("/ligas/{liga_id}/missoes", status_code=201)
 def liberar_missao(liga: LigaAlteracao, db: Banco) -> dict:
+    carreira.exigir_semestre_aberto(liga)
     missoes.liberar(db, liga)
     db.commit()
     return _painel_missoes(db, liga)

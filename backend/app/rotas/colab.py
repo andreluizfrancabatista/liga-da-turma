@@ -34,6 +34,7 @@ Missao = Annotated[int | None, Header(alias="X-Missao")]
 def _pacote(db: Banco, aluno: Aluno, missao: int | None = None) -> Pacote:
     if aluno.clube.liga.status is not StatusLiga.ATIVA:
         raise ErroApi("rodada_nao_aberta")
+    carreira.exigir_semestre_aberto(aluno.clube.liga)
     return atividades.obter_pacote(db, aluno, atividades.rodada_do_aluno(db, aluno, missao))
 
 
@@ -152,6 +153,7 @@ def dados_da_carreira(
 @rotas.post("/carreira/scouting", status_code=201)
 def enviar_scouting(dados: s.EnviarScouting, aluno: AlunoColab, db: Banco) -> dict:
     consumir("scouting", aluno.id, 30, 300)
+    carreira.exigir_semestre_aberto(aluno.clube.liga)
     universo = _universo(db, aluno, travar=True)
     relatorio = scouting.enviar(db, aluno.clube.liga, universo, dados.alvos, dados.texto)
     # O primeiro relatório completa a tarefa de scouting da missão 1, que pode fechar a entrega dela

@@ -5,7 +5,7 @@ from fastapi import APIRouter, Request, Response, UploadFile
 from sqlalchemy import delete, select
 
 from app import esquemas as s
-from app.carreira import economia, mercado, scouting
+from app.carreira import economia, mercado, scouting, supercopa
 from app.carreira import universo as carreira
 from app.dados.estados import ESTADOS
 from app.dependencias import COOKIE_ALUNO, AlunoAtual, Banco, Ip, apagar_cookie, definir_cookie
@@ -158,6 +158,7 @@ def ver_progresso(aluno: AlunoAtual, db: Banco) -> s.ProgressoSaida:
 def _pacote_aberto(db: Banco, aluno: Aluno, missao: int | None = None) -> Pacote:
     """Trava a rodada até o fim da transação: nada entra depois que o professor fecha (ou encerra o prazo)."""
     _exigir_liga_ativa(aluno)
+    carreira.exigir_semestre_aberto(aluno.clube.liga)
     pacote = atividades.obter_pacote(db, aluno, atividades.rodada_do_aluno(db, aluno, missao))
     rodada = atividades.rodada_do_aluno(db, aluno, pacote.rodada.numero, travar=True)
     if rodada.status is not StatusRodada.ABERTA:
@@ -379,6 +380,11 @@ def vender(jogador_id: int, aluno: AlunoAtual, db: Banco) -> dict:
 def ver_missoes(aluno: AlunoAtual, db: Banco) -> list[dict]:
     """As missões liberadas, com a situação do aluno em cada uma."""
     return carreira.missoes_do_aluno(db, aluno)
+
+
+@rotas.get("/aluno/carreira/supercopa")
+def ver_supercopa(aluno: AlunoAtual) -> dict:
+    return supercopa.para_o_aluno(aluno.clube.liga, aluno.id)
 
 
 @rotas.post("/aluno/carreira/festa")

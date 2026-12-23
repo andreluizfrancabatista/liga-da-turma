@@ -269,9 +269,21 @@ def processar_liga(db: Session, liga: Liga) -> None:
 
 
 def homologar(db: Session, liga: Liga) -> None:
+    """Fecha o semestre: relatórios sem correção passam a contar zero, as rodadas finais são jogadas e a Supercopa é
+    sorteada. Depois disso nada mais muda a nota. Pedir de novo não faz nada."""
+    from app.carreira import supercopa
+
+    if homologada(liga):
+        return
     liga.configuracoes = {**(liga.configuracoes or {}), "homologada_em": agora().isoformat()}
     db.flush()
     processar_liga(db, liga)
+    supercopa.gerar(db, liga)
+
+
+def exigir_semestre_aberto(liga: Liga) -> None:
+    if homologada(liga):
+        raise ErroApi("semestre_homologado")
 
 
 def situacao(db: Session, universo: Universo) -> str:
@@ -301,9 +313,10 @@ def _missoes_ate(db: Session, universo: Universo, ordem: int, desde: int = 1) ->
 
 def _espera(db: Session, universo: Universo, missao: MissaoCarreira) -> str | None:
     rodada = (missao.ordem - 1) % RODADAS_POR_FASE
-    if missao.ordem == MISSOES and not homologada(db.get(Liga, universo.liga_id)):
+    fechado = homologada(db.get(Liga, universo.liga_id))
+    if missao.ordem == MISSOES and not fechado:
         return "aguardando_homologacao"
-    if rodada == RODADAS_POR_FASE - 1:
+    if rodada == RODADAS_POR_FASE - 1 and not fechado:  # depois da homologação, o que não foi corrigido vale zero
         inicio = missao.ordem - RODADAS_POR_FASE + 1
         if _relatorios_pendentes(db, universo.aluno, _missoes_ate(db, universo, missao.ordem, inicio)):
             return "aguardando_correcao"

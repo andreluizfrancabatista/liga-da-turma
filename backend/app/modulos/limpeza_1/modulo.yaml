@@ -145,7 +145,7 @@ variacoes:
       branco? Responda com uma casa decimal.
     dicas:
       - "`mean()` já ignora os valores ausentes."
-      - Tire as repetições antes: um jogador repetido pesaria duas vezes na média.
+      - "Tire as repetições antes: um jogador repetido pesaria duas vezes na média."
   quantos_canhotos:
     tarefa: t3
     tabelas: [planilha]

@@ -22,6 +22,7 @@ MENSAGENS = {
     "sem_universo": "Você ainda não escolheu o seu estado. Escolha na aba Carreira do jogo.",
     "alvos_invalidos": "Informe de 1 a {maximo} ids de jogadores da base (coluna id de liga.mercado()).",
     "relatorio_curto": "Escreva uma justificativa um pouco maior: por que estes jogadores?",
+    "semestre_homologado": "O professor já homologou o semestre: as missões estão fechadas e a nota é definitiva.",
 }
 
 

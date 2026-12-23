@@ -129,3 +129,19 @@
 @media (prefers-reduced-motion: reduce) {
   .telao *, .telao *::before { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
 }
+
+/* ------------------------------------------------------------ Supercopa */
+.tsc-fase { position: absolute; inset: 3em 4em; display: flex; flex-direction: column; align-items: center; gap: 1em; z-index: 1; }
+.tsc-fase h1 { margin: 0; font-size: 3em; text-transform: uppercase; color: var(--amarelo); letter-spacing: .05em; }
+.tsc-fase ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(20em, 1fr)); gap: 1em 2em; width: 100%; align-content: center; flex: 1; }
+.tsc-jogo { display: flex; flex-direction: column; gap: .2em; opacity: 0; animation: tsc-entrar .6s ease-out forwards; }
+.tsc-time { display: flex; align-items: center; gap: .6em; padding: .4em .8em; background: #0a0e1ae6; border-left: .3em solid var(--eletrico); font-size: 1.4em; font-weight: 700; text-transform: uppercase; opacity: .6; }
+.tsc-time.tsc-venceu { opacity: 1; border-left-color: var(--amarelo); }
+.tsc-time .tv-nome { flex: 1; }
+.tsc-time b { padding: 0 .5em; background: var(--amarelo); color: var(--noite); }
+.tsc-time b small { font-size: .7em; }
+.tsc-campeao { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5em; z-index: 1; animation: tsc-entrar 1s ease-out; }
+.tsc-campeao small { font-size: 1.6em; text-transform: uppercase; letter-spacing: .1em; color: var(--amarelo); }
+.tsc-campeao h1 { margin: 0; font-size: 4em; text-transform: uppercase; }
+.tsc-campeao p { margin: 0; font-size: 1.6em; }
+@keyframes tsc-entrar { from { opacity: 0; transform: translateY(1em); } to { opacity: 1; transform: none; } }

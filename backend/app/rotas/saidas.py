@@ -22,6 +22,12 @@ from app.modelos import (
 from app.servicos import atividades, campeonato, correcao, ligas, limpeza, xp
 
 
+def configuracoes(liga: Liga) -> s.ConfiguracoesLiga:
+    """Só o que o professor edita: o estado do semestre (homologação, Supercopa) também fica na liga."""
+    guardadas = liga.configuracoes or {}
+    return s.ConfiguracoesLiga(**{k: v for k, v in guardadas.items() if k in s.ConfiguracoesLiga.model_fields})
+
+
 def clube(c: Clube) -> s.ClubeSaida:
     return s.ClubeSaida(
         id=c.id,
@@ -53,7 +59,7 @@ def liga_resumo(liga: Liga) -> s.LigaResumo:
 def liga_detalhe(liga: Liga) -> s.LigaDetalhe:
     return s.LigaDetalhe(
         **_resumo(liga),
-        configuracoes=s.ConfiguracoesLiga(**liga.configuracoes),
+        configuracoes=configuracoes(liga),
         alunos=[
             s.AlunoNoPainel(
                 id=a.id, nome=a.nome, clube=clube(a.clube), entrou_em=a.entrou_em, ultimo_acesso_em=a.ultimo_acesso_em
@@ -375,7 +381,7 @@ def relatorios(db: Session, liga: Liga) -> list[s.RelatorioParaCorrigir]:
 
 def xp_da_liga(db: Session, liga: Liga) -> s.XpDaLiga:
     lancamentos = xp.lancamentos(db, liga)
-    referencia = s.ConfiguracoesLiga(**liga.configuracoes).xp_referencia
+    referencia = configuracoes(liga).xp_referencia
     linhas = []
     for a in sorted(ligas.alunos(liga), key=lambda a: a.nome.casefold()):
         meu = lancamentos.get(a.id, xp.VAZIO)

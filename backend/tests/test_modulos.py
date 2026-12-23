@@ -31,6 +31,8 @@ def test_modulo_bem_formado(base, modulo_id):
     assert modulo.gerador.decisao(dados) == []
     for nome, v in modulo.variacoes.items():
         assert v["dicas"] and set(v["tabelas"]) <= set(modulo.tabelas), nome
+        # Um "texto: mais texto" sem aspas vira dicionário no YAML
+        assert all(isinstance(x, str) for x in [v["titulo"], v["enunciado"], *v["dicas"]]), nome
         assert all(f"[[{t}]]" in v["enunciado"] for t in v["tabelas"]), nome
         assert "—" not in v["enunciado"] and "–" not in v["enunciado"]
         assert all("—" not in d and "–" not in d for d in v["dicas"]), nome

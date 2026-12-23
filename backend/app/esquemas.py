@@ -44,6 +44,8 @@ class ConfiguracoesLiga(Entrada):
     xp_referencia: int | None = Field(default=None, ge=1, le=100000)
     # "carreira": cada aluno no seu estadual, com missões; "campeonato": o modo antigo, liga compartilhada
     modo: Literal["campeonato", "carreira"] = "campeonato"
+    # Supercopa: P(A) = XP_A^k / (XP_A^k + XP_B^k). Vale até a homologação, quando a Supercopa é sorteada
+    supercopa_k: float = Field(default=2, ge=1, le=3)
 
     @field_validator("xp")
     @classmethod

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "liga-da-turma"
-version = "1.2.0"
+version = "1.2.1"
 description = "Biblioteca dos alunos da Liga da turma: busca dados e tarefas da rodada e envia respostas."
 requires-python = ">=3.10"
 license = "MIT"

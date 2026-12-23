@@ -92,7 +92,7 @@ variacoes:
       Crie a coluna `preco_por_gol` (valor dividido pelos gols das três temporadas). Entre os **atacantes (ATA)** com
       **pelo menos {gols} gols** somados, qual tem o **menor** `preco_por_gol`? Responda com o nome.
     dicas:
-      - Filtre os gols antes de dividir: quem tem zero gol daria divisão por zero.
+      - "Filtre os gols antes de dividir: quem tem zero gol daria divisão por zero."
       - "`idxmin()` aponta o menor."
   preco_por_gol_medio:
     tarefa: t2

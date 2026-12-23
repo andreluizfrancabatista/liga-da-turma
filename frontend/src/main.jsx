@@ -14,6 +14,7 @@ import Liga from './paginas/Liga.jsx';
 import Ligas from './paginas/Ligas.jsx';
 import LoginProfessor from './paginas/LoginProfessor.jsx';
 import Telao from './telao/Telao.jsx';
+import TelaoSupercopa from './telao/TelaoSupercopa.jsx';
 
 function Inexistente() {
   return <Pagina><h1>{t('geral.pagina_inexistente')}</h1><Link to="/">{t('geral.voltar')}</Link></Pagina>;
@@ -31,6 +32,7 @@ createRoot(document.getElementById('raiz')).render(
         <Route path="professor/login" element={<LoginProfessor />} />
         <Route path="professor/ligas/:id" element={<Liga />} />
         <Route path="professor/ligas/:id/telao" element={<Telao />} />
+        <Route path="professor/ligas/:id/supercopa" element={<TelaoSupercopa />} />
         <Route path="*" element={<Inexistente />} />
       </Routes>
     </BrowserRouter>

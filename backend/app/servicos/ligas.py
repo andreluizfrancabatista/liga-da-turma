@@ -141,6 +141,8 @@ def editar(liga: Liga, nome: str | None, configuracoes: ConfiguracoesLiga | None
         mudancas = configuracoes.model_dump(exclude_unset=True)
         if mudancas.keys() & {"tamanho", "bots_reserva"}:
             exigir_status(liga, P)
+        if "supercopa_k" in mudancas and (liga.configuracoes or {}).get("homologada_em"):
+            raise ErroApi("semestre_homologado")  # a Supercopa já foi sorteada com o k de antes
         if "tamanho" in mudancas:
             ajustar_tamanho(liga, configuracoes.tamanho)
         liga.configuracoes = liga.configuracoes | mudancas

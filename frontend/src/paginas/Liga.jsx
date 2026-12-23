@@ -8,17 +8,20 @@ import Campeonato from './Campeonato.jsx';
 import { CamposConfiguracao, lerConfiguracao } from './Ligas.jsx';
 import { Carreiras, PainelMissoes } from './MissoesProfessor.jsx';
 import Rodadas from './Rodadas.jsx';
+import { SupercopaDoProfessor } from './Supercopa.jsx';
 
 function Configuracoes({ liga, aoMudar }) {
   const { ocupado, erro, executar } = useAcao();
   const [salvo, setSalvo] = useState(false);
   const preparando = liga.status === 'preparacao';
+  const carreira = liga.configuracoes?.modo === 'carreira';
+  const editavel = carreira ? ['preparacao', 'ativa'].includes(liga.status) : preparando;
   const enviar = (evento) => {
     evento.preventDefault();
     const { nome, ...campos } = Object.fromEntries(new FormData(evento.currentTarget));
     setSalvo(false);
     executar(async () => {
-      aoMudar(await api('PATCH', `ligas/${liga.id}`, { nome, ...(preparando && { configuracoes: lerConfiguracao(campos) }) }));
+      aoMudar(await api('PATCH', `ligas/${liga.id}`, { nome, ...(editavel && { configuracoes: lerConfiguracao(campos) }) }));
       setSalvo(true);
     });
   };
@@ -26,7 +29,7 @@ function Configuracoes({ liga, aoMudar }) {
     <form className="painel" onSubmit={enviar}>
         <h2>{t('liga.configuracoes')}</h2>
         <Campo name="nome" rotulo={t('ligas.nome')} defaultValue={liga.nome} minLength={3} maxLength={100} />
-        {preparando && <CamposConfiguracao valores={liga.configuracoes} />}
+        {editavel && <CamposConfiguracao valores={liga.configuracoes} carreira={carreira} />}
         <Erro>{erro}</Erro>
         {salvo && <Feito>{t('geral.salvo')}</Feito>}
         <button disabled={ocupado}>{t('geral.salvar')}</button>
@@ -94,12 +97,12 @@ export default function Liga() {
   const { tipo, aluno } = janela ?? {};
   const csv = <a href={`${BASE_API}${url}/exportar.csv`} download>{t('liga.exporte_antes')}</a>;
   const digitar = <Campo name="confirmacao" rotulo={t('liga.digite_nome', { nome: liga.nome })} autoComplete="off" />;
-  const simples = (nome, perigo = false) => (
-    <Janela titulo={t(`liga.${nome}`)} texto={t(`liga.${nome}_confirma`)} acao={t(`liga.${nome}`)} perigo={perigo}
+  const simples = (nome, perigo = false, texto = t(`liga.${nome}_confirma`)) => (
+    <Janela titulo={t(`liga.${nome}`)} texto={texto} acao={t(`liga.${nome}`)} perigo={perigo}
       aoConfirmar={mudar('POST', `${url}/${nome}`)} aoFechar={fechar} />
   );
   const janelas = {
-    ativar: () => simples('ativar'),
+    ativar: () => simples('ativar', false, t(liga.configuracoes?.modo === 'carreira' ? 'liga.ativar_confirma_carreira' : 'liga.ativar_confirma')),
     encerrar: () => simples('encerrar'),
     arquivar: () => simples('arquivar'),
     codigo: () => (
@@ -187,7 +190,7 @@ export default function Liga() {
       )}
       <Abas opcoes={abas} atual={abaAtual} aoMudar={setAba} prefixo="liga.abas" />
       {abaAtual === 'missoes' && <PainelMissoes liga={liga} />}
-      {abaAtual === 'carreiras' && <Carreiras liga={liga} />}
+      {abaAtual === 'carreiras' && <><Carreiras liga={liga} /><SupercopaDoProfessor liga={liga} /></>}
       {abaAtual === 'rodada' && painel && (
         <>
           <Rodadas liga={liga} painel={painel} aoMudar={setPainel} />

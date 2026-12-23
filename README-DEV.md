@@ -144,6 +144,20 @@ finalizações. Cada jogador tem uma propensão a lesões, que se soma à carga 
 `sementes.derivar(segredo da liga, ...)` é um HMAC. A mesma semente com as mesmas entradas refaz a mesma partida. Se
 mudar o que o motor produz, aumente `motor.VERSAO`: as partidas já gravadas não são recalculadas.
 
+## Modo carreira
+
+As regras estão no núcleo aprovado (`docs/NUCLEO-CARREIRA.md`). O código fica em `backend/app/carreira/`.
+
+- Cada aluno tem um estadual (`universo.py`): escolhe o estado, e cada missão entregue faz uma rodada no calendário
+  dele. A posição vem do XP (`faixas.py`); elenco e dinheiro decidem placares, recordes e prêmios.
+- O professor libera as missões (`missoes.py`) e encerra os prazos. A homologação fecha o semestre: relatório sem
+  correção conta zero, as rodadas finais são jogadas, a Supercopa é sorteada e, depois disso, ninguém envia mais
+  tarefas, relatórios ou scouting, o professor não corrige mais relatórios e o `supercopa_k` não muda.
+- Supercopa (`supercopa.py`): mata-mata entre os aprovados (60 XP ou mais), com P(A) = XP_A^k / (XP_A^k + XP_B^k) e
+  `supercopa_k` de 1 a 3 nas configurações (padrão 2). As maiores notas recebem as folgas. O sorteio fica em
+  `liga.configuracoes["supercopa"]` e não muda mais. O aluno e o telão (`/professor/ligas/:id/supercopa`) não veem
+  as notas nem as chances; o professor vê.
+
 ## Tarefas, decisão e XP
 
 - **Aquecimento (`aq`):** sorteado entre os módulos já publicados na liga. As suas tabelas têm o prefixo `aq_`. Ficam

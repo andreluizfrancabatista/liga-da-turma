@@ -42,4 +42,4 @@ __all__ = [
     "ErroLiga", "baixar", "carreira", "conectar", "dados", "dica", "enunciado", "enviar", "mercado", "meu_elenco", "missao",
     "scouting", "tabelas", "tarefas", "temporadas",
 ]  # fmt: skip
-__version__ = "1.2.0"
+__version__ = "1.2.1"

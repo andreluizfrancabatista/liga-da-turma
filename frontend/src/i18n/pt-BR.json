@@ -142,6 +142,8 @@
     "tamanho_ajuda": "Número par, de 4 a 60. Vagas sem aluno viram clubes bots, e a liga cresce sozinha se entrarem mais alunos antes do início.",
     "reserva": "Bots reservados",
     "reserva_ajuda": "Clubes bots garantidos no início, para quem se matricular depois assumir.",
+    "supercopa_k": "Peso do XP na Supercopa (k)",
+    "supercopa_k_ajuda": "De 1 a 3. A chance de passar de fase é XP elevado a k, dividido pela soma dos dois. Com 1, a chance é proporcional ao XP; com 3, quem tem mais XP quase sempre passa. Vale até a homologação, quando a Supercopa é sorteada.",
     "criar": "Criar liga",
     "vazio": "Você ainda não tem ligas. Crie a primeira para receber um código de entrada.",
     "resumo": "{alunos} alunos em {clubes} clubes",
@@ -155,6 +157,7 @@
     "codigo_confirma": "O código atual deixa de funcionar, também para os alunos que já entraram: eles usam o código no login. Passe o novo código para a turma.",
     "ativar": "Iniciar liga",
     "ativar_confirma": "Cria os elencos, o calendário e a temporada passada. Depois, o número de clubes não muda mais: quem chegar assume um clube bot.",
+    "ativar_confirma_carreira": "Depois de iniciar, cada aluno escolhe o seu estado na aba Carreira e você libera as missões no ritmo da turma. Quem chegar depois ainda pode entrar.",
     "encerrar": "Encerrar liga",
     "encerrar_confirma": "Ninguém mais entra na liga e não haverá novas rodadas. Os alunos ainda podem consultá-la.",
     "arquivar": "Arquivar",
@@ -251,7 +254,8 @@
     "missao_no_jogo": "A Festa da torcida acontece no próprio jogo, na aba Carreira.",
     "prazo_encerrado": "O prazo desta missão terminou. As tarefas ainda valem XP, mas o relatório não pode mais ser enviado.",
     "tarefa_de_scouting": "Esta tarefa se completa sozinha quando você envia o primeiro relatório de scouting pelo notebook.",
-    "sem_missoes": "Todas as 15 missões já foram liberadas."
+    "sem_missoes": "Todas as 15 missões já foram liberadas.",
+    "semestre_homologado": "O semestre já foi homologado: as missões estão fechadas e as notas são definitivas."
   },
   "rodadas": {
     "titulo": "Rodadas",
@@ -796,8 +800,8 @@
     "texto": "Libere as missões no ritmo da turma. Uma missão liberada fica disponível até a homologação. Encerrar o prazo fecha o relatório e faz a entrega atrasada pagar metade do dinheiro, mas as tarefas continuam valendo XP. Alunos com estado escolhido: {alunos}.",
     "liberar": "Liberar a missão {numero}: {modulo}",
     "homologar": "Homologar o semestre",
-    "homologar_texto": "Faça isto depois de corrigir os relatórios. As rodadas finais são jogadas e as posições ficam definitivas. Esta ação não pode ser desfeita.",
-    "homologada": "Semestre homologado. As posições finais estão definidas.",
+    "homologar_texto": "Faça isto depois de corrigir os relatórios: o que estiver sem correção passa a contar zero. As rodadas finais são jogadas, as notas ficam definitivas e a Supercopa é sorteada entre os aprovados. Depois disso, ninguém envia mais tarefas nem relatórios. Esta ação não pode ser desfeita.",
+    "homologada": "Semestre homologado. As notas e as posições finais estão definidas. A Supercopa está na aba Carreiras.",
     "numero": "Nº",
     "modulo": "Módulo",
     "liberada": "Liberada em",
@@ -820,6 +824,40 @@
       "pronta": "Em dia",
       "aguardando_correcao": "Esperando correção",
       "aguardando_homologacao": "Esperando homologação"
+    }
+  },
+  "supercopa": {
+    "titulo": "Supercopa",
+    "regra": "Mata-mata entre os aprovados (60 XP ou mais), sorteado na homologação. Em cada confronto, a chance de passar é o XP elevado a {k}, dividido pela soma dos dois. Quem tem mais XP enfrenta quem tem menos e, se a chave não fechar, recebe folga.",
+    "previa": "Prévia com a nota de agora. Relatórios sem correção contam zero; a nota só fica definitiva na homologação.",
+    "nota": "Nota agora",
+    "situacao": "Supercopa",
+    "classificaria": "Classificado se fosse hoje",
+    "fora": "Fora (abaixo de 60)",
+    "abrir_telao": "Abrir no telão",
+    "campeao": "Campeão da Supercopa",
+    "folga": "Folga",
+    "folga_texto": "Passa direto para a fase seguinte.",
+    "chance": "Chance do primeiro: {valor}%",
+    "sem_aprovados": "Ninguém chegou a 60 XP: não houve Supercopa neste semestre.",
+    "um_aprovado": "Só um aluno foi aprovado: ele é o campeão, sem precisar jogar.",
+    "classificado": "Você foi aprovado e jogou a Supercopa da turma.",
+    "nao_classificado": "A Supercopa é para quem fechou o semestre com 60 XP ou mais. Veja como foi a da turma.",
+    "fases": {
+      "primeira_fase": "Primeira fase",
+      "oitavas": "Oitavas de final",
+      "quartas": "Quartas de final",
+      "semifinal": "Semifinal",
+      "final": "Final"
+    },
+    "telao": {
+      "apresenta": "A grande decisão da turma",
+      "iniciar": "Começar a transmissão",
+      "proxima": "Próxima fase",
+      "campeao": "Ver o campeão",
+      "sem_sorteio": "A Supercopa é sorteada quando você homologar o semestre.",
+      "atalhos": "Seta para a direita avança. F deixa em tela cheia.",
+      "sair": "Sair"
     }
   }
 }

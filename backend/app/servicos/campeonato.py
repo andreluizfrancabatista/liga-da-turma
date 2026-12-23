@@ -211,7 +211,9 @@ def abrir_rodada(db: Session, liga: Liga, modulo: str, com_sujeira: bool, jornad
     if rodada_em_andamento(db, liga):
         raise ErroApi("rodada_pendente")
     ultima = db.scalar(select(func.max(Rodada.numero)).where(Rodada.liga_id == liga.id)) or 0
-    valor = ConfiguracoesLiga(**liga.configuracoes).xp[modulo]
+    valor = ConfiguracoesLiga(
+        **{k: v for k, v in liga.configuracoes.items() if k in ConfiguracoesLiga.model_fields}
+    ).xp[modulo]
     rodada = Rodada(
         liga_id=liga.id, numero=ultima + 1, modulo=modulo, com_sujeira=com_sujeira, jornadas=jornadas, valor_xp=valor
     )

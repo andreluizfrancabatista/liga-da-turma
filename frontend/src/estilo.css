@@ -407,3 +407,23 @@ td .etiqueta { margin-left: .4rem; }
 .numero-missao { font-family: var(--condensada); font-size: 1.6rem; color: var(--azul); min-width: 2rem; text-align: center; }
 .festa { border-top: .35rem solid var(--amarelo); }
 .festa .lema { font-family: var(--condensada); font-size: 2rem; text-transform: uppercase; }
+
+/* Supercopa */
+.sc-campeao { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.25rem; margin: .5rem 0 1rem; color: #fff; background: linear-gradient(135deg, var(--noite), var(--azul)); border-bottom: 4px solid var(--amarelo); }
+.sc-campeao > div { display: flex; flex-direction: column; }
+.sc-campeao small { text-transform: uppercase; letter-spacing: .08em; color: var(--amarelo); font-weight: 700; }
+.sc-campeao b { font-family: var(--condensada); font-size: 2rem; line-height: 1.1; }
+.sc-chave { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(15rem, 1fr); gap: 1rem; overflow-x: auto; padding-bottom: .5rem; }
+.sc-fase { display: flex; flex-direction: column; justify-content: space-around; gap: .75rem; }
+.sc-fase h3 { margin: 0; font-family: var(--condensada); text-transform: uppercase; letter-spacing: .05em; }
+.sc-confronto { display: flex; flex-direction: column; gap: 2px; background: #0001; padding: 4px; border-radius: 6px; }
+.sc-lado { display: flex; align-items: center; gap: .5rem; padding: .35rem .5rem; background: #fff; border-radius: 4px; opacity: .65; }
+.sc-lado.sc-venceu { opacity: 1; font-weight: 600; box-shadow: inset 4px 0 0 var(--amarelo); }
+.sc-lado.sc-voce { outline: 2px solid var(--azul); }
+.sc-lado.sc-folga { justify-content: center; font-style: italic; opacity: .5; }
+.sc-nome { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.sc-nome b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-nome small { opacity: .75; }
+.sc-gols { font-family: var(--condensada); font-size: 1.4rem; }
+.sc-gols small { font-size: .9rem; }
+.sc-detalhe { padding: 0 .5rem; opacity: .7; }
