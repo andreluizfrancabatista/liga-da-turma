@@ -329,3 +329,100 @@ class LimiteTaxa(Base):
     chave: Mapped[str] = mapped_column(String(64), primary_key=True)
     expira_em: Mapped[datetime] = mapped_column(index=True)
     contagem: Mapped[int]
+
+
+# ------------------------------------------------------------ modo carreira
+class Universo(Base):
+    """O estadual de um aluno: o clube dele e 21 clubes do jogo, com calendário próprio."""
+
+    __tablename__ = "universo"
+    __table_args__ = (UniqueConstraint("liga_id", "estado"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    liga_id: Mapped[int] = mapped_column(ForeignKey("liga.id", ondelete="CASCADE"), index=True)
+    aluno_id: Mapped[int] = mapped_column(ForeignKey("aluno.id", ondelete="CASCADE"), unique=True)
+    estado: Mapped[str] = mapped_column(String(2))
+    divisao: Mapped[str] = mapped_column(String(1), default="C")
+    criado_em: Mapped[datetime] = mapped_column(server_default=func.now())
+
+    aluno: Mapped["Aluno"] = relationship()
+    clubes: Mapped[list["ClubeCarreira"]] = relationship(
+        order_by="ClubeCarreira.id", cascade="all, delete-orphan", passive_deletes=True
+    )
+    fases: Mapped[list["FaseCarreira"]] = relationship(
+        order_by="FaseCarreira.numero", cascade="all, delete-orphan", passive_deletes=True
+    )
+
+
+class ClubeCarreira(Base):
+    """Clube do jogo num universo. O elenco é gerado da semente sempre que preciso: não fica no banco."""
+
+    __tablename__ = "clube_carreira"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    universo_id: Mapped[int] = mapped_column(ForeignKey("universo.id", ondelete="CASCADE"), index=True)
+    divisao: Mapped[str] = mapped_column(String(1))
+    nome: Mapped[str] = mapped_column(String(40))
+    cor_primaria: Mapped[str] = mapped_column(String(7))
+    cor_secundaria: Mapped[str] = mapped_column(String(7))
+    escudo: Mapped[dict] = mapped_column(JSONB)
+    forca: Mapped[float]
+    estilo: Mapped[str] = mapped_column(String(20))
+    faixa_fragil: Mapped[int]
+    semente: Mapped[str] = mapped_column(String(64))
+
+
+class FaseCarreira(Base):
+    """Cinco rodadas numa divisão. Índice 0 da tabela = o clube do aluno; 1 a 7 = `clubes` (ids)."""
+
+    __tablename__ = "fase_carreira"
+    __table_args__ = (UniqueConstraint("universo_id", "numero"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    universo_id: Mapped[int] = mapped_column(ForeignKey("universo.id", ondelete="CASCADE"))
+    numero: Mapped[int]
+    divisao: Mapped[str] = mapped_column(String(1))
+    clubes: Mapped[list] = mapped_column(JSONB)
+    tabela: Mapped[dict] = mapped_column(JSONB)
+    rodadas_jogadas: Mapped[int] = mapped_column(default=0)
+    posicao_final: Mapped[int | None]
+    subiu: Mapped[bool | None]
+
+    jogos: Mapped[list["JogoCarreira"]] = relationship(
+        order_by="JogoCarreira.id", cascade="all, delete-orphan", passive_deletes=True
+    )
+
+
+class JogoCarreira(Base):
+    __tablename__ = "jogo_carreira"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    fase_id: Mapped[int] = mapped_column(ForeignKey("fase_carreira.id", ondelete="CASCADE"), index=True)
+    rodada: Mapped[int]  # 0 a 4
+    jornada: Mapped[int]  # 1 a 14
+    mandante: Mapped[int]  # índice na tabela da fase
+    visitante: Mapped[int]
+    gols_mandante: Mapped[int]
+    gols_visitante: Mapped[int]
+    semente: Mapped[str] = mapped_column(String(64))
+    versao_motor: Mapped[int]
+    # Só nos jogos do aluno: o que o telão mostra
+    estatisticas: Mapped[dict | None] = mapped_column(JSONB, deferred=True)
+    eventos: Mapped[list | None] = mapped_column(JSONB, deferred=True)
+
+
+class MissaoCarreira(Base):
+    """Uma missão entregue (todas as tarefas enviadas). Cada uma dispara uma rodada, na ordem de entrega."""
+
+    __tablename__ = "missao_carreira"
+    __table_args__ = (
+        UniqueConstraint("universo_id", "rodada_id"),
+        UniqueConstraint("universo_id", "ordem", name="uq_missao_carreira_universo_id_ordem"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    universo_id: Mapped[int] = mapped_column(ForeignKey("universo.id", ondelete="CASCADE"))
+    rodada_id: Mapped[int] = mapped_column(ForeignKey("rodada.id", ondelete="CASCADE"))
+    ordem: Mapped[int]  # 1 = a primeira entregue
+    entregue_em: Mapped[datetime] = mapped_column(server_default=func.now())
+    jogada_em: Mapped[datetime | None]

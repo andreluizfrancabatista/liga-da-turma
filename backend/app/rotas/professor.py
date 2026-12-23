@@ -3,6 +3,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import selectinload
 
 from app import esquemas as s
+from app.carreira import universo as carreira
 from app.dependencias import (
     COOKIE_PROFESSOR,
     AlunoAlteracao,
@@ -16,7 +17,7 @@ from app.dependencias import (
 )
 from app.erros import ErroApi
 from app.limites import consumir, liberar
-from app.modelos import Clube, Liga, Professor, Relatorio, Rodada, Sessao, StatusLiga
+from app.modelos import Clube, Liga, Professor, Relatorio, Rodada, Sessao, StatusLiga, Universo
 from app.rotas import saidas
 from app.rotas.saidas import responder_imagem
 from app.seguranca import agora, conferir_hash, criar_sessao, encerrar_sessao, gerar_hash
@@ -176,6 +177,8 @@ def _conferir(db: Banco, liga: Liga, numero: int) -> None:
 def fechar_rodada(numero: int, dados: s.FecharRodada, liga: LigaAlteracao, db: Banco) -> s.PainelRodadas:
     _conferir(db, liga, numero)
     campeonato.fechar_rodada(db, liga, dados.jornadas)
+    db.flush()
+    carreira.processar_liga(db, liga)  # missão fechada: relatório que não veio passa a contar zero
     db.commit()
     return saidas.painel_rodadas(db, liga)
 
@@ -245,8 +248,29 @@ def corrigir_relatorio(
     ligas.exigir_status(liga, StatusLiga.PREPARACAO, StatusLiga.ATIVA, StatusLiga.ENCERRADA)
     relatorio = _relatorio(db, liga, relatorio_id)
     relatorio.nota, relatorio.comentario, relatorio.corrigido_em = dados.nota, dados.comentario, agora()
+    db.flush()
+    # Uma rodada que esperava esta correção pode ser jogada agora
+    if universo := carreira.buscar(db, relatorio.aluno, travar=True):
+        carreira.processar(db, universo)
     db.commit()
     return saidas.relatorios(db, liga)
+
+
+@rotas.post("/ligas/{liga_id}/homologar")
+def homologar(liga: LigaAlteracao, db: Banco) -> dict:
+    """Fecha o semestre: as rodadas que esperavam a homologação são jogadas."""
+    carreira.homologar(db, liga)
+    db.commit()
+    return {"homologada": True}
+
+
+@rotas.get("/ligas/{liga_id}/carreira")
+def ver_carreiras(liga: LigaLeitura, db: Banco) -> list[dict]:
+    resultado = []
+    for universo in db.scalars(select(Universo).where(Universo.liga_id == liga.id).order_by(Universo.estado)):
+        r = carreira.resumo(db, universo)
+        resultado.append({"aluno": universo.aluno.nome, **{k: v for k, v in r.items() if k not in ("tabela", "jogos")}})
+    return resultado
 
 
 @rotas.get("/ligas/{liga_id}/xp")

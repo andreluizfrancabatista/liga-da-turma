@@ -116,35 +116,63 @@ def _reputacao(rng: np.random.Generator, j: Jogador, n: float, historico: list[d
     return float(np.clip(n + vitrine + juventude + rng.normal(0, 3.5), 20, 95))
 
 
+# Nota de cada posição com nível 0 (o perfil médio de elenco.MEDIAS). O nível soma direto na nota.
+NOTA_PERFIL = {"GOL": 72.0, "ZAG": 68.3, "LAT": 66.7, "VOL": 70.4, "MEI": 70.2, "ATA": 75.3}
+COMPOSICAO_ELENCO = {"GOL": 2, "ZAG": 4, "LAT": 3, "VOL": 3, "MEI": 3, "ATA": 3}  # 18 jogadores
+NUMEROS_ELENCO = {"GOL": [1, 12], "ZAG": [3, 4, 13, 14], "LAT": [2, 6, 16], "VOL": [5, 8, 15],
+                  "MEI": [10, 18, 20], "ATA": [7, 9, 11]}  # fmt: skip
+
+
+def gerar_jogador(rng: np.random.Generator, ident: int, posicao: str, nivel: float, nome: str) -> Jogador:
+    """`nivel` desloca o perfil médio da posição: a nota fica perto de NOTA_PERFIL[posicao] + nivel."""
+    valores = np.array(MEDIAS[posicao], float) + rng.normal(0, 6, len(ATRIBUTOS))
+    for k, atributo in enumerate(ATRIBUTOS):
+        valores[k] += nivel if atributo in PRINCIPAIS[posicao] else nivel / 2
+    valores = np.clip(valores, 5, 97).round().astype(int)
+    altura = int(np.clip(rng.normal(ALTURAS[posicao], 5), 163, 203))
+    return Jogador(
+        id=ident,
+        numero=0,
+        nome=nome,
+        posicao=posicao,
+        idade=int(np.clip(rng.gamma(9, 1.05) + 15.5, 17, 37)),
+        altura_cm=altura,
+        peso_kg=int(round(rng.normal(23.3, 1.1) * (altura / 100) ** 2)),
+        pe=str(rng.choice(["direito", "esquerdo", "ambos"], p=[0.72, 0.23, 0.05])),
+        atributos=dict(zip(ATRIBUTOS, map(int, valores), strict=True)),
+        propensao=round(float(rng.normal(0, 0.7)), 3),
+    )
+
+
+def _nomes(rng: np.random.Generator, quantidade: int) -> list[str]:
+    combinacoes = rng.choice(len(NOMES) * len(SOBRENOMES), quantidade, replace=False)
+    return [f"{NOMES[n // len(SOBRENOMES)]} {SOBRENOMES[n % len(SOBRENOMES)]}" for n in combinacoes]
+
+
+def gerar_elenco(rng: np.random.Generator, forca_alvo: float, primeiro_id: int = 1) -> list[Jogador]:
+    """18 jogadores cujo time titular tem força perto de `forca_alvo` (clube inicial do aluno e clubes do jogo)."""
+    posicoes = [p for p, n in COMPOSICAO_ELENCO.items() for _ in range(n)]
+    numeros = [n for p in COMPOSICAO_ELENCO for n in NUMEROS_ELENCO[p]]
+    nomes = _nomes(rng, len(posicoes))
+    elenco = []
+    for i, posicao in enumerate(posicoes):
+        # Reservas um pouco piores que os titulares, como num elenco de verdade
+        nivel = forca_alvo - NOTA_PERFIL[posicao] - 2 + rng.normal(0, 3)
+        j = gerar_jogador(rng, primeiro_id + i, posicao, nivel, nomes[i])
+        j.numero = numeros[i]
+        elenco.append(j)
+    return elenco
+
+
 def gerar_base(semente: str, tamanho: int = TAMANHO) -> list[Atleta]:
     rng = gerador(semente)
     posicoes = rng.choice(list(PROPORCAO), tamanho, p=list(PROPORCAO.values()))
-    combinacoes = rng.choice(len(NOMES) * len(SOBRENOMES), tamanho, replace=False)
+    nomes = _nomes(rng, tamanho)
     base = []
     for i, posicao in enumerate(posicoes):
-        posicao = str(posicao)
-        nivel = rng.normal(-20, 11)  # desloca o perfil médio da posição: a base vai de muito fraco a craque
-        valores = np.array(MEDIAS[posicao], float) + rng.normal(0, 6, len(ATRIBUTOS))
-        for k, atributo in enumerate(ATRIBUTOS):
-            valores[k] += nivel if atributo in PRINCIPAIS[posicao] else nivel / 2
-        valores = np.clip(valores, 5, 97).round().astype(int)
-        altura = int(np.clip(rng.normal(ALTURAS[posicao], 5), 163, 203))
-        idade = int(np.clip(rng.gamma(9, 1.05) + 15.5, 17, 37))
-        nome, sobrenome = divmod(int(combinacoes[i]), len(SOBRENOMES))
-        jogador = Jogador(
-            id=i + 1,
-            numero=0,
-            nome=f"{NOMES[nome]} {SOBRENOMES[sobrenome]}",
-            posicao=posicao,
-            idade=idade,
-            altura_cm=altura,
-            peso_kg=int(round(rng.normal(23.3, 1.1) * (altura / 100) ** 2)),
-            pe=str(rng.choice(["direito", "esquerdo", "ambos"], p=[0.72, 0.23, 0.05])),
-            atributos=dict(zip(ATRIBUTOS, map(int, valores), strict=True)),
-            propensao=round(float(rng.normal(0, 0.7)), 3),
-        )
+        jogador = gerar_jogador(rng, i + 1, str(posicao), rng.normal(-20, 11), nomes[i])
         n = nota(jogador)
-        crescimento = max(0.0, 27 - idade) * rng.uniform(0.6, 2.0)
+        crescimento = max(0.0, 27 - jogador.idade) * rng.uniform(0.6, 2.0)
         historico = _historico(rng, jogador, n)
         reputacao = _reputacao(rng, jogador, n, historico)
         valor = preco(reputacao)

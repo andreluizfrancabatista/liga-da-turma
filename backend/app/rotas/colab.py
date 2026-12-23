@@ -11,6 +11,7 @@ from fastapi import APIRouter, Header, Response
 
 from app import esquemas as s
 from app import estatisticas
+from app.carreira import universo as carreira
 from app.dependencias import AlunoColab, Banco
 from app.erros import ErroApi
 from app.limites import consumir
@@ -77,6 +78,8 @@ def entregar(codigo: str, dados: s.EnviarResposta, aluno: AlunoColab, db: Banco)
     atividades.rodada_aberta(db, aluno.clube.liga_id, travar=True)
     ja_concluida = atividades.buscar_tarefa(db, pacote, codigo).concluida_em is not None
     tarefa, resultado = atividades.entregar(db, pacote, codigo, dados.resposta)
+    db.flush()
+    carreira.registrar_entrega(db, aluno, pacote)  # todas as tarefas enviadas: joga a rodada do estadual
     db.commit()
     evento = {"modulo": tarefa.modulo, "tarefa": tarefa.codigo}
     estatisticas.registrar("tarefa_enviada", evento)

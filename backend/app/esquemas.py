@@ -522,3 +522,8 @@ class XpDoAluno(BaseModel):
 class XpDaLiga(BaseModel):
     rodadas: list[RodadaSaida]
     alunos: list[XpDoAluno]
+
+
+# ------------------------------------------------------------ modo carreira
+class EscolherEstado(Entrada):
+    estado: Annotated[str, Field(min_length=2, max_length=2)]

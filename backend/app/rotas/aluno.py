@@ -5,6 +5,7 @@ from fastapi import APIRouter, Request, Response, UploadFile
 from sqlalchemy import delete, select
 
 from app import esquemas as s
+from app.carreira import universo as carreira
 from app.dependencias import COOKIE_ALUNO, AlunoAtual, Banco, Ip, apagar_cookie, definir_cookie
 from app.erros import ErroApi
 from app.limites import consumir, liberar
@@ -275,3 +276,20 @@ def meus_dados(aluno: AlunoAtual, db: Banco) -> Response:
         media_type="application/json; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="{nome}"'},
     )
+
+
+# ------------------------------------------------------------ modo carreira
+@rotas.get("/aluno/carreira")
+def ver_carreira(aluno: AlunoAtual, db: Banco) -> dict:
+    """O estadual do aluno. Sem estado escolhido ainda, devolve os estados livres."""
+    universo = carreira.buscar(db, aluno)
+    if universo is None:
+        return {"universo": None, "estados_livres": carreira.estados_livres(db, aluno.clube.liga)}
+    return {"universo": carreira.resumo(db, universo)}
+
+
+@rotas.post("/aluno/carreira", status_code=201)
+def escolher_estado(dados: s.EscolherEstado, aluno: AlunoAtual, db: Banco) -> dict:
+    universo = carreira.criar(db, aluno.clube.liga, aluno, dados.estado)
+    db.commit()
+    return {"universo": carreira.resumo(db, universo)}

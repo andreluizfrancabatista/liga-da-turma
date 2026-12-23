@@ -33,6 +33,10 @@ CODIGOS = {
     "imagem_grande": 413,
     "dados_invalidos": 422,
     "muitas_tentativas": 429,
+    "estado_invalido": 422,
+    "estado_ocupado": 409,
+    "universo_ja_existe": 409,
+    "sem_universo": 409,
     "erro_interno": 500,
 }
 
