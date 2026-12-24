@@ -160,7 +160,25 @@ function Atividade({ versao }) {
   );
 }
 
+/** Os emblemas de todos os níveis e o XP que cada um pede. */
+function Niveis({ progresso: p, aoFechar }) {
+  return (
+    <Janela titulo={t('niveis_janela.titulo')} texto={t('niveis_janela.texto', { xp: numero(p.xp) })} aoFechar={aoFechar}>
+      <ul className="lista-niveis">
+        {p.niveis.map((n) => (
+          <li key={n.id} className={n.id === p.nivel.id ? 'atual' : p.xp >= n.a_partir ? 'alcancado' : undefined}>
+            <Arte caminho={`niveis/${n.id}.png`} largura={256} altura={256} alt="" />
+            <span><b>{t(`niveis.${n.id}`)}</b><small>{t('niveis_janela.a_partir', { xp: numero(n.a_partir) })}</small></span>
+            {n.id === p.nivel.id && <em>{t('niveis_janela.voce')}</em>}
+          </li>
+        ))}
+      </ul>
+    </Janela>
+  );
+}
+
 function Nivel({ progresso: p }) {
+  const [aberto, setAberto] = useState(false);
   const parte = p.proximo_nivel ? (p.xp - p.nivel.a_partir) / (p.proximo_nivel.a_partir - p.nivel.a_partir) : 1;
   return (
     <div className="nivel">
@@ -169,8 +187,13 @@ function Nivel({ progresso: p }) {
         <b>{t('aluno.xp', { xp: numero(p.xp), nivel: t(`niveis.${p.nivel.id}`) })}</b>
         <div className="barra-xp" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(100 * parte)}
           aria-label={t('aluno.progresso_nivel')}><span style={{ width: `${Math.min(100, 100 * parte)}%` }} /></div>
-        {p.proximo_nivel && <small>{t('aluno.proximo_nivel', { falta: numero(p.proximo_nivel.a_partir - p.xp), nivel: t(`niveis.${p.proximo_nivel.id}`) })}</small>}
+        <button type="button" className="link-niveis" onClick={() => setAberto(true)}>
+          {p.proximo_nivel
+            ? t('aluno.proximo_nivel', { falta: numero(p.proximo_nivel.a_partir - p.xp), nivel: t(`niveis.${p.proximo_nivel.id}`) })
+            : t('niveis_janela.ver')}
+        </button>
       </div>
+      {aberto && <Niveis progresso={p} aoFechar={() => setAberto(false)} />}
     </div>
   );
 }

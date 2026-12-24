@@ -459,6 +459,7 @@ class ProgressoSaida(BaseModel):
     xp: float
     nivel: NivelSaida
     proximo_nivel: NivelSaida | None
+    niveis: list[NivelSaida]
     rodadas: list[RodadaPassada]
 
 

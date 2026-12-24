@@ -11,6 +11,18 @@ PARTE_TAREFAS = 0.7
 PARTE_POR_PONTO_RELATORIO = 0.1  # nota de 0 a 3: no máximo 30% do valor do módulo
 XP_AQUECIMENTO = 10.0
 NIVEIS = (("estagiario", 0), ("analista-junior", 100), ("analista", 300), ("cientista", 600), ("cientista-chefe", 1000))
+# No modo carreira o XP vai de 0 a 100: cientista de dados é a aprovação (60), cientista-chefe o 1º lugar (90)
+NIVEIS_CARREIRA = (
+    ("estagiario", 0),
+    ("analista-junior", 20),
+    ("analista", 40),
+    ("cientista", 60),
+    ("cientista-chefe", 90),
+)
+
+
+def niveis(liga: Liga) -> tuple[tuple[str, int], ...]:
+    return NIVEIS_CARREIRA if (liga.configuracoes or {}).get("modo") == "carreira" else NIVEIS
 
 
 def por_tarefa(valor_modulo: int, total_tarefas: int) -> float:
@@ -21,10 +33,10 @@ def do_relatorio(valor_modulo: int, nota: int | None) -> float:
     return round(valor_modulo * PARTE_POR_PONTO_RELATORIO * (nota or 0), 1)
 
 
-def nivel(xp: float) -> tuple[tuple[str, int], tuple[str, int] | None]:
+def nivel(xp: float, tabela=NIVEIS) -> tuple[tuple[str, int], tuple[str, int] | None]:
     """(nível atual, próximo nível)"""
-    posicao = max(i for i, (_, minimo) in enumerate(NIVEIS) if xp >= minimo)
-    return NIVEIS[posicao], NIVEIS[posicao + 1] if posicao + 1 < len(NIVEIS) else None
+    posicao = max(i for i, (_, minimo) in enumerate(tabela) if xp >= minimo)
+    return tabela[posicao], tabela[posicao + 1] if posicao + 1 < len(tabela) else None
 
 
 def nota_sugerida(xp: float, referencia: int | None) -> float | None:

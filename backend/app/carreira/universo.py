@@ -81,13 +81,14 @@ def criar(db: Session, liga: Liga, aluno: Aluno, estado: str) -> Universo:
     sorteio = random.Random(derivar(liga.segredo, "carreira", "clubes", aluno.id))
     cidades = sorteio.sample(clubes_bots.CIDADES, len(DIVISOES) * CLUBES_POR_DIVISAO)
     numeros = gerador(derivar(liga.segredo, "carreira", "forcas", aluno.id))
-    for k, cidade in enumerate(cidades):
+    nomes = clubes_bots.nomes_variados(sorteio, cidades)
+    for k, nome in enumerate(nomes):
         divisao = DIVISOES[k // CLUBES_POR_DIVISAO]
         primaria, secundaria = sorteio.choice(clubes_bots.CORES)
         universo.clubes.append(
             ClubeCarreira(
                 divisao=divisao,
-                nome=f"{sorteio.choice(clubes_bots.PREFIXOS)} {cidade}",
+                nome=nome,
                 cor_primaria=primaria,
                 cor_secundaria=secundaria,
                 escudo=escudos.sortear(sorteio),

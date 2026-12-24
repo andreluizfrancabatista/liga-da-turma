@@ -142,3 +142,44 @@ def test_ultima_missao_espera_a_homologacao(prof, liga, ana_mg, db, monkeypatch)
     assert (u["rodadas_jogadas"], u["situacao"]) == (2, "pronta")
     painel = prof.get(f"{liga['url']}/carreira").json()
     assert painel[0]["aluno"] == "Ana Souza" and painel[0]["estado"] == "MG"
+
+
+def test_escolher_estado_antes_de_iniciar_a_liga(prof, liga, db):
+    """O elenco do estadual, criado antes do início, não pode impedir a liga de começar."""
+    from app.modelos import Aluno as AlunoDb
+    from app.modelos import Jogador
+    from tests.test_atividades import Aluno
+
+    ana = Aluno(liga["codigo"])
+    assert ana.web.post("aluno/carreira", json={"estado": "MG"}).status_code == 201
+    bia = Aluno(liga["codigo"], clube="Raio Verde", nome="Bia Lima")
+    clube_id = db.scalar(select(AlunoDb.clube_id).where(AlunoDb.nome == "Ana Souza"))
+    elenco_antes = db.scalars(select(Jogador.id).where(Jogador.clube_id == clube_id).order_by(Jogador.id)).all()
+    r = prof.post(f"{liga['url']}/ativar")
+    assert r.status_code == 200 and r.json()["status"] == "ativa", r.text
+    db.expire_all()
+    assert db.scalars(select(Jogador.id).where(Jogador.clube_id == clube_id).order_by(Jogador.id)).all() == elenco_antes
+    assert bia.web.post("aluno/carreira", json={"estado": "SP"}).status_code == 201
+
+
+def test_nomes_dos_bots_variados():
+    import random
+
+    from app.dados import clubes_bots
+
+    for semente in range(20):
+        sorteio = random.Random(semente)
+        cidades = sorteio.sample(clubes_bots.CIDADES, 21)
+        nomes = clubes_bots.nomes_variados(sorteio, cidades)
+        formas = [next(f for f in clubes_bots.FORMAS if f.format(c) == n) for n, c in zip(nomes, cidades, strict=True)]
+        assert len(set(formas)) == 21 and all(len(n) <= 40 for n in nomes)
+
+
+def test_niveis_na_escala_da_carreira(prof):
+    from tests.test_atividades import Aluno
+
+    liga = prof.post("ligas", json={"nome": "Carreira", "configuracoes": {"modo": "carreira", "tamanho": 28}}).json()
+    ana = Aluno(liga["codigo"])
+    p = ana.web.get("aluno/progresso").json()
+    assert [n["a_partir"] for n in p["niveis"]] == [0, 20, 40, 60, 90]
+    assert (p["nivel"]["id"], p["proximo_nivel"]) == ("estagiario", {"id": "analista-junior", "a_partir": 20})

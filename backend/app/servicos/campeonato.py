@@ -28,10 +28,15 @@ def preparar(db: Session, liga: Liga) -> None:
     """Sorteia o calendário, cria os elencos e simula a temporada passada."""
     db.flush()  # bots recém-criados ainda não têm id
     rng = gerador(derivar(liga.segredo, "preparacao"))
+    # No modo carreira, quem escolheu o estado antes do início já recebeu o elenco do estadual
+    com_elenco = set(db.scalars(select(Jogador.clube_id).where(Jogador.clube_id.in_([c.id for c in liga.clubes]))))
     for posicao, clube in zip(rng.permutation(len(liga.clubes)), liga.clubes, strict=True):
         clube.ordem = int(posicao)
         clube.perfil_oculto = elenco.gerar_perfil(rng)
-        for j in elenco.gerar_jogadores(rng):
+        jogadores_do_clube = elenco.gerar_jogadores(rng)  # sorteia sempre, para os outros clubes não mudarem
+        if clube.id in com_elenco:
+            continue
+        for j in jogadores_do_clube:
             db.add(
                 Jogador(
                     clube_id=clube.id,

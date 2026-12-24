@@ -444,3 +444,18 @@ td .etiqueta { margin-left: .4rem; }
 .emprestimo .resposta { font-weight: 600; }
 .ajustes-aluno { margin-top: 1rem; padding: 1rem; border: 2px solid var(--azul); }
 .ajustes-aluno h3 { margin-top: 0; }
+
+/* Janela dos níveis de XP */
+.link-niveis { all: unset; cursor: pointer; color: #cfd8e6; font-size: .85rem; text-decoration: underline dotted; text-underline-offset: 3px; }
+.link-niveis:hover, .link-niveis:focus-visible { color: var(--amarelo); outline: none; }
+.lista-niveis { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
+.lista-niveis li { display: flex; align-items: center; gap: .9rem; padding: .5rem .75rem; border: 1px solid #d8deea; opacity: .6; }
+.lista-niveis li.alcancado { opacity: .9; }
+.lista-niveis li.atual { opacity: 1; border: 2px solid var(--amarelo); background: #fff9db; }
+.lista-niveis img { width: 3.5rem; height: 3.5rem; object-fit: contain; }
+.lista-niveis span { display: flex; flex-direction: column; flex: 1; }
+.lista-niveis em { font-style: normal; font-weight: 700; color: var(--azul); }
+.nivel dialog { color: var(--texto); font-size: 1rem; }
+.nivel dialog p { color: var(--texto); }
+.lista-niveis b { color: var(--noite); font-size: 1.15rem; }
+.lista-niveis small { color: #5b6474; }

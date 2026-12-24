@@ -306,7 +306,7 @@ def atividade(db: Session, aluno: Aluno, pacote: Pacote) -> s.AtividadeSaida:
 def progresso(db: Session, aluno: Aluno) -> s.ProgressoSaida:
     liga = aluno.clube.liga
     meu = xp.lancamentos(db, liga).get(aluno.id, xp.VAZIO)
-    atual, proximo = xp.nivel(meu["total"])
+    atual, proximo = xp.nivel(meu["total"], xp.niveis(liga))
     passadas = []
     for r in campeonato.rodadas(db, liga):
         pacote = atividades.buscar_pacote(db, aluno, r) if r.status == StatusRodada.PUBLICADA else None
@@ -331,6 +331,7 @@ def progresso(db: Session, aluno: Aluno) -> s.ProgressoSaida:
         xp=meu["total"],
         nivel=s.NivelSaida(id=atual[0], a_partir=atual[1]),
         proximo_nivel=s.NivelSaida(id=proximo[0], a_partir=proximo[1]) if proximo else None,
+        niveis=[s.NivelSaida(id=i, a_partir=a) for i, a in xp.niveis(liga)],
         rodadas=passadas,
     )
 
@@ -391,7 +392,7 @@ def xp_da_liga(db: Session, liga: Liga) -> s.XpDaLiga:
                 nome=a.nome,
                 clube=clube(a.clube),
                 total=meu["total"],
-                nivel=xp.nivel(meu["total"])[0][0],
+                nivel=xp.nivel(meu["total"], xp.niveis(liga))[0][0],
                 nota_sugerida=xp.nota_sugerida(meu["total"], referencia),
                 por_rodada=meu["por_rodada"],
                 por_modulo=meu["por_modulo"],

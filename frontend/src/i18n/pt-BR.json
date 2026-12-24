@@ -916,5 +916,12 @@
     "confirmar_titulo": "Desfazer o último nível: {departamento}?",
     "confirmar_texto": "O departamento volta ao nível {nivel} e o clube recebe {valor} de volta. O extrato do aluno mostra o ajuste do professor.",
     "confirmar": "Desfazer"
+  },
+  "niveis_janela": {
+    "titulo": "Níveis de XP",
+    "texto": "Você tem {xp} XP. Cada emblema mostra quanto XP é preciso para chegar ao nível.",
+    "a_partir": "A partir de {xp} XP",
+    "voce": "Você está aqui",
+    "ver": "Ver os níveis"
   }
 }

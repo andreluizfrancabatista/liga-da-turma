@@ -26,7 +26,6 @@ JORNADAS = sum(JORNADAS_POR_RODADA)  # 14: turno e returno
 # Diferença máxima de pontos entre o 1º e o 8º ao fim de cada rodada (menos a última). Mais apertada
 # perto do fim: antes da última rodada (3 jornadas, até 9 pontos), qualquer posição ainda é alcançável.
 EQUILIBRIO = (6, 6, 6, 4)
-CUSTO_POSICAO = 8.0  # quanto pesa errar a posição-alvo por um lugar nas rodadas do meio
 CUSTO_DESEQUILIBRIO = 3.0  # quanto pesa cada ponto acima do equilíbrio
 MAX_GOLS_JOGO = 8
 VITORIA, EMPATE, DERROTA = 0, 1, 2  # do ponto de vista do mandante
@@ -130,14 +129,16 @@ def gerar_rodada(
     empatados = (pontos[:, 1:] == pontos[:, :1]).sum(axis=1)
     # Sem empate em pontos com o aluno, a posição sai só dos pontos; com empate, depende do desempate
     distancia = np.abs(acima + 1 - alvo) + np.where(empatados == 0, 0.0, 0.5)
+    # A posição do aluno é sempre a do XP (quando dá); entre as combinações que a respeitam, prefere tabelas compactas
+    escolhidas = np.flatnonzero(distancia == distancia.min())
     if ultima:
-        escolhidas = np.flatnonzero(distancia == distancia.min())
         peso = log_chance[escolhidas]
     else:
-        espalhamento = pontos.max(axis=1) - pontos.min(axis=1)
-        custo = CUSTO_POSICAO * distancia + CUSTO_DESEQUILIBRIO * np.maximum(0, espalhamento - EQUILIBRIO[rodada])
-        escolhidas = np.flatnonzero(custo <= custo.min() + 4)  # descarta o que é muito pior que o melhor
-        peso = log_chance[escolhidas] - custo[escolhidas]
+        espalhamento = pontos[escolhidas].max(axis=1) - pontos[escolhidas].min(axis=1)
+        custo = CUSTO_DESEQUILIBRIO * np.maximum(0, espalhamento - EQUILIBRIO[rodada])
+        boas = custo <= custo.min() + 4  # descarta o que é muito pior que o melhor
+        escolhidas, custo = escolhidas[boas], custo[boas]
+        peso = log_chance[escolhidas] - custo
     peso = np.exp(peso - peso.max())
     linha = combinacoes[int(rng.choice(escolhidas, p=peso / peso.sum()))]
     exige_desempate = distancia[escolhidas].min() % 1 > 0
