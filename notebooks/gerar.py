@@ -298,12 +298,16 @@ def montar_abertura() -> dict:
     codigo("# Seu código\n\nresposta = None\nliga.enviar('t3', resposta)")
     texto(
         "## O primeiro relatório de scouting\n\n"
-        "Escolha de 1 a 10 jogadores que reforçariam o seu elenco e explique por quê. A tarefa `sc` se completa "
+        "Veja o seu elenco, descubra a posição mais fraca e procure na tabela `mercado` de 1 a 10 jogadores que "
+        "reforçariam o time. Use o que fez nas tarefas: filtrar, ordenar, comparar preço e gols.\n\n"
+        "Os jogadores que você listar ficam **analisados**: no jogo, na aba **Mercado**, eles ganham essa marca. "
+        "Só dá para contratar alguém que vale mais de R$ 500 mil se ele foi analisado. A tarefa `sc` se completa "
         "sozinha quando o relatório chega. Depois, use o notebook de scouting antes de cada missão."
     )
     codigo("liga.meu_elenco()")
+    codigo("# Seu código: encontre os jogadores e anote os ids\n\nmercado.head()")
     codigo(
-        "alvos = mercado.sort_values('gols', ascending=False)['id'].head(3)\n"
+        "alvos = []  # escreva os ids que você escolheu, separados por vírgula, por exemplo: [154, 872, 1203]\n"
         'justificativa = "Escreva aqui, em poucas linhas, por que estes jogadores."\n'
         "liga.scouting(alvos, justificativa)"
     )
@@ -385,11 +389,12 @@ def montar_scouting() -> dict:
     codigo("# Seu código\n\ncandidatos = dados[dados['posicao'] == 'ATA']\ncandidatos.head()")
     texto(
         "## O relatório\n\n"
-        "Informe os `id` dos jogadores analisados (até 10) e explique, em poucas linhas, por que eles. Depois, "
-        "contrate pelo jogo, na aba **Mercado**."
+        "Informe os `id` dos jogadores que você analisou (até 10) e explique, em poucas linhas, por que eles. Eles "
+        "ficam marcados como **analisados** na aba **Mercado** do jogo, onde você pode contratá-los (acima de "
+        "R$ 500 mil, só jogador analisado)."
     )
     codigo(
-        "alvos = candidatos['id'].head(3)\n"
+        "alvos = []  # escreva os ids que você escolheu, separados por vírgula, por exemplo: [154, 872, 1203]\n"
         'justificativa = "Escreva aqui, em poucas linhas, por que estes jogadores."\n'
         "liga.scouting(alvos, justificativa)"
     )

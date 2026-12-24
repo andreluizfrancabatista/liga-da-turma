@@ -157,4 +157,13 @@ def test_carreira_pela_biblioteca(conectada, db, capsys, monkeypatch):
         fonte = "".join(celula["source"])
         if celula["cell_type"] == "code" and "%pip" not in fonte:
             exec(fonte, espaco)  # noqa: S102 - código do próprio projeto
+    # Do jeito que vem, o notebook pede os ids e a justificativa do aluno
+    assert "Escreva os ids dos jogadores na lista alvos" in capsys.readouterr().out
+    # O aluno escolhe os ids e escreve a justificativa
+    ultima = "".join(celulas[-1]["source"])
+    ultima = ultima.replace("alvos = []", "alvos = candidatos['id'].head(3)")
+    ultima = ultima.replace(
+        "Escreva aqui, em poucas linhas, por que estes jogadores.", "Mais gols por 90 minutos e preço baixo."
+    )
+    exec(ultima, espaco)  # noqa: S102 - código do próprio projeto
     assert "Relatório enviado com 3 alvo(s)" in capsys.readouterr().out

@@ -50,6 +50,7 @@ export default function Mercado({ versao }) {
     <section className="painel">
       <h2>{t('mercado.titulo')}</h2>
       <p>{t('mercado.texto')}</p>
+      <p className="explica-analisado"><span className="etiqueta">{t('mercado.analisado')}</span> {t('mercado.explica_analisado', { valor: reais.format(dados?.limite_sem_analise ?? 500000) })}</p>
       {dados && <p><b>{t('mercado.caixa', { valor: reais.format(dados.caixa) })}</b></p>}
       <div className="filtros">
         <label>{t('elenco.posicao')}

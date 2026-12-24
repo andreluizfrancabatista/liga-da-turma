@@ -829,7 +829,8 @@
     "exige_analise": "Contratações acima de {valor} exigem um relatório de scouting com este jogador entre os alvos. Analise-o no notebook de scouting e envie o relatório pelo Colab.",
     "sentido": "Sentido",
     "decrescente": "Decrescente",
-    "crescente": "Crescente"
+    "crescente": "Crescente",
+    "explica_analisado": "Jogador analisado é aquele que você incluiu num relatório de scouting, enviado pelo Colab (o primeiro vai no notebook da missão 1; os outros, no notebook de scouting). Ele ganha a marca \"analisado\" nesta lista. Jogador acima de {valor} só pode ser contratado se tiver sido analisado."
   },
   "missoes": {
     "titulo": "Missões",

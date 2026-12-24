@@ -208,6 +208,12 @@ def scouting(alvos, texto: str) -> None:
     if isinstance(alvos, (int, np.integer)):
         alvos = [alvos]
     lista = [int(a) for a in (alvos.tolist() if hasattr(alvos, "tolist") else alvos)]
+    if not lista:
+        print("Escreva os ids dos jogadores na lista alvos, por exemplo: alvos = [154, 872, 1203]")
+        return
+    if str(texto).strip().startswith("Escreva aqui"):
+        print("Troque o texto da justificativa pelas suas palavras: por que estes jogadores?")
+        return
     r = _conectado().pedir("POST", "carreira/scouting", {"alvos": lista, "texto": str(texto)}).json()
     print(f"Relatório enviado com {len(r['alvos'])} alvo(s). Já dá para contratá-los no jogo, na aba Mercado.")
     print("Envie um relatório antes de cada missão: a sequência rende R$ 100 mil por missão e dados melhores.")
