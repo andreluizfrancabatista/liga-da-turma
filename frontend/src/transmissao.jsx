@@ -1,7 +1,6 @@
-/** Peças de transmissão de TV usadas em várias telas: vinheta, letreiro e tabela animada. */
+/** Tabela de classificação animada, como numa transmissão de TV. */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Arte } from './arte.jsx';
-import { Escudo, useDados } from './componentes.jsx';
+import { Escudo } from './componentes.jsx';
 import { t } from './i18n/index.js';
 
 const semMovimento = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -20,58 +19,6 @@ function gravarLocal(chave, valor) {
   } catch {
     // Navegador sem armazenamento local: a animação só não se lembra do que já mostrou
   }
-}
-
-/** Vinheta de abertura de rodada. Aparece uma vez por rodada em cada navegador. */
-export function Vinheta({ rodada }) {
-  const chave = `liga-vinheta-${rodada.id}`;
-  const [visivel, setVisivel] = useState(() => !lerLocal(chave));
-  useEffect(() => {
-    if (!visivel) return undefined;
-    gravarLocal(chave, true);
-    const relogio = setTimeout(() => setVisivel(false), 4000);
-    return () => clearTimeout(relogio);
-  }, [visivel, chave]);
-  if (!visivel) return null;
-  return (
-    <div className="vinheta" role="dialog" aria-label={t('vinheta.rodada', { numero: rodada.numero })}>
-      <div className="faixas" aria-hidden="true"><span /><span /><span /><span /><span /></div>
-      <div className="conteudo">
-        <Arte caminho="marca/logo-emissora.png" largura={512} altura={512} />
-        <div className="emissora">{t('marca.emissora_apresenta')}</div>
-        <h2>{t('vinheta.rodada', { numero: rodada.numero })}</h2>
-        <p>{t(`modulos.${rodada.modulo}.titulo`)}</p>
-      </div>
-      <button type="button" className="secundario" onClick={() => setVisivel(false)}>{t('vinheta.pular')}</button>
-    </div>
-  );
-}
-
-/** Letreiro no rodapé com os resultados da última jornada publicada. */
-export function Letreiro({ versao, meuClube }) {
-  const { dados } = useDados('aluno/campeonato', { versao });
-  const jornada = dados?.jornadas.filter((j) => j.publicada).at(-1);
-  if (!jornada) return null;
-  const clubes = Object.fromEntries(dados.tabela.map((l) => [l.clube.id, l.clube]));
-  return (
-    <aside className="letreiro" aria-label={t('letreiro.rotulo')}>
-      <strong>{t('letreiro.titulo', { numero: jornada.numero })}</strong>
-      <div className="faixa">
-        <ul style={{ '--duracao': `${8 + 6 * jornada.partidas.length}s` }}>
-          {jornada.partidas.map((p) => {
-            const casa = clubes[p.mandante_id];
-            const fora = clubes[p.visitante_id];
-            const meu = [p.mandante_id, p.visitante_id].includes(meuClube);
-            return (
-              <li key={p.id} className={meu ? 'meu-jogo' : undefined}>
-                <Escudo clube={casa} /> {casa.nome} <b>{p.gols_mandante} x {p.gols_visitante}</b> {fora.nome} <Escudo clube={fora} />
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-    </aside>
-  );
 }
 
 const COLUNAS = [

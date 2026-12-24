@@ -144,9 +144,7 @@ def test_escudo(liga):
         {**escudo, "tamanho_simbolo": "enorme"},
     ):
         assert cliente.put("aluno/clube", json=dados | {"escudo": errado}).json()["erro"] == "dados_invalidos"
-    assert all(
-        set(c["escudo"]) == set(escudo) for c in cliente.get("aluno/campeonato").json()["tabela"] for c in [c["clube"]]
-    )
+    assert all(set(c["escudo"]) == set(escudo) for c in cliente.get("aluno/estado").json()["clubes"])
 
 
 def test_pecas_do_escudo_iguais_no_frontend():

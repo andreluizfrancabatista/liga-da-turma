@@ -11,10 +11,10 @@ from app.dados.estados import ESTADOS
 from app.dependencias import COOKIE_ALUNO, AlunoAtual, Banco, Ip, apagar_cookie, definir_cookie
 from app.erros import ErroApi
 from app.limites import consumir, liberar
-from app.modelos import Aluno, Clube, Decisao, Entrega, Liga, Pacote, Relatorio, Sessao, StatusLiga, StatusRodada
+from app.modelos import Aluno, Clube, Entrega, Liga, Pacote, Relatorio, Sessao, StatusLiga, StatusRodada
 from app.rotas import saidas
 from app.seguranca import agora, conferir_hash, criar_sessao, encerrar_sessao, gerar_hash, token_colab
-from app.servicos import atividades, campeonato, imagens, ligas, nomes, pins
+from app.servicos import atividades, imagens, ligas, nomes, pins
 from app.servicos import xp as regras_xp
 
 rotas = APIRouter()
@@ -76,26 +76,10 @@ def estado(aluno: AlunoAtual) -> s.EstadoAluno:
     return saidas.estado_aluno(aluno)
 
 
-@rotas.get("/aluno/rodada")
-def ver_rodada(aluno: AlunoAtual, db: Banco) -> s.RodadaDoAluno:
+@rotas.get("/aluno/versao")
+def ver_versao(aluno: AlunoAtual, db: Banco) -> s.VersaoDoAluno:
     """Resposta leve, consultada a cada poucos segundos pela interface."""
-    return saidas.rodada_do_aluno(db, aluno)
-
-
-@rotas.get("/aluno/campeonato")
-def ver_campeonato(aluno: AlunoAtual, db: Banco) -> s.CampeonatoSaida:
-    return saidas.tabela_e_jornadas(db, aluno.clube.liga, so_publicadas=True)
-
-
-@rotas.get("/aluno/partidas/{partida_id}")
-def ver_partida(partida_id: int, aluno: AlunoAtual, db: Banco) -> s.PartidaSaida:
-    liga = aluno.clube.liga
-    return saidas.partida(db, liga, campeonato.buscar_partida(db, liga, partida_id, so_publicadas=True))
-
-
-@rotas.get("/aluno/elenco")
-def ver_elenco(aluno: AlunoAtual, db: Banco) -> list[s.JogadorSaida]:
-    return saidas.elenco(campeonato.elenco_com_numeros(db, aluno.clube, so_publicadas=True))
+    return saidas.versao_do_aluno(db, aluno)
 
 
 @rotas.put("/aluno/clube")
@@ -143,10 +127,10 @@ def novo_token(aluno: AlunoAtual, db: Banco) -> s.TokenSaida:
     return s.TokenSaida(token=token_colab(aluno))
 
 
-# ------------------------------------------------------------ atividades da rodada
+# ------------------------------------------------------------ atividades da missão
 @rotas.get("/aluno/atividade")
 def ver_atividade(aluno: AlunoAtual, db: Banco, missao: int | None = None) -> s.AtividadeSaida:
-    """No modo carreira, `missao` escolhe a missão; sem ela, a primeira liberada ainda não entregue."""
+    """`missao` escolhe a missão; sem ela, a primeira liberada ainda não entregue."""
     rodada = atividades.rodada_do_aluno(db, aluno, missao)
     return saidas.atividade(db, aluno, atividades.obter_pacote(db, aluno, rodada))
 
@@ -157,7 +141,7 @@ def ver_progresso(aluno: AlunoAtual, db: Banco) -> s.ProgressoSaida:
 
 
 def _pacote_aberto(db: Banco, aluno: Aluno, missao: int | None = None) -> Pacote:
-    """Trava a rodada até o fim da transação: nada entra depois que o professor fecha (ou encerra o prazo)."""
+    """Trava a missão até o fim da transação: nada entra depois que o professor encerra o prazo."""
     _exigir_liga_ativa(aluno)
     carreira.exigir_semestre_aberto(aluno.clube.liga)
     pacote = atividades.obter_pacote(db, aluno, atividades.rodada_do_aluno(db, aluno, missao))
@@ -169,16 +153,7 @@ def _pacote_aberto(db: Banco, aluno: Aluno, missao: int | None = None) -> Pacote
 
 def _exigir_liga_ativa(aluno: Aluno) -> None:
     if aluno.clube.liga.status is not StatusLiga.ATIVA:
-        raise ErroApi("rodada_nao_aberta")
-
-
-@rotas.put("/aluno/decisao")
-def tomar_decisao(dados: s.TomarDecisao, aluno: AlunoAtual, db: Banco, missao: int | None = None) -> s.AtividadeSaida:
-    consumir("decisao", aluno.id, 60, 600)
-    pacote = _pacote_aberto(db, aluno, missao)
-    atividades.decidir(db, aluno, pacote, dados.escolha)
-    db.commit()
-    return saidas.atividade(db, aluno, pacote)
+        raise ErroApi("liga_nao_ativa")
 
 
 @rotas.put("/aluno/relatorio")
@@ -223,20 +198,19 @@ def ver_imagem(relatorio_id: int, aluno: AlunoAtual, db: Banco) -> Response:
 def meus_dados(aluno: AlunoAtual, db: Banco) -> Response:
     """Cópia de tudo o que o jogo guarda sobre o aluno (direito de acesso da LGPD), em JSON.
 
-    Fica de fora só o que serve para conferir respostas (gabaritos) e para pontuar a decisão, que não são dados
-    sobre o aluno. As imagens dos relatórios são baixadas uma a uma na tela da rodada."""
+    Fica de fora só o que serve para conferir respostas (gabaritos), que não são dados sobre o aluno.
+    As imagens dos relatórios são baixadas uma a uma na tela da missão."""
     consumir("meus_dados", aluno.id, 10, 3600)
     clube, liga = aluno.clube, aluno.clube.liga
     pacotes = db.scalars(select(Pacote).where(Pacote.aluno_id == aluno.id).order_by(Pacote.id)).all()
-    decisoes = {d.rodada_id: d for d in db.scalars(select(Decisao).where(Decisao.aluno_id == aluno.id))}
     relatorios = {r.rodada_id: r for r in db.scalars(select(Relatorio).where(Relatorio.aluno_id == aluno.id))}
     data = lambda d: d.isoformat() if d else None  # noqa: E731
     rodadas = []
     for pacote in pacotes:
-        decisao, relatorio = decisoes.get(pacote.rodada_id), relatorios.get(pacote.rodada_id)
+        relatorio = relatorios.get(pacote.rodada_id)
         rodadas.append(
             {
-                "rodada": pacote.rodada.numero,
+                "missao": pacote.rodada.numero,
                 "modulo": pacote.rodada.modulo,
                 "tarefas": [
                     {
@@ -251,7 +225,6 @@ def meus_dados(aluno: AlunoAtual, db: Banco) -> Response:
                     }
                     for t in pacote.tarefas
                 ],
-                "decisao": decisao.escolha if decisao else None,
                 "relatorio": relatorio
                 and {
                     "texto": relatorio.texto,
@@ -276,7 +249,7 @@ def meus_dados(aluno: AlunoAtual, db: Banco) -> Response:
             "cor_secundaria": clube.cor_secundaria,
             "escudo": clube.escudo,
         },
-        "rodadas": rodadas,
+        "missoes": rodadas,
         "observacao": "O PIN fica guardado só como hash (não dá para recuperá-lo). O token do Colab não é guardado.",
     }
     nome = f"liga-da-turma-meus-dados-{aluno.id}.json"
@@ -287,7 +260,7 @@ def meus_dados(aluno: AlunoAtual, db: Banco) -> Response:
     )
 
 
-# ------------------------------------------------------------ modo carreira
+# ------------------------------------------------------------ carreira
 @rotas.get("/aluno/carreira")
 def ver_carreira(aluno: AlunoAtual, db: Banco) -> dict:
     """O estadual do aluno. Sem estado escolhido ainda, devolve os estados livres."""

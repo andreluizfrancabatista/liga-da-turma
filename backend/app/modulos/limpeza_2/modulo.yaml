@@ -1,5 +1,4 @@
 notebook: 02-limpeza-2.ipynb
-aceita_sujeira: false
 
 tabelas:
   contratos:
@@ -19,9 +18,6 @@ tabelas:
       minutos: minutos em campo
       gols: gols marcados
       assistencias: passes que viraram gol
-
-decisao:
-  precisa: []
 
 variacoes:
   valor_medio_posicao:

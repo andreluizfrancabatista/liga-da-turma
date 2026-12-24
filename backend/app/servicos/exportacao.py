@@ -4,7 +4,6 @@ from zoneinfo import ZoneInfo
 
 from app.esquemas import XpDaLiga
 from app.modelos import Liga
-from app.modulos import MODULOS
 from app.servicos.ligas import alunos
 
 FUSO = ZoneInfo("America/Sao_Paulo")
@@ -17,10 +16,12 @@ def _seguro(valor: object) -> str:
 
 
 def csv_alunos(liga: Liga, xp: XpDaLiga) -> bytes:
-    """UTF-8 com BOM, ponto e vírgula e vírgula decimal: abre direto no Excel e no LibreOffice em português."""
-    usados = [m for m in MODULOS if any(r.modulo == m for r in xp.rodadas)]
-    colunas = ["nome", "clube", "xp_total", "nota_sugerida", "relatorios_corrigidos", "relatorios_pendentes"]
-    colunas += [f"xp_rodada_{r.numero}" for r in xp.rodadas] + [f"xp_{m}" for m in usados]
+    """UTF-8 com BOM, ponto e vírgula e vírgula decimal: abre direto no Excel e no LibreOffice em português.
+
+    A nota é o XP dividido por 10 (o semestre vale 100 XP).
+    """
+    colunas = ["nome", "clube", "xp_total", "nota", "nivel", "relatorios_corrigidos", "relatorios_pendentes"]
+    colunas += [f"xp_missao_{r.numero}" for r in xp.rodadas]
     saida = io.StringIO()
     escritor = csv.writer(saida, delimiter=";", lineterminator="\r\n")
     escritor.writerow([*colunas, "entrou_em", "ultimo_acesso_em"])
@@ -28,8 +29,12 @@ def csv_alunos(liga: Liga, xp: XpDaLiga) -> bytes:
     for x in xp.alunos:
         a = cadastro[x.aluno_id]
         datas = [d.astimezone(FUSO).strftime("%Y-%m-%d %H:%M") if d else "" for d in (a.entrou_em, a.ultimo_acesso_em)]
-        numeros = [x.total, x.nota_sugerida, x.relatorios_corrigidos, x.relatorios_pendentes]
-        numeros += [x.por_rodada.get(r.numero, 0) for r in xp.rodadas] + [x.por_modulo.get(m, 0) for m in usados]
-        decimais = ["" if n is None else str(n).replace(".", ",") for n in numeros]
-        escritor.writerow([_seguro(x.nome), _seguro(x.clube.nome), *decimais, *datas])
+        nota = str(x.total / 10).replace(".", ",").removesuffix(",0")
+        numeros = [
+            x.relatorios_corrigidos,
+            x.relatorios_pendentes,
+            *(x.por_rodada.get(r.numero, 0) for r in xp.rodadas),
+        ]
+        linha = [_seguro(x.nome), _seguro(x.clube.nome), x.total, nota, x.nivel, *numeros, *datas]
+        escritor.writerow(linha)
     return saida.getvalue().encode("utf-8-sig")

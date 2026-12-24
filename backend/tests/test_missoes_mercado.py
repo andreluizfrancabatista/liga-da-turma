@@ -14,7 +14,7 @@ import pytest
 from app import modulos
 from app.carreira import jogadores
 from app.modulos.abertura.gerador import tabela_mercado
-from app.modulos.base import Contexto, Dados, Indefinida, sujar
+from app.modulos.base import Contexto, Dados, Indefinida
 from app.servicos import atividades, correcao
 from app.simulacao.sementes import derivar, gerador
 
@@ -37,10 +37,8 @@ def base():
 
 def gerar(base, modulo_id: str, semente: int) -> Dados:
     contexto = Contexto(
-        rng=gerador(derivar("teste", modulo_id, semente)), clube_id=1, adversario_id=2, jogadores=[], partidas=[],
-        partidas_adversario=[], nomes={}, estilo_adversario="equilibrado", mercado=tabela_mercado(base),
-        atletas=tuple(base),
-    )  # fmt: skip
+        rng=gerador(derivar("teste", modulo_id, semente)), mercado=tabela_mercado(base), atletas=tuple(base)
+    )
     return atividades._como_o_aluno_le(modulos.carregar(modulo_id).gerador.gerar(contexto))
 
 
@@ -772,18 +770,6 @@ SOLUCOES |= {
 # ------------------------------------------------------------ os testes
 
 
-def limpar_sujeira(t: pd.DataFrame, original: pd.DataFrame) -> pd.DataFrame:
-    """O que o aviso da rodada pede: espaços, maiúsculas, vírgula decimal e repetições."""
-    t = t.copy()
-    for c in t.columns:
-        if pd.api.types.is_float_dtype(original[c]):
-            t[c] = pd.to_numeric(t[c].astype(str).str.replace(",", "."))
-        elif not pd.api.types.is_numeric_dtype(original[c]):
-            t[c] = t[c].str.strip().str.lower()
-    t = t.drop_duplicates().reset_index(drop=True)
-    return t.assign(posicao=t["posicao"].str.upper()) if "posicao" in t else t
-
-
 @pytest.mark.parametrize(("modulo_id", "variacao"), TODAS)
 def test_solucao_do_aluno_bate_com_o_gabarito(base, modulo_id, variacao):
     modulo = modulos.carregar(modulo_id)
@@ -805,17 +791,6 @@ def test_solucao_do_aluno_bate_com_o_gabarito(base, modulo_id, variacao):
         assert r.correta, (semente, resposta, g.valor if v["tipo"] != "previsoes" else "", g.aceitos, r.mensagem)
         if v["tipo"] == "previsoes":
             assert r.fracao >= 0.9, r.mensagem  # uma solução comum chega perto do modelo de referência
-        if modulo.aceita_sujeira and not modulo.ja_vem_sujo:  # a opção de sujeira do modo campeonato
-            rng = gerador(derivar("sujeira", semente))
-            sujas = {
-                n: ler(t) if modulo.tabelas[n].get("limpa") else limpar_sujeira(ler(sujar(t, rng)), t)
-                for n, t in dados.tabelas.items()
-            }
-            with warnings.catch_warnings():
-                warnings.simplefilter("ignore")
-                resposta = em_json(solucao(sujas, g.textos))
-            r = correcao.corrigir(v["tipo"], gabarito, v.get("correcao", {}), resposta)
-            assert r.correta, ("com sujeira", semente, r.mensagem, g.aceitos)
     assert feitas >= 8
 
 

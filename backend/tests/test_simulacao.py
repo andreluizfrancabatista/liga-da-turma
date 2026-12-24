@@ -3,15 +3,15 @@ from collections import Counter
 import numpy as np
 import pytest
 
+from app.carreira import jogadores
 from app.simulacao import calendario, elenco, forca, motor
 from app.simulacao.sementes import derivar, gerador
 
 
 def novo_time(i: int, estilo="posse", faixa=0) -> elenco.Time:
-    jogadores = elenco.gerar_jogadores(gerador(derivar("teste", "time", i)))
-    for j in jogadores:
-        j.id += 100 * i
-    return elenco.Time(id=i, jogadores=jogadores, estilo=estilo, faixa_fragil=faixa)
+    """Dois times iguais em força (a carreira define o placar; aqui o motor sorteia)."""
+    lista = jogadores.gerar_elenco(gerador(derivar("teste", "time", i)), 45, primeiro_id=100 * i)
+    return elenco.Time(id=i, jogadores=lista, estilo=estilo, faixa_fragil=faixa)
 
 
 @pytest.fixture(scope="module")
@@ -50,18 +50,6 @@ def test_calendario_recusa_numero_impar():
         calendario.confrontos(5, 1)
 
 
-# ------------------------------------------------------------ força
-def test_forca_limitada():
-    assert forca.forca(0, []) == 0
-    assert forca.forca(99, [3] * 50) == pytest.approx(0.20, abs=0.001)
-    assert forca.forca(-99, [0] * 50) == pytest.approx(-0.16 * 0.33 - 0.04, abs=0.001)
-
-
-def test_elencos_tem_a_mesma_forca_media():
-    medias = np.array([[list(j.atributos.values()) for j in novo_time(i).jogadores] for i in range(12)]).mean(axis=1)
-    assert np.ptp(medias, axis=0).max() < 1.5
-
-
 # ------------------------------------------------------------ motor
 def test_mesma_semente_mesma_partida():
     s = derivar("teste", "x")
@@ -76,18 +64,6 @@ def test_gols_seguem_o_modelo(muitas):
     for lado, esperado in enumerate(forca.gols_esperados(0, 0)):
         assert gols[:, lado].mean() == pytest.approx(esperado, abs=0.07)
         assert gols[:, lado].var() == pytest.approx(esperado, abs=0.13)  # Poisson: variância = média
-
-
-def test_decisao_ajuda_mas_a_zebra_existe():
-    a, b = novo_time(1), novo_time(2)
-    a.forca = forca.forca(1, [])
-    saldo = []
-    for n in range(4000):  # metade em casa, metade fora
-        p = motor.simular(derivar("t", n), *((a, b) if n % 2 else (b, a))).gols
-        saldo.append(p[0] - p[1] if n % 2 else p[1] - p[0])
-    saldo = np.array(saldo)
-    assert (saldo > 0).mean() == pytest.approx(0.465, abs=0.03)
-    assert (saldo < 0).mean() > 0.24
 
 
 def test_faixa_fragil_aparece_nos_dados(muitas):

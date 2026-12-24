@@ -16,9 +16,6 @@ tabelas:
       passes: passes tentados na última temporada
       desarmes: bolas roubadas do adversário na última temporada
 
-decisao:
-  precisa: []
-
 variacoes:
   coef_minutos:
     tarefa: t1

@@ -12,7 +12,7 @@ from sqlalchemy import select
 
 from app import modulos
 from tests.conftest import RAIZ, entrar, navegador
-from tests.test_atividades import gabarito
+from tests.test_atividades import abrir, gabarito
 
 PROJETO = Path(RAIZ).parent
 if not (PROJETO / "cliente").exists():
@@ -39,7 +39,7 @@ def conectada(prof, monkeypatch):
     liga = prof.post("ligas", json={"nome": "Turma A", "configuracoes": {"tamanho": 4}}).json()
     aluna, _ = entrar(liga["codigo"])
     prof.post(f"ligas/{liga['id']}/ativar")
-    return liga, aluna.get("aluno/token").json()["token"]
+    return liga | {"url": f"ligas/{liga['id']}"}, aluna.get("aluno/token").json()["token"]
 
 
 def test_aula_pela_biblioteca(prof, conectada, db, capsys, tmp_path, monkeypatch):
@@ -51,19 +51,26 @@ def test_aula_pela_biblioteca(prof, conectada, db, capsys, tmp_path, monkeypatch
     monkeypatch.setenv("LIGA_TOKEN", token)
     biblioteca.conectar()
     assert "Trovão Azul" in capsys.readouterr().out
-    with pytest.raises(biblioteca.ErroLiga, match="Não há rodada aberta"):
+    with pytest.raises(biblioteca.ErroLiga, match="escolheu o seu estado"):
+        biblioteca.tarefas()
+    from app.carreira import universo as carreira
+    from app.modelos import Aluno, Liga
+
+    aluno = db.scalar(select(Aluno))
+    carreira.criar(db, db.get(Liga, aluno.clube.liga_id), aluno, "MG")
+    db.commit()
+    with pytest.raises(biblioteca.ErroLiga, match="ainda não foi liberada"):
         biblioteca.tarefas()
 
-    prof.post(f"ligas/{liga['id']}/rodadas", json={"modulo": "limpeza-1"})
+    abrir(prof, liga)
+    abrir(prof, liga)
+    biblioteca.conectar(missao=2)
     assert list(biblioteca.tarefas()["situação"]) == ["a fazer"] * 3
     biblioteca.tabelas()
     biblioteca.enunciado("t1")
     biblioteca.dica("t1")
     saida = capsys.readouterr().out
     assert "### planilha" in saida and "### t1:" in saida and "Dica 1 de" in saida
-    biblioteca.enunciado("aq")
-    biblioteca.enviar("aq", ...)  # "Executar tudo" não para na primeira rodada
-    assert "não tem aquecimento" in capsys.readouterr().out
 
     df = biblioteca.dados("planilha")
     assert isinstance(df, pd.DataFrame) and len(df) > 60
@@ -75,7 +82,7 @@ def test_aula_pela_biblioteca(prof, conectada, db, capsys, tmp_path, monkeypatch
     biblioteca.enviar("t1", "zzz" if isinstance(gabarito(db, "t1"), str) else np.int64(-1))
     assert "❌" in capsys.readouterr().out
     biblioteca.enviar("t1", gabarito(db, "t1"))
-    assert "14 de 14" in capsys.readouterr().out
+    assert "1 de 1" in capsys.readouterr().out
     valor = gabarito(db, "t3")
     biblioteca.enviar("t3", np.float64(valor) if isinstance(valor, float) else valor)
     assert "correto" in capsys.readouterr().out.lower()

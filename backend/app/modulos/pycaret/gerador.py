@@ -61,10 +61,6 @@ def gerar(ctx: Contexto) -> Dados:
     )
 
 
-def decisao(dados: Dados) -> list:
-    return []
-
-
 def _chave(d: Dados) -> tuple:
     a = d.tabelas["avaliados"]
     return (len(a), float(a["rendimento"].sum()), float(a["minutos"].sum()))

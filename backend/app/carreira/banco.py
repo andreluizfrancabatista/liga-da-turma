@@ -1,4 +1,4 @@
-"""O banco do modo carreira é o professor: o aluno pede um empréstimo com uma justificativa, e o professor aprova
+"""O banco da carreira é o professor: o aluno pede um empréstimo com uma justificativa, e o professor aprova
 (com o valor pedido ou outro) ou recusa. O dinheiro entra no caixa e no extrato. Não há cobrança de volta, e o
 dinheiro nunca vira XP.
 """

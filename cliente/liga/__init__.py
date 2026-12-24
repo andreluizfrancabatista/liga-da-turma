@@ -2,8 +2,8 @@
 
     import liga
 
-    liga.conectar()             # pede o token, que fica na aba Rodada do jogo
-    liga.tarefas()              # as tarefas da rodada e a sua situação
+    liga.conectar()             # pede o token, que fica na aba Missões do jogo
+    liga.tarefas()              # as tarefas da missão e a sua situação
     liga.tabelas()              # as tabelas disponíveis e o significado das colunas
     df = liga.dados("cadastro") # uma tabela, como DataFrame
     liga.enunciado("t1")        # o que a tarefa pede
@@ -42,4 +42,4 @@ __all__ = [
     "ErroLiga", "baixar", "carreira", "conectar", "dados", "dica", "enunciado", "enviar", "mercado", "meu_elenco", "missao",
     "scouting", "tabelas", "tarefas", "temporadas",
 ]  # fmt: skip
-__version__ = "1.2.2"
+__version__ = "1.3.0"

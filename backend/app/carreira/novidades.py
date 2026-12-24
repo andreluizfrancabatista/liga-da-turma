@@ -1,4 +1,4 @@
-"""Marcas de novidade nas abas do aluno, no modo carreira.
+"""Marcas de novidade nas abas do aluno.
 
 - Carreira: uma rodada aconteceu (o professor corrigiu o relatório).
 - Missões: o professor liberou uma missão.

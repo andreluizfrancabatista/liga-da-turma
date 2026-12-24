@@ -13,10 +13,6 @@ def gerar(ctx: Contexto) -> Dados:
     return Dados({"mercado": ctx.mercado.copy()})
 
 
-def decisao(dados: Dados) -> list:
-    return []
-
-
 def _posicao(rng) -> str:
     return str(rng.choice(list(NOMES_POSICAO)))
 

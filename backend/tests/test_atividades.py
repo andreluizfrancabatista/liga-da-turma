@@ -1,3 +1,5 @@
+"""Pacote, entregas, dicas e relatório de uma missão. Liberar e prazo: test_carreira_missoes."""
+
 import csv
 import io
 from concurrent.futures import ThreadPoolExecutor
@@ -7,7 +9,8 @@ import pytest
 from PIL import Image
 from sqlalchemy import func, select
 
-from app.modelos import Entrega, Liga, Pacote, Partida, Relatorio, TabelaPacote, Tarefa
+from app.banco import nova_sessao
+from app.modelos import Entrega, Pacote, Relatorio, Rodada, TabelaPacote, Tarefa
 from app.servicos import xp
 from tests.conftest import entrar, navegador, novo_professor
 
@@ -16,11 +19,13 @@ TEXTO = "Professor, o time sofre mais no fim do jogo. Recomendo reforçar a marc
 
 
 class Aluno:
-    def __init__(self, codigo, clube="Trovão Azul", nome="Ana Souza"):
+    def __init__(self, codigo, clube="Trovão Azul", nome="Ana Souza", estado=None):
         self.web, r = entrar(codigo, clube=clube, nome=nome)
         assert r.status_code == 201
         self.colab = navegador()
         self.colab.headers["Authorization"] = f"Bearer {self.web.get('aluno/token').json()['token']}"
+        if estado:
+            assert self.web.post("aluno/carreira", json={"estado": estado}).status_code == 201
 
     def enviar(self, codigo, resposta):
         return self.colab.post(f"colab/entregas/{codigo}", json={"resposta": resposta})
@@ -43,19 +48,30 @@ def liga(prof):
 
 @pytest.fixture
 def ana(prof, liga):
+    """Sem estado: os testes da carreira escolhem o estado."""
     ana = Aluno(liga["codigo"])
     prof.post(f"{liga['url']}/ativar")
     return ana
 
 
-def abrir(prof, liga, modulo="limpeza-1", **extras):
-    r = prof.post(f"{liga['url']}/rodadas", json={"modulo": modulo} | extras)
-    assert r.status_code == 201, r.text
+@pytest.fixture
+def ana_mg(prof, liga):
+    ana = Aluno(liga["codigo"], estado="MG")
+    prof.post(f"{liga['url']}/ativar")
+    return ana
 
 
-def fechar_e_publicar(prof, liga, numero):
-    assert prof.post(f"{liga['url']}/rodadas/{numero}/fechar", json={}).status_code == 200
-    assert prof.post(f"{liga['url']}/rodadas/{numero}/publicar").status_code == 200
+def abrir(prof, liga, modulo="limpeza-1"):
+    """Uma missão avulsa com o módulo pedido, direto no banco: a próxima na numeração da liga."""
+    with nova_sessao() as db:
+        numero = (db.scalar(select(func.max(Rodada.numero)).where(Rodada.liga_id == liga["id"])) or 0) + 1
+        db.add(Rodada(liga_id=liga["id"], numero=numero, modulo=modulo, valor_xp=0))
+        db.commit()
+    return numero
+
+
+def encerrar(prof, liga, numero):
+    assert prof.post(f"{liga['url']}/missoes/{numero}/encerrar").status_code == 200
 
 
 def png(largura=40, altura=30, formato="PNG", **extras) -> bytes:
@@ -66,192 +82,159 @@ def png(largura=40, altura=30, formato="PNG", **extras) -> bytes:
 
 # ------------------------------------------------------------ pacote
 def test_pacote_pelo_colab(prof, liga, ana, db):
-    assert ana.colab.get("colab/rodada").json()["erro"] == "rodada_nao_aberta"
+    assert ana.colab.get("colab/rodada").json()["erro"] == "sem_universo"
+    ana.web.post("aluno/carreira", json={"estado": "MG"})
+    assert ana.colab.get("colab/rodada").json()["erro"] == "missao_nao_liberada"
     abrir(prof, liga)
-    rodada = ana.colab.get("colab/rodada").json()
-    assert [t["codigo"] for t in rodada["tarefas"]] == ["t1", "t2", "t3"]  # sem aquecimento na primeira rodada
-    assert sum(t["xp_maximo"] for t in rodada["tarefas"]) == 42  # 70% de 60
+    abrir(prof, liga)
+    rodada = ana.colab.get("colab/rodada", headers={"X-Missao": "2"}).json()
+    assert rodada["numero"] == 2 and [t["codigo"] for t in rodada["tarefas"]] == ["t1", "t2", "t3"]
+    assert [t["xp_maximo"] for t in rodada["tarefas"]] == [1, 1, 2]
     assert [t["nome"] for t in rodada["tabelas"]] == ["planilha"]
-    tabela = pd.read_csv(io.StringIO(ana.colab.get("colab/dados/planilha").text))
+    tabela = pd.read_csv(io.StringIO(ana.colab.get("colab/dados/planilha", headers={"X-Missao": "2"}).text))
     assert list(tabela.columns) == list(rodada["tabelas"][0]["colunas"])
-    sem_gzip = ana.colab.get("colab/dados/planilha", headers={"Accept-Encoding": "identity"})
-    assert sem_gzip.text == ana.colab.get("colab/dados/planilha").text
-    assert ana.colab.get("colab/dados/outra").status_code == 404
-    assert db.scalar(select(func.count(Pacote.id))) == 1
+    assert ana.colab.get("colab/dados/outra", headers={"X-Missao": "2"}).status_code == 404
+    assert ana.colab.get("colab/rodada").json()["numero"] == 1  # sem cabeçalho: a primeira pendente
+    assert db.scalar(select(func.count(Pacote.id))) == 2
 
 
-def test_nada_oculto_chega_ao_aluno(prof, liga, ana):
+def test_nada_oculto_chega_ao_aluno(prof, liga, ana_mg):
     abrir(prof, liga, modulo="visualizacao")
-    textos = [ana.colab.get("colab/rodada").text, ana.web.get("aluno/atividade").text, ana.web.get("aluno/rodada").text]
-    for proibido in ('"gabarito"', '"aceitos"', '"erros_comuns"', '"valores"', '"neutro"', '"qualidade"', 'dicas":['):
+    textos = [ana_mg.colab.get("colab/rodada").text, ana_mg.web.get("aluno/atividade").text]
+    for proibido in ('"gabarito"', '"aceitos"', '"erros_comuns"', '"nota"', '"potencial"', 'dicas":['):
         assert all(proibido not in t for t in textos), proibido
 
 
-def test_site_e_colab_pedindo_juntos_criam_um_pacote_so(prof, liga, ana, db):
+def test_site_e_colab_pedindo_juntos_criam_um_pacote_so(prof, liga, ana_mg, db):
     abrir(prof, liga)
     with ThreadPoolExecutor(6) as grupo:
-        pedidos = [ana.colab.get, ana.web.get] * 4
+        pedidos = [ana_mg.colab.get, ana_mg.web.get] * 4
         caminhos = ["colab/rodada", "aluno/atividade"] * 4
         assert {r.status_code for r in grupo.map(lambda p: p[0](p[1]), zip(pedidos, caminhos, strict=True))} == {200}
     assert db.scalar(select(func.count(Pacote.id))) == 1
 
 
-def test_cada_aluno_recebe_dados_proprios(prof, liga, ana):
-    bia = Aluno(liga["codigo"], clube="Raio Verde", nome="Bia Lima")
+def test_cada_aluno_recebe_dados_proprios(prof, liga, ana_mg):
+    bia = Aluno(liga["codigo"], clube="Raio Verde", nome="Bia Lima", estado="BA")
     abrir(prof, liga)
-    assert ana.colab.get("colab/dados/planilha").text != bia.colab.get("colab/dados/planilha").text
+    assert ana_mg.colab.get("colab/dados/planilha").text != bia.colab.get("colab/dados/planilha").text
 
 
-def test_repetir_modulo_traz_dados_e_variacoes_novas_com_aquecimento(prof, liga, ana, db):
-    abrir(prof, liga)
-    primeira = ana.colab.get("colab/dados/planilha").text
-    fechar_e_publicar(prof, liga, 1)
-    vistas = []
-    for numero in (2, 3, 4):
-        abrir(prof, liga)
-        rodada = ana.colab.get("colab/rodada").json()
-        assert [t["codigo"] for t in rodada["tarefas"]] == ["aq", "t1", "t2", "t3"]
-        assert rodada["tarefas"][0]["xp_maximo"] == 10
-        assert "`aq_planilha`" in rodada["tarefas"][0]["enunciado"]
-        assert ana.colab.get("colab/dados/aq_planilha").status_code == 200
-        assert ana.colab.get("colab/dados/planilha").text != primeira
-        fechar_e_publicar(prof, liga, numero)
-    for codigo in ("t1", "t2", "t3"):
-        vistas = list(db.scalars(select(Tarefa.variacao).where(Tarefa.codigo == codigo)))
-        assert len(set(vistas)) >= 3, vistas
-
-
-def test_sujeira_avisa_e_nao_muda_o_gabarito(prof, liga, ana, db):
-    abrir(prof, liga, modulo="visualizacao", com_sujeira=True)
-    rodada = ana.colab.get("colab/rodada").json()
-    assert all("sujeira" in t["enunciado"] for t in rodada["tarefas"])
-    tabela = pd.read_csv(io.StringIO(ana.colab.get("colab/dados/observados").text))
-    assert tabela.duplicated().any()
-    assert not pd.api.types.is_numeric_dtype(tabela["reputacao"])
-    assert ana.enviar("t2", gabarito(db, "t2")).json()["correta"]
-
-
-def test_rodada_aberta_na_versao_anterior_sem_conteudo(prof, liga, ana, db, monkeypatch):
-    from app.modelos import Rodada
+def test_modulo_sem_conteudo(prof, liga, ana_mg, monkeypatch):
     from app.servicos import atividades
 
     monkeypatch.setattr(atividades, "disponivel", lambda m: m != "knn")
-
-    db.add(Rodada(liga_id=liga["id"], numero=1, modulo="knn", valor_xp=0))
-    db.commit()
-    assert ana.web.get("aluno/rodada").json()["rodada"]["modulo"] == "knn"
-    assert ana.web.get("aluno/atividade").json()["erro"] == "modulo_indisponivel"
-    assert ana.colab.get("colab/rodada").json()["erro"] == "modulo_indisponivel"
-    fechar_e_publicar(prof, liga, 1)
-    assert ana.web.get("aluno/progresso").json()["rodadas"] == []
+    abrir(prof, liga, modulo="knn")
+    assert ana_mg.web.get("aluno/atividade").json()["erro"] == "modulo_indisponivel"
+    assert ana_mg.colab.get("colab/rodada").json()["erro"] == "modulo_indisponivel"
 
 
 # ------------------------------------------------------------ entregas
-def test_vale_a_melhor_entrega(prof, liga, ana, db):
+def test_vale_a_melhor_entrega(prof, liga, ana_mg, db):
     abrir(prof, liga)
-    versao = ana.web.get("aluno/rodada").json()["versao"]
-    errada = ana.enviar("t1", -1).json()
+    abrir(prof, liga)
+    missao = {"X-Missao": "2"}
+    ana_mg.colab.get("colab/rodada", headers=missao)
+    versao = ana_mg.web.get("aluno/versao").json()["versao"]
+
+    def enviar(resposta):
+        return ana_mg.colab.post("colab/entregas/t3", headers=missao, json={"resposta": resposta}).json()
+
+    errada = enviar(-1)
     assert (errada["correta"], errada["xp"]) == (False, 0)
-    assert ana.web.get("aluno/rodada").json()["versao"] != versao
-    certa = gabarito(db, "t1")
-    r = ana.enviar("T1", certa).json()
-    assert (r["correta"], r["xp"], r["ja_concluida"]) == (True, 14, False)
-    depois = ana.enviar("t1", -1).json()
-    assert (depois["correta"], depois["xp"], depois["ja_concluida"]) == (False, 14, True)
-    t1 = ana.web.get("aluno/atividade").json()["tarefas"][0]
-    assert (t1["xp"], t1["tentativas"], t1["concluida"]) == (14, 3, True)
+    assert ana_mg.web.get("aluno/versao").json()["versao"] != versao
+    r = enviar(gabarito(db, "t3"))
+    assert (r["correta"], r["xp"], r["ja_concluida"]) == (True, 2, False)
+    depois = enviar(-1)
+    assert (depois["correta"], depois["xp"], depois["ja_concluida"]) == (False, 2, True)
+    t3 = ana_mg.web.get("aluno/atividade?missao=2").json()["tarefas"][2]
+    assert (t3["xp"], t3["tentativas"], t3["concluida"]) == (2, 3, True)
     assert db.scalar(select(func.count(Entrega.id))) == 3
 
 
-def test_dicas_uma_por_vez_sem_desconto(prof, liga, ana, db):
+def test_dicas_uma_por_vez_sem_desconto(prof, liga, ana_mg, db):
     abrir(prof, liga)
-    dicas = [ana.colab.post("colab/dicas/t3").json() for _ in range(5)]
+    dicas = [ana_mg.colab.post("colab/dicas/t3").json() for _ in range(5)]
     assert dicas[0]["dica"] and dicas[0]["numero"] == 1
     assert dicas[-1]["dica"] is None and dicas[-1]["numero"] == dicas[-1]["total"]
-    assert ana.enviar("t3", gabarito(db, "t3")).json()["xp"] == 14
+    r = ana_mg.enviar("t3", gabarito(db, "t3")).json()
+    assert r["xp"] == r["xp_maximo"]
 
 
 @pytest.mark.parametrize(
     "corpo", [b'{"resposta": NaN}', b'{"resposta": "a\\u0000b"}', b'{"resposta": [1e999]}', b"{}", b"nada"]
 )
-def test_resposta_que_o_banco_nao_aceita(prof, liga, ana, corpo):
+def test_resposta_que_o_banco_nao_aceita(prof, liga, ana_mg, corpo):
     abrir(prof, liga)
-    r = ana.colab.post("colab/entregas/t1", content=corpo, headers={"Content-Type": "application/json"})
+    r = ana_mg.colab.post("colab/entregas/t1", content=corpo, headers={"Content-Type": "application/json"})
     assert (r.status_code, r.json()["erro"]) == (422, "dados_invalidos")
 
 
-def test_nada_entra_depois_de_fechar(prof, liga, ana, db):
-    abrir(prof, liga)
-    ana.enviar("t1", 1)
-    prof.post(f"{liga['url']}/rodadas/1/fechar", json={})
+def test_prazo_encerrado_fecha_o_relatorio(prof, liga, ana_mg):
+    numero = abrir(prof, liga)
+    ana_mg.enviar("t1", 1)
+    encerrar(prof, liga, numero)
     for r in (
-        ana.enviar("t1", 1),
-        ana.colab.post("colab/dicas/t1"),
-        ana.web.put("aluno/decisao", json={"escolha": {}}),
-        ana.web.put("aluno/relatorio", json={"texto": TEXTO}),
-        ana.web.put("aluno/relatorio/imagem", files={"imagem": png()}),
+        ana_mg.web.put("aluno/relatorio", json={"texto": TEXTO}),
+        ana_mg.web.put("aluno/relatorio/imagem", files={"imagem": png()}),
     ):
-        assert r.json()["erro"] == "rodada_nao_aberta"
+        assert r.json()["erro"] == "prazo_encerrado"
+    assert ana_mg.enviar("t1", 1).status_code == 200  # tarefas ainda entram, com atraso
 
 
-def test_limite_de_envios(prof, liga, ana):
+def test_liga_encerrada_nao_aceita_entregas(prof, liga, ana_mg):
     abrir(prof, liga)
-    codigos = [ana.enviar("t1", -1).status_code for _ in range(61)]
+    prof.post(f"{liga['url']}/encerrar")
+    assert ana_mg.enviar("t1", 1).json()["erro"] == "liga_nao_ativa"
+    assert ana_mg.web.put("aluno/relatorio", json={"texto": TEXTO}).json()["erro"] == "liga_nao_ativa"
+
+
+def test_limite_de_envios(prof, liga, ana_mg):
+    abrir(prof, liga)
+    codigos = [ana_mg.enviar("t1", -1).status_code for _ in range(61)]
     assert codigos[:60] == [200] * 60 and codigos[60] == 429
 
 
-# ------------------------------------------------------------ decisão
-def test_missoes_do_mercado_nao_tem_decisao(prof, liga, ana, db):
-    """As missões com dados do mercado não têm a decisão da rodada: a força não muda."""
-    abrir(prof, liga, modulo="visualizacao")
-    decisao = ana.web.get("aluno/atividade").json()["decisao"]
-    assert (decisao["liberada"], decisao["faltam"], decisao["campos"]) == (True, [], [])
-    assert db.scalar(select(Pacote.decisao)) == []
-    prof.post(f"{liga['url']}/rodadas/1/fechar", json={})
-    for p in db.scalars(select(Partida).where(Partida.temporada == 1)):
-        assert set(p.forcas.values()) <= {0}
-    prof.post(f"{liga['url']}/rodadas/1/publicar")
-    passada = ana.web.get("aluno/progresso").json()["rodadas"][0]
-    assert (passada["decisao"], passada["melhor_escolha"]) == (None, {})
-
-
 # ------------------------------------------------------------ relatório
-def test_relatorio_com_imagem_e_correcao(prof, liga, ana):
+def test_relatorio_com_imagem_e_correcao(prof, liga, ana_mg):
+    abrir(prof, liga)
     abrir(prof, liga, modulo="visualizacao")
-    assert ana.web.put("aluno/relatorio", json={"texto": "curto"}).json()["erro"] == "relatorio_curto"
-    assert ana.web.put("aluno/relatorio/imagem", files={"imagem": png()}).json()["erro"] == "sem_relatorio"
-    assert ana.web.put("aluno/relatorio", json={"texto": TEXTO}).json()["relatorio"]["nota"] is None
-    r = ana.web.put("aluno/relatorio/imagem", files={"imagem": png(3000, 1500, "JPEG")}).json()["relatorio"]
+    url_aluno = "aluno/relatorio?missao=2"
+    assert ana_mg.web.put(url_aluno, json={"texto": "curto"}).json()["erro"] == "relatorio_curto"
+    imagem_url = "aluno/relatorio/imagem?missao=2"
+    assert ana_mg.web.put(imagem_url, files={"imagem": png()}).json()["erro"] == "sem_relatorio"
+    assert ana_mg.web.put(url_aluno, json={"texto": TEXTO}).json()["relatorio"]["nota"] is None
+    r = ana_mg.web.put(imagem_url, files={"imagem": png(3000, 1500, "JPEG")}).json()["relatorio"]
     assert r["tem_imagem"]
-    imagem = ana.web.get(f"aluno/relatorios/{r['id']}/imagem")
+    imagem = ana_mg.web.get(f"aluno/relatorios/{r['id']}/imagem")
     assert imagem.headers["content-type"] == "image/webp"
     assert Image.open(io.BytesIO(imagem.content)).size == (1600, 800)
 
     url = f"{liga['url']}/relatorios"
     assert prof.get(f"{url}/{r['id']}/imagem").content == imagem.content
     [pendente] = prof.get(url).json()
-    assert (pendente["aluno"], pendente["nota"], pendente["rodada"]) == ("Ana Souza", None, 1)
+    assert (pendente["aluno"], pendente["nota"], pendente["rodada"]) == ("Ana Souza", None, 2)
     assert prof.put(f"{url}/{r['id']}", json={"nota": 4}).status_code == 422
-    versao = ana.web.get("aluno/rodada").json()["versao"]
+    versao = ana_mg.web.get("aluno/versao").json()["versao"]
     prof.put(f"{url}/{r['id']}", json={"nota": 2, "comentario": "Bom começo."})
-    assert ana.web.get("aluno/rodada").json()["versao"] != versao
-    visto = ana.web.get("aluno/atividade").json()["relatorio"]
+    assert ana_mg.web.get("aluno/versao").json()["versao"] != versao
+    visto = ana_mg.web.get("aluno/atividade?missao=2").json()["relatorio"]
     assert (visto["nota"], visto["comentario"]) == (2, "Bom começo.")
-    assert ana.web.get("aluno/progresso").json()["xp"] == 14  # 2 x 10% de 70
+    assert ana_mg.web.get("aluno/progresso").json()["xp"] == 2  # cada ponto da nota vale 1 XP
 
     # Mudar o texto devolve o relatório à fila
-    ana.web.put("aluno/relatorio", json={"texto": TEXTO + " Revisado."})
+    ana_mg.web.put(url_aluno, json={"texto": TEXTO + " Revisado."})
     assert prof.get(url).json()[0]["nota"] is None
-    assert not ana.web.delete("aluno/relatorio/imagem").json()["relatorio"]["tem_imagem"]
-    assert ana.web.get(f"aluno/relatorios/{r['id']}/imagem").status_code == 404
+    assert not ana_mg.web.delete(imagem_url).json()["relatorio"]["tem_imagem"]
+    assert ana_mg.web.get(f"aluno/relatorios/{r['id']}/imagem").status_code == 404
 
 
-def test_imagens_recusadas(prof, liga, ana):
+def test_imagens_recusadas(prof, liga, ana_mg):
     abrir(prof, liga)
-    ana.web.put("aluno/relatorio", json={"texto": TEXTO})
+    ana_mg.web.put("aluno/relatorio", json={"texto": TEXTO})
 
     def enviar(conteudo):
-        return ana.web.put("aluno/relatorio/imagem", files={"imagem": ("grafico.png", conteudo, "image/png")}).json()
+        return ana_mg.web.put("aluno/relatorio/imagem", files={"imagem": ("grafico.png", conteudo, "image/png")}).json()
 
     assert enviar(b"<svg onload=alert(1)>")["erro"] == "imagem_invalida"
     assert enviar(png(formato="GIF"))["erro"] == "imagem_invalida"
@@ -260,73 +243,41 @@ def test_imagens_recusadas(prof, liga, ana):
     assert enviar(png(9000, 9000))["erro"] == "imagem_grande"
 
 
-def test_imagem_perde_os_metadados(prof, liga, ana):
+def test_imagem_perde_os_metadados(prof, liga, ana_mg):
     abrir(prof, liga)
-    ana.web.put("aluno/relatorio", json={"texto": TEXTO})
+    ana_mg.web.put("aluno/relatorio", json={"texto": TEXTO})
     exif = Image.Exif()
     exif[0x010E] = "gps-secreto"
-    r = ana.web.put("aluno/relatorio/imagem", files={"imagem": png(formato="JPEG", exif=exif)}).json()["relatorio"]
-    assert b"gps-secreto" not in ana.web.get(f"aluno/relatorios/{r['id']}/imagem").content
+    r = ana_mg.web.put("aluno/relatorio/imagem", files={"imagem": png(formato="JPEG", exif=exif)}).json()["relatorio"]
+    assert b"gps-secreto" not in ana_mg.web.get(f"aluno/relatorios/{r['id']}/imagem").content
 
 
-# ------------------------------------------------------------ painel e XP
-def test_acompanhamento_e_xp(prof, liga, ana, db):
+# ------------------------------------------------------------ XP e exportação
+def test_xp_e_exportacao(prof, liga, ana_mg, db):
     Aluno(liga["codigo"], clube="Raio Verde", nome="Bia Lima")
     abrir(prof, liga)
-    ana.web.get("aluno/atividade")
-    ana.enviar("t1", gabarito(db, "t1"))
-    ana.enviar("t2", "errado")
-    ana.colab.post("colab/dicas/t2")
-    ana.web.put("aluno/relatorio", json={"texto": TEXTO})
-    painel = prof.get(f"{liga['url']}/rodadas/1/entregas").json()
-    assert painel["tarefas"] == ["t1", "t2", "t3"]
-    a, b = painel["alunos"]
-    assert (a["concluidas"], a["tentadas"], a["tentativas"], a["dicas"], a["relatorio"]) == (["t1"], ["t2"], 2, 1, True)
-    assert (b["nome"], b["concluidas"], b["relatorio"]) == ("Bia Lima", [], False)
-
-    prof.patch(liga["url"], json={"configuracoes": {"xp_referencia": 28}})
-    xp_ana, xp_bia = prof.get(f"{liga['url']}/xp").json()["alunos"]
-    assert (xp_ana["total"], xp_ana["nota_sugerida"], xp_ana["relatorios_pendentes"]) == (14, 5, 1)
-    assert (xp_ana["por_rodada"], xp_ana["por_modulo"]) == ({"1": 14}, {"limpeza-1": 14})
-    assert (xp_bia["total"], xp_bia["nota_sugerida"], xp_bia["nivel"]) == (0, 0, "estagiario")
+    abrir(prof, liga)
+    missao = {"X-Missao": "2"}
+    ana_mg.colab.get("colab/rodada", headers=missao)
+    ana_mg.colab.post("colab/entregas/t3", headers=missao, json={"resposta": gabarito(db, "t3")})
+    ana_mg.web.put("aluno/relatorio?missao=2", json={"texto": TEXTO})
     linhas = list(
         csv.DictReader(io.StringIO(prof.get(f"{liga['url']}/exportar.csv").content.decode("utf-8-sig")), delimiter=";")
     )
-    assert linhas[0]["xp_total"] == "14,0" and linhas[0]["xp_rodada_1"] == "14,0"
-    assert linhas[0]["xp_limpeza-1"] == "14,0" and linhas[0]["relatorios_pendentes"] == "1"
-
-
-def test_tabela_de_xp_vale_para_as_proximas_rodadas(prof, liga, ana):
-    abrir(prof, liga)
-    assert ana.web.get("aluno/atividade").json()["tarefas"][0]["xp_maximo"] == 14
-    r = prof.patch(liga["url"], json={"configuracoes": {"xp": {"limpeza-1": 300}}}).json()["configuracoes"]
-    assert (r["xp"]["limpeza-1"], r["xp"]["knn"], r["tamanho"]) == (300, 140, 4)
-    assert ana.web.get("aluno/atividade").json()["tarefas"][0]["xp_maximo"] == 14
-    fechar_e_publicar(prof, liga, 1)
-    abrir(prof, liga)
-    assert ana.web.get("aluno/atividade").json()["tarefas"][1]["xp_maximo"] == 70
-    assert prof.patch(liga["url"], json={"configuracoes": {"xp": {"outro": 1}}}).status_code == 422
-    nova = prof.post(f"{liga['url']}/duplicar", json={"nome": "Turma B"}).json()
-    assert nova["configuracoes"]["xp"]["limpeza-1"] == 300
-
-
-def test_liga_criada_antes_da_tabela_de_xp(prof, liga, ana, db):
-    registro = db.get(Liga, liga["id"])
-    registro.configuracoes = {"tamanho": 4, "bots_reserva": 2}
-    db.commit()
-    abrir(prof, liga)
-    assert ana.web.get("aluno/rodada").json()["rodada"]["valor_xp"] == 60
+    ana, bia = linhas
+    assert (ana["nome"], ana["xp_total"], ana["nota"], ana["nivel"]) == ("Ana Souza", "2", "0,2", "estagiario")
+    assert ana["xp_missao_2"] == "2" and ana["xp_missao_1"] == "0" and ana["relatorios_pendentes"] == "1"
+    assert (bia["nome"], bia["xp_total"]) == ("Bia Lima", "0")
 
 
 def test_niveis():
-    assert xp.nivel(0) == (("estagiario", 0), ("analista-junior", 100))
-    assert xp.nivel(99.9)[0][0] == "estagiario" and xp.nivel(100)[0][0] == "analista-junior"
-    assert xp.nivel(5000) == (("cientista-chefe", 1000), None)
-    assert xp.nota_sugerida(50, None) is None and xp.nota_sugerida(500, 100) == 10
+    assert xp.nivel(0) == (("estagiario", 0), ("analista-junior", 20))
+    assert xp.nivel(59)[0][0] == "analista" and xp.nivel(60)[0][0] == "cientista"
+    assert xp.nivel(100) == (("cientista-chefe", 90), None)
 
 
 # ------------------------------------------------------------ exclusão e acesso
-def test_remover_aluno_cancelar_e_resetar_apagam_tudo(prof, liga, ana, db):
+def test_remover_aluno_e_resetar_apagam_tudo(prof, liga, ana_mg, db):
     def total():
         return [
             db.scalar(select(func.count()).select_from(t)) for t in (Pacote, TabelaPacote, Tarefa, Entrega, Relatorio)
@@ -338,23 +289,20 @@ def test_remover_aluno_cancelar_e_resetar_apagam_tudo(prof, liga, ana, db):
         assert 0 not in total()
 
     abrir(prof, liga)
-    trabalhar(ana)
-    prof.delete(f"{liga['url']}/rodadas/1")
-    assert total() == [0] * 5
-    abrir(prof, liga)
-    trabalhar(ana)
+    trabalhar(ana_mg)
     prof.delete(f"alunos/{prof.get(liga['url']).json()['alunos'][0]['id']}")
     assert total() == [0] * 5
-    bia = Aluno(liga["codigo"], clube="Raio Verde", nome="Bia")  # chegou no meio da rodada
+    bia = Aluno(liga["codigo"], clube="Raio Verde", nome="Bia", estado="BA")  # chegou no meio da missão
     trabalhar(bia)
     prof.post(f"{liga['url']}/resetar", json={"confirmacao": NOME, "manter_alunos": True})
     assert total() == [0] * 5
+    assert bia.web.get("aluno/carreira").json()["universo"] is None  # o estado é escolhido de novo
 
 
-def test_ninguem_ve_relatorio_alheio(prof, liga, ana):
+def test_ninguem_ve_relatorio_alheio(prof, liga, ana_mg):
     abrir(prof, liga)
-    ana.web.put("aluno/relatorio", json={"texto": TEXTO})
-    r = ana.web.put("aluno/relatorio/imagem", files={"imagem": png()}).json()["relatorio"]["id"]
+    ana_mg.web.put("aluno/relatorio", json={"texto": TEXTO})
+    r = ana_mg.web.put("aluno/relatorio/imagem", files={"imagem": png()}).json()["relatorio"]["id"]
     bia = Aluno(liga["codigo"], clube="Raio Verde", nome="Bia Lima")
     assert bia.web.get(f"aluno/relatorios/{r}/imagem").status_code == 404
     outro = novo_professor("outro@exemplo.com")
@@ -362,35 +310,26 @@ def test_ninguem_ve_relatorio_alheio(prof, liga, ana):
     for url in (liga["url"], f"ligas/{dele}"):
         assert outro.get(f"{url}/relatorios/{r}/imagem").status_code == 404
         assert outro.put(f"{url}/relatorios/{r}", json={"nota": 0}).status_code == 404
-    for caminho in ("relatorios", "xp", "rodadas/1/entregas"):
+    for caminho in ("relatorios", "missoes", "exportar.csv"):
         assert outro.get(f"{liga['url']}/{caminho}").status_code == 404
 
 
 # ------------------------------------------------------------ previsões
-def test_previsoes_pela_api(prof, liga, ana, db):
+def test_previsoes_pela_api(prof, liga, ana_mg, db):
     abrir(prof, liga, modulo="regressao-logistica")
-    rodada = ana.colab.get("colab/rodada").json()
+    rodada = ana_mg.colab.get("colab/rodada").json()
     t3 = rodada["tarefas"][-1]
     assert t3["tipo"] == "previsoes"
-    candidatos = pd.read_csv(io.StringIO(ana.colab.get("colab/dados/candidatos").text))
+    candidatos = pd.read_csv(io.StringIO(ana_mg.colab.get("colab/dados/candidatos").text))
     assert "lesionou" not in candidatos
     g = db.scalar(select(Tarefa.gabarito).where(Tarefa.codigo == "t3"))["valor"]
     assert g["ids"] == candidatos["id"].tolist()
     binaria = g["metrica"] in ("f1", "acuracia_balanceada")
-    certa = ana.enviar("t3", g["rotulos"] if binaria else [float(r) for r in g["rotulos"]]).json()
+    certa = ana_mg.enviar("t3", g["rotulos"] if binaria else [float(r) for r in g["rotulos"]]).json()
     assert (certa["correta"], certa["xp"]) == (True, t3["xp_maximo"])
     invertida = [1 - r for r in g["rotulos"]] if binaria else [1 - r + i * 1e-6 for i, r in enumerate(g["rotulos"])]
-    pior = ana.enviar("t3", invertida).json()
+    pior = ana_mg.enviar("t3", invertida).json()
     assert (pior["correta"], pior["xp"]) == (False, t3["xp_maximo"])  # vale a melhor
-    assert "rotulos" not in ana.colab.get("colab/rodada").text
-    entregas = ana.web.get("aluno/atividade").json()["tarefas"][-1]
+    assert "rotulos" not in ana_mg.colab.get("colab/rodada").text
+    entregas = ana_mg.web.get("aluno/atividade").json()["tarefas"][-1]
     assert (entregas["concluida"], entregas["tentativas"]) == (True, 2)
-
-
-def test_aquecimento_nunca_pede_previsoes(prof, liga, ana, db):
-    for numero in (1, 2, 3, 4, 5):
-        abrir(prof, liga, modulo="regressao-logistica" if numero == 1 else "correlacao")
-        ana.colab.get("colab/rodada")
-        fechar_e_publicar(prof, liga, numero)
-    aquecimentos = db.execute(select(Tarefa.modulo, Tarefa.tipo).where(Tarefa.codigo == "aq")).all()
-    assert len(aquecimentos) == 4 and all(tipo != "previsoes" for _, tipo in aquecimentos)

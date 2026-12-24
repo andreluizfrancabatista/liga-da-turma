@@ -22,10 +22,6 @@ def gerar(ctx: Contexto) -> Dados:
     return Dados({"opcoes": t[colunas].reset_index(drop=True)})
 
 
-def decisao(dados: Dados) -> list:
-    return []
-
-
 def _o(d: Dados) -> pd.DataFrame:
     return d.tabelas["opcoes"]
 

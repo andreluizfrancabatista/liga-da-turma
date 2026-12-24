@@ -43,7 +43,7 @@ export function Tarefas({ atividade }) {
         <tbody>
           {atividade.tarefas.map((tarefa) => (
             <tr key={tarefa.codigo}>
-              <td><code>{tarefa.codigo}</code> {tarefa.codigo === 'aq' ? t('atividade.aquecimento', { titulo: tarefa.titulo }) : tarefa.titulo}</td>
+              <td><code>{tarefa.codigo}</code> {tarefa.titulo}</td>
               <td><span className={`etiqueta ${tarefa.concluida ? 'ativa' : tarefa.tentativas ? 'destaque' : ''}`}>{situacao(tarefa)}</span></td>
               <td className="numero">{t('atividade.de', { xp: numero(tarefa.xp), maximo: numero(tarefa.xp_maximo) })}</td>
               {dinheiro && <td className="numero">{t('atividade.de', { xp: reais.format(tarefa.reais), maximo: reais.format(tarefa.reais_maximo) })}</td>}
@@ -67,73 +67,7 @@ export function Tarefas({ atividade }) {
   );
 }
 
-function CampoDecisao({ campo, marcados, aoMudar }) {
-  if (campo.maximo === 1) {
-    return (
-      <div className="campo">
-        <label htmlFor={`decisao-${campo.id}`}>{campo.rotulo}</label>
-        <select id={`decisao-${campo.id}`} required value={marcados[0] ?? ''} onChange={(e) => aoMudar([e.target.value])}>
-          <option value="" disabled>{t('atividade.escolha')}</option>
-          {campo.opcoes.map((o) => <option key={o.id} value={o.id}>{o.rotulo}</option>)}
-        </select>
-      </div>
-    );
-  }
-  const alternar = (id) => aoMudar(marcados.includes(id) ? marcados.filter((m) => m !== id) : [...marcados, id]);
-  return (
-    <fieldset className="modulos opcoes-decisao">
-      <legend>{campo.rotulo}</legend>
-      <small role="status">{t('atividade.escolha_ate', { maximo: campo.maximo, total: marcados.length })}</small>
-      {campo.opcoes.map((o) => (
-        <label key={o.id}>
-          <input type="checkbox" checked={marcados.includes(o.id)} onChange={() => alternar(o.id)}
-            disabled={!marcados.includes(o.id) && marcados.length >= campo.maximo} />
-          <span>{o.rotulo}</span>
-        </label>
-      ))}
-    </fieldset>
-  );
-}
-
-export function Decisao({ decisao, aoMudar }) {
-  const [escolha, setEscolha] = useState(decisao.escolha ?? {});
-  const { ocupado, erro, executar } = useAcao();
-  const decidida = decisao.escolha !== null;
-  const igual = decidida && decisao.campos.every((c) => [...(escolha[c.id] ?? [])].sort().join() === [...decisao.escolha[c.id]].sort().join());
-  const enviar = (evento) => {
-    evento.preventDefault();
-    executar(async () => {
-      aoMudar(await api('PUT', 'aluno/decisao', { escolha }));
-      registrar('decisao_tomada');
-    });
-  };
-  return (
-    <form className="painel" onSubmit={enviar}>
-      <h2><Icone nome="decisao" />{t('atividade.decisao')}</h2>
-      <div className="com-personagem">
-        <p>{decisao.texto}</p>
-        <Arte caminho="personagens/tecnico.png" largura={800} altura={1000} />
-      </div>
-      {!decisao.liberada ? <p className="aviso">{t('atividade.bloqueada', { tarefas: decisao.faltam.join(', ') })}</p> : (
-        <>
-          <h3>{t('atividade.suas_respostas')}</h3>
-          <dl className="ficha">
-            {decisao.respostas.map((r) => [<dt key={r.codigo}>{r.codigo}: {r.titulo}</dt>, <dd key={`${r.codigo}-r`}>{r.resposta}</dd>])}
-          </dl>
-          {decisao.campos.map((c) => (
-            <CampoDecisao key={c.id} campo={c} marcados={escolha[c.id] ?? []} aoMudar={(ids) => setEscolha({ ...escolha, [c.id]: ids })} />
-          ))}
-          <Erro>{erro}</Erro>
-          {igual && <Feito>{t('atividade.decidida')}</Feito>}
-          {!decidida && <p><small>{t('atividade.sem_decisao')}</small></p>}
-          <button disabled={ocupado || igual}>{t(decidida ? 'atividade.mudar' : 'atividade.decidir')}</button>
-        </>
-      )}
-    </form>
-  );
-}
-
-export function Avaliacao({ relatorio }) {
+function Avaliacao({ relatorio }) {
   if (relatorio.nota === null) return <p><small>{t('atividade.sem_nota')}</small></p>;
   return (
     <>
@@ -196,31 +130,5 @@ export function Relatorio({ relatorio, aoMudar, consulta = '' }) {
         )}
       </div>
     </form>
-  );
-}
-
-export function Historico({ rodadas }) {
-  if (rodadas.length === 0) return null;
-  return (
-    <section className="painel">
-      <h2>{t('historico.titulo')}</h2>
-      {rodadas.map((r) => (
-        <details key={r.numero}>
-          <summary>{t('historico.resumo', { numero: r.numero, modulo: t(`modulos.${r.modulo}.titulo`) })}</summary>
-          <p>{t('historico.tarefas', { feitas: r.tarefas_concluidas, total: r.tarefas, xp: numero(r.xp) })}</p>
-          <p>{t(`historico.decisao.${r.decisao ?? 'nenhuma'}`)}</p>
-          {r.decisao !== 'otima' && Object.entries(r.melhor_escolha).map(([campo, opcoes]) => (
-            <p key={campo}>{t('historico.melhor', { campo, opcoes: opcoes.join(', ') })}</p>
-          ))}
-          {r.relatorio ? (
-            <>
-              <blockquote className="texto-livre">{r.relatorio.texto}</blockquote>
-              {r.relatorio.tem_imagem && <img className="anexo" alt={t('atividade.imagem_alt')} src={`${BASE_API}aluno/relatorios/${r.relatorio.id}/imagem`} />}
-              <Avaliacao relatorio={r.relatorio} />
-            </>
-          ) : <p>{t('historico.sem_relatorio')}</p>}
-        </details>
-      ))}
-    </section>
   );
 }

@@ -78,10 +78,7 @@ def _tarefa(codigo: str) -> dict | None:
     for tarefa in lista:
         if tarefa["codigo"] == procurado:
             return tarefa
-    if procurado == "aq":
-        print("Esta rodada não tem aquecimento: ele começa na segunda rodada da liga.")
-        return None
-    raise ErroLiga(f"Não existe a tarefa {codigo!r}. As desta rodada são: {', '.join(t['codigo'] for t in lista)}.")
+    raise ErroLiga(f"Não existe a tarefa {codigo!r}. As desta missão são: {', '.join(t['codigo'] for t in lista)}.")
 
 
 def _situacao(t: dict) -> str:
@@ -91,7 +88,7 @@ def _situacao(t: dict) -> str:
 
 
 def tarefas() -> pd.DataFrame:
-    """As tarefas da rodada, com a situação e o XP de cada uma."""
+    """As tarefas da missão, com a situação e o XP de cada uma."""
     linhas = [
         {
             "tarefa": t["codigo"],
@@ -106,7 +103,7 @@ def tarefas() -> pd.DataFrame:
 
 
 def tabelas() -> None:
-    """Mostra as tabelas da rodada e o significado de cada coluna."""
+    """Mostra as tabelas da missão e o significado de cada coluna."""
     partes = []
     for t in _rodada()["tabelas"]:
         partes += [f"### {t['nome']}", t["descricao"], ""]
@@ -119,7 +116,7 @@ def _csv(nome: str) -> bytes:
 
 
 def dados(nome: str) -> pd.DataFrame:
-    """Uma tabela da rodada, lida com pd.read_csv e sem nenhum tratamento."""
+    """Uma tabela da missão, lida com pd.read_csv e sem nenhum tratamento."""
     return pd.read_csv(io.BytesIO(_csv(nome)))
 
 
@@ -151,8 +148,6 @@ def dica(codigo: str) -> None:
 
 def enviar(codigo: str, resposta) -> None:
     """Envia a resposta e mostra a correção. Vale a melhor entrega: errar não tira nada."""
-    if str(codigo).strip().lower() == "aq" and _tarefa(codigo) is None:
-        return
     r = _conectado().pedir("POST", f"entregas/{str(codigo).strip()}", {"resposta": converter(resposta)}).json()
     # Mensagens curtas ("Correto!") em negrito; as das previsões, longas, em texto normal
     destaque = f"**{r['mensagem']}**" if len(r["mensagem"]) <= 60 else r["mensagem"]
@@ -164,11 +159,9 @@ def enviar(codigo: str, resposta) -> None:
             print(f"XP desta tarefa até agora: {_xp(r['xp'])} de {_xp(r['xp_maximo'])}.")
         if r["ja_concluida"]:
             print(f"Você já tinha acertado esta tarefa. Os seus {_xp(r['xp'])} XP continuam valendo.")
-    if r["decisao_liberada"]:
-        print("A decisão do clube está liberada na aba Rodada do jogo.")
 
 
-# ------------------------------------------------------------ modo carreira
+# ------------------------------------------------------------ carreira
 def _csv_carreira(nome: str) -> pd.DataFrame:
     return pd.read_csv(io.BytesIO(_conectado().pedir("GET", f"carreira/dados/{nome}").content))
 

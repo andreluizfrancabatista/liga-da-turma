@@ -33,10 +33,6 @@ def gerar(ctx: Contexto) -> Dados:
     return Dados({"planilha": tabela.reset_index(drop=True)}, {"limpo": limpo})
 
 
-def decisao(dados: Dados) -> list:
-    return []
-
-
 def _limpa(d: Dados) -> pd.DataFrame:
     """Uma linha por id, posição e pé padronizados: o que as tarefas da t3 pedem."""
     t = d.tabelas["planilha"].drop_duplicates(subset="id").copy()

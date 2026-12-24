@@ -16,10 +16,6 @@ def gerar(ctx: Contexto) -> Dados:
     return Dados({"cadastro": cadastro.reset_index(drop=True), "temporadas": temporadas.reset_index(drop=True)})
 
 
-def decisao(dados: Dados) -> list:
-    return []
-
-
 def _t(d: Dados, so_ultima: bool = False) -> pd.DataFrame:
     temps = d.tabelas["temporadas"]
     if so_ultima:

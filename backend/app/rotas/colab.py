@@ -24,17 +24,17 @@ from app.servicos import atividades
 from app.servicos import xp as regras_xp
 
 rotas = APIRouter(prefix="/colab")
-VERSAO_MINIMA = 1
+VERSAO_MINIMA = 2
 
 
-# Modo carreira: a biblioteca 1.2 manda a missão do notebook no cabeçalho X-Missao. Sem ele, vale a
+# A biblioteca 1.2 manda a missão do notebook no cabeçalho X-Missao. Sem ele, vale a
 # primeira missão liberada que o aluno ainda não entregou.
 Missao = Annotated[int | None, Header(alias="X-Missao")]
 
 
 def _pacote(db: Banco, aluno: Aluno, missao: int | None = None) -> Pacote:
     if aluno.clube.liga.status is not StatusLiga.ATIVA:
-        raise ErroApi("rodada_nao_aberta")
+        raise ErroApi("liga_nao_ativa")
     carreira.exigir_semestre_aberto(aluno.clube.liga)
     return atividades.obter_pacote(db, aluno, atividades.rodada_do_aluno(db, aluno, missao))
 
@@ -105,11 +105,10 @@ def entregar(
         xp=regras_xp.obtido(tarefa.xp_maximo, tarefa.melhor_fracao),
         xp_maximo=tarefa.xp_maximo,
         ja_concluida=ja_concluida,
-        decisao_liberada=not atividades.faltam_para_decidir(pacote),
     )
 
 
-# ------------------------------------------------------------ modo carreira (acrescentado na biblioteca 1.1)
+# ------------------------------------------------------------ carreira (acrescentado na biblioteca 1.1)
 def _universo(db: Banco, aluno: Aluno, *, travar: bool = False):
     universo = carreira.buscar(db, aluno, travar=travar)
     if universo is None:

@@ -45,8 +45,7 @@ class StatusLiga(enum.StrEnum):
 
 class StatusRodada(enum.StrEnum):
     ABERTA = "aberta"
-    FECHADA = "fechada"  # simulada, com os resultados ainda ocultos para a turma
-    PUBLICADA = "publicada"
+    FECHADA = "fechada"  # prazo encerrado: entregas atrasadas ainda contam, pagando metade
 
 
 def _coluna_status(tipo: type[enum.StrEnum]) -> Enum:
@@ -109,10 +108,6 @@ class Clube(Base):
     cor_secundaria: Mapped[str] = mapped_column(String(7))
     # Forma, padrão e símbolo do escudo (veja app/dados/escudos.py). As cores são as do clube.
     escudo: Mapped[dict] = mapped_column(JSONB, default=lambda: escudos.sortear())
-    # Posição no calendário, sorteada quando a liga começa
-    ordem: Mapped[int | None]
-    # Características que as análises podem revelar (estilo, faixa de minutos frágil). Nunca vão para a interface.
-    perfil_oculto: Mapped[dict] = mapped_column(JSONB, default=dict, server_default=text("'{}'::jsonb"))
 
     liga: Mapped[Liga] = relationship(back_populates="clubes")
     aluno: Mapped["Aluno | None"] = relationship(
@@ -131,14 +126,14 @@ class Aluno(Base):
     versao_token: Mapped[int] = mapped_column(default=1)
     entrou_em: Mapped[datetime] = mapped_column(server_default=func.now())
     ultimo_acesso_em: Mapped[datetime | None]
-    # Modo carreira: até onde o aluno já viu cada aba (as marcas de novidade comparam com isto)
+    # Até onde o aluno já viu cada aba (as marcas de novidade comparam com isto)
     vistos: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
 
     clube: Mapped[Clube] = relationship(back_populates="aluno")
 
 
 class Jogador(Base):
-    """Elenco fictício, gerado quando a liga começa."""
+    """Elenco fictício do clube do aluno, gerado quando ele escolhe o estado."""
 
     __tablename__ = "jogador"
     __table_args__ = (UniqueConstraint("clube_id", "numero"),)
@@ -156,7 +151,7 @@ class Jogador(Base):
     propensao_oculta: Mapped[float]
     carga: Mapped[float] = mapped_column(default=0.0)
     fora_por: Mapped[int] = mapped_column(default=0)
-    # Modo carreira: de onde veio (base do mercado, academia ou elenco inicial), valor e salário por rodada
+    # De onde veio (base do mercado, academia ou elenco inicial), valor e salário por rodada
     base_id: Mapped[int | None]
     origem: Mapped[str | None] = mapped_column(String(10))
     potencial: Mapped[int | None]
@@ -165,50 +160,19 @@ class Jogador(Base):
 
 
 class Rodada(Base):
-    """Rodada de atividades aberta pelo professor. Ao fechar, simula uma ou mais jornadas de partidas."""
+    """Uma missão liberada pelo professor (a mesma para a turma toda). Fechada quando o prazo encerra."""
 
     __tablename__ = "rodada"
-    __table_args__ = (
-        UniqueConstraint("liga_id", "numero"),
-        CheckConstraint("jornadas BETWEEN 1 AND 5", name="jornadas"),
-    )
+    __table_args__ = (UniqueConstraint("liga_id", "numero"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     liga_id: Mapped[int] = mapped_column(ForeignKey("liga.id", ondelete="CASCADE"))
     numero: Mapped[int]
     modulo: Mapped[str] = mapped_column(String(40))
-    com_sujeira: Mapped[bool] = mapped_column(default=False)
-    # Copiado da tabela de XP ao abrir: mudar a tabela depois só vale para as próximas rodadas
-    valor_xp: Mapped[int] = mapped_column(default=0)
-    jornadas: Mapped[int] = mapped_column(default=1)
+    valor_xp: Mapped[int] = mapped_column(default=0)  # o XP da missão
     status: Mapped[StatusRodada] = mapped_column(_coluna_status(StatusRodada), default=StatusRodada.ABERTA)
     aberta_em: Mapped[datetime] = mapped_column(server_default=func.now())
     fechada_em: Mapped[datetime | None]
-    publicada_em: Mapped[datetime | None]
-
-
-class Partida(Base):
-    """Partida já simulada. Eventos e estatísticas ficam em JSON porque são sempre lidos por partida inteira."""
-
-    __tablename__ = "partida"
-    __table_args__ = (UniqueConstraint("liga_id", "temporada", "jornada", "mandante_id"),)
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    liga_id: Mapped[int] = mapped_column(ForeignKey("liga.id", ondelete="CASCADE"))
-    # Vazia na pré-temporada
-    rodada_id: Mapped[int | None] = mapped_column(ForeignKey("rodada.id", ondelete="CASCADE"), index=True)
-    temporada: Mapped[int]  # 0 = temporada passada (sintética), 1 = a liga
-    jornada: Mapped[int]
-    mandante_id: Mapped[int] = mapped_column(ForeignKey("clube.id", ondelete="CASCADE"), index=True)
-    visitante_id: Mapped[int] = mapped_column(ForeignKey("clube.id", ondelete="CASCADE"), index=True)
-    gols_mandante: Mapped[int]
-    gols_visitante: Mapped[int]
-    # Para conferir ou repetir a simulação
-    semente: Mapped[str] = mapped_column(String(64))
-    versao_motor: Mapped[int]
-    forcas: Mapped[dict] = mapped_column(JSONB)
-    estatisticas: Mapped[dict] = mapped_column(JSONB, deferred=True)
-    eventos: Mapped[list] = mapped_column(JSONB, deferred=True)
 
 
 class Pacote(Base):
@@ -224,8 +188,6 @@ class Pacote(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     rodada_id: Mapped[int] = mapped_column(ForeignKey("rodada.id", ondelete="CASCADE"))
     aluno_id: Mapped[int] = mapped_column(ForeignKey("aluno.id", ondelete="CASCADE"), index=True)
-    # Campos da decisão com o valor oculto de cada opção
-    decisao: Mapped[list] = mapped_column(JSONB)
     criado_em: Mapped[datetime] = mapped_column(server_default=func.now())
 
     rodada: Mapped[Rodada] = relationship()
@@ -250,7 +212,7 @@ class Tarefa(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     pacote_id: Mapped[int] = mapped_column(ForeignKey("pacote.id", ondelete="CASCADE"))
     ordem: Mapped[int]
-    codigo: Mapped[str] = mapped_column(String(10))  # "aq" (aquecimento), "t1", "t2"...
+    codigo: Mapped[str] = mapped_column(String(10))  # "sc", "t1", "t2"...
     modulo: Mapped[str] = mapped_column(String(40))
     variacao: Mapped[str] = mapped_column(String(60))
     tipo: Mapped[str] = mapped_column(String(20))
@@ -259,7 +221,6 @@ class Tarefa(Base):
     dicas: Mapped[list] = mapped_column(JSONB)
     correcao: Mapped[dict] = mapped_column(JSONB)
     gabarito: Mapped[dict] = mapped_column(JSONB, deferred=True)
-    para_decidir: Mapped[bool]
     xp_maximo: Mapped[float]
     melhor_fracao: Mapped[float] = mapped_column(default=0.0)
     tentativas: Mapped[int] = mapped_column(default=0)
@@ -276,19 +237,6 @@ class Entrega(Base):
     fracao: Mapped[float]
     mensagem: Mapped[str]
     enviada_em: Mapped[datetime] = mapped_column(server_default=func.now())
-
-
-class Decisao(Base):
-    __tablename__ = "decisao"
-    __table_args__ = (UniqueConstraint("rodada_id", "aluno_id"),)
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    rodada_id: Mapped[int] = mapped_column(ForeignKey("rodada.id", ondelete="CASCADE"))
-    aluno_id: Mapped[int] = mapped_column(ForeignKey("aluno.id", ondelete="CASCADE"), index=True)
-    escolha: Mapped[dict] = mapped_column(JSONB)
-    # De PIOR_DECISAO a 1. O aluno só fica sabendo depois que os resultados são publicados.
-    qualidade: Mapped[float]
-    atualizada_em: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
 
 
 class Relatorio(Base):
@@ -337,7 +285,7 @@ class LimiteTaxa(Base):
     contagem: Mapped[int]
 
 
-# ------------------------------------------------------------ modo carreira
+# ------------------------------------------------------------ carreira
 class Universo(Base):
     """O estadual de um aluno: o clube dele e 21 clubes do jogo, com calendário próprio."""
 

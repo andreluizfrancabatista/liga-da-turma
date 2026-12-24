@@ -1,5 +1,4 @@
 notebook: 01-limpeza-1.ipynb
-aceita_sujeira: false
 
 tabelas:
   planilha:
@@ -13,9 +12,6 @@ tabelas:
       peso_kg: peso em quilogramas
       pe: pé preferido (direito, esquerdo ou ambos)
       valor: valor de mercado em reais
-
-decisao:
-  precisa: []
 
 variacoes:
   linhas_repetidas:

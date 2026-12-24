@@ -27,8 +27,6 @@ def test_modulo_bem_formado(base, modulo_id):
     for codigo in modulo.tarefas:
         assert len(modulo.da_tarefa(codigo)) >= 4
     assert modulo.tarefas == ["t1", "t2", "t3"]
-    assert modulo.decisao == {"precisa": []}  # no modo carreira não há decisão da rodada
-    assert modulo.gerador.decisao(dados) == []
     for nome, v in modulo.variacoes.items():
         assert v["dicas"] and set(v["tabelas"]) <= set(modulo.tabelas), nome
         # Um "texto: mais texto" sem aspas vira dicionário no YAML
@@ -36,7 +34,7 @@ def test_modulo_bem_formado(base, modulo_id):
         assert all(f"[[{t}]]" in v["enunciado"] for t in v["tabelas"]), nome
         assert "—" not in v["enunciado"] and "–" not in v["enunciado"]
         assert all("—" not in d and "–" not in d for d in v["dicas"]), nome
-        assert set(v) <= {"tarefa", "tabelas", "tipo", "correcao", "titulo", "enunciado", "dicas", "revisao"}, nome
+        assert set(v) <= {"tarefa", "tabelas", "tipo", "correcao", "titulo", "enunciado", "dicas"}, nome
         assert callable(getattr(modulo.gerador, nome)), nome
 
 

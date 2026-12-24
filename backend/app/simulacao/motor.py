@@ -147,7 +147,7 @@ CONTADOS = (
 
 
 def simular(semente: str, mandante: Time, visitante: Time, gols_alvo: tuple[int, int] | None = None) -> Partida:
-    """Com `gols_alvo`, o placar é esse (modo carreira): o motor só escolhe quais finalizações entram."""
+    """Com `gols_alvo`, o placar é esse (o da carreira): o motor só escolhe quais finalizações entram."""
     rng = gerador(semente)
     lados = [_Lado(rng, mandante), _Lado(rng, visitante)]
     esperados = gols_esperados(mandante.forca, visitante.forca)

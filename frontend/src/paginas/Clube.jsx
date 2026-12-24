@@ -5,14 +5,10 @@ import { Arte } from '../arte.jsx';
 import { Abas, Campo, CampoPin, Copiar, Erro, Escudo, Feito, Janela, Pagina, useAcao, useDados } from '../componentes.jsx';
 import EditorEscudo from '../escudo/Editor.jsx';
 import { numero, t } from '../i18n/index.js';
-import { Letreiro, Vinheta } from '../transmissao.jsx';
-import { Decisao, Historico, Relatorio, Tarefas } from './Atividade.jsx';
-import Campeonato from './Campeonato.jsx';
 import Carreira from './Carreira.jsx';
 import Gestao from './Gestao.jsx';
 import Mercado from './Mercado.jsx';
 import Missoes from './Missoes.jsx';
-import Elenco from './Elenco.jsx';
 
 function Identidade({ clube, aoSalvar }) {
   const { ocupado, erro, executar } = useAcao();
@@ -107,59 +103,6 @@ function TrocarPin() {
   );
 }
 
-function Rodada({ atual, liga, clube }) {
-  const { rodada, jogos } = atual;
-  return (
-    <section className="painel">
-      {rodada ? (
-        <>
-          <h2>{t('aluno.rodada.titulo', { numero: rodada.numero })}</h2>
-          <p>{t(`aluno.rodada.${rodada.status}`)}</p>
-          <dl className="ficha">
-            <dt>{t('aluno.rodada.modulo')}</dt><dd>{t(`modulos.${rodada.modulo}.titulo`)}</dd>
-            <dt>{t('aluno.rodada.decisao')}</dt><dd>{t(`modulos.${rodada.modulo}.decisao`)}</dd>
-            <dt>{t('aluno.rodada.vale')}</dt><dd>{rodada.valor_xp}</dd>
-          </dl>
-          {rodada.com_sujeira && <p>{t('aluno.rodada.sujeira')}</p>}
-        </>
-      ) : liga.status === 'ativa' && <p>{t('aluno.rodada.nenhuma')}</p>}
-      {jogos.length > 0 && (
-        <>
-          <h3>{t(jogos.length > 1 ? 'aluno.rodada.proximos' : 'aluno.rodada.proximo')}</h3>
-          {jogos.map((j) => {
-            const [casa, fora] = j.mando ? [clube, j.adversario] : [j.adversario, clube];
-            return (
-              <div key={j.jornada}>
-                <div className="placar-proximo">
-                  <span className="lado">{casa.nome} <Escudo clube={casa} tamanho="medio" /></span>
-                  <span className="x">x</span>
-                  <span className="lado"><Escudo clube={fora} tamanho="medio" /> {fora.nome}</span>
-                </div>
-                <small>{t('aluno.rodada.jornada', { numero: j.jornada })}, {t(j.mando ? 'aluno.rodada.em_casa' : 'aluno.rodada.fora')}</small>
-              </div>
-            );
-          })}
-        </>
-      )}
-    </section>
-  );
-}
-
-/** Tarefas, decisão e relatório da rodada aberta. `versao` muda quando chega algo pelo Colab. */
-function Atividade({ versao }) {
-  const { dados, erro, setDados } = useDados('aluno/atividade', { versao });
-  if (!dados) return erro ? <p className="aviso">{erro}</p> : <p>{t('geral.carregando')}</p>;
-  return (
-    <>
-      <Token />
-      <Tarefas atividade={dados} />
-      {/* As chaves recarregam o formulário quando a decisão é liberada ou o relatório aparece por outra aba */}
-      <Decisao key={`d-${dados.decisao.liberada}`} decisao={dados.decisao} aoMudar={setDados} />
-      <Relatorio key={`r-${dados.relatorio?.id}`} relatorio={dados.relatorio} aoMudar={setDados} />
-    </>
-  );
-}
-
 /** Os emblemas de todos os níveis e o XP que cada um pede. */
 function Niveis({ progresso: p, aoFechar }) {
   return (
@@ -198,61 +141,33 @@ function Nivel({ progresso: p }) {
   );
 }
 
-/** Liga encerrada: o campeão e a posição final do clube, com o troféu. */
-function FimDaLiga({ versao, meuClube }) {
-  const { dados } = useDados('aluno/campeonato', { versao });
-  if (!dados?.tabela.length) return null;
-  const [campeao] = dados.tabela;
-  const meu = dados.tabela.find((l) => l.clube.id === meuClube);
-  return (
-    <section className="painel">
-      <h2>{t('aluno.fim.titulo')}</h2>
-      <div className="com-personagem">
-        <div>
-          <p className="placar-campeao"><Escudo clube={campeao.clube} tamanho="grande" /> <b>{campeao.clube.nome}</b></p>
-          <p>{t('aluno.fim.campeao', { pontos: campeao.pontos })}</p>
-          {meu && meu !== campeao && <p>{t('aluno.fim.posicao', { posicao: meu.posicao, pontos: meu.pontos })}</p>}
-          {meu === campeao && <p><b>{t('aluno.fim.voce_campeao')}</b></p>}
-        </div>
-        <Arte caminho="trofeu.png" largura={800} altura={1000} />
-      </div>
-    </section>
-  );
-}
-
-const ABAS = ['rodada', 'campeonato', 'elenco', 'clube'];
-const ABAS_CARREIRA = ['carreira', 'missoes', 'gestao', 'mercado', 'clube'];
+const ABAS = ['carreira', 'missoes', 'gestao', 'mercado', 'clube'];
 
 export default function Clube() {
   const navegar = useNavigate();
   const deslogar = () => navegar('/voltar', { replace: true });
   // Consulta leve e frequente. Quando a situação muda, os dados maiores são buscados de novo.
-  const { dados: atual } = useDados('aluno/rodada', { intervalo: 5000, aoDeslogar: deslogar });
-  const versao = atual ? `${atual.jornadas_publicadas}-${atual.rodada?.id}-${atual.rodada?.status}-${atual.jogos[0]?.jornada}` : '';
+  const { dados: atual } = useDados('aluno/versao', { intervalo: 5000, aoDeslogar: deslogar });
+  const versao = atual?.versao ?? '';
   const { dados: estado, erro, setDados: setEstado } = useDados('aluno/estado', { aoDeslogar: deslogar, versao });
-  const { dados: progresso } = useDados('aluno/progresso', { versao: `${versao}-${atual?.versao}` });
+  const { dados: progresso } = useDados('aluno/progresso', { versao });
   const [aba, setAba] = useState(null);
-  const carreiraAtiva = estado?.liga.modo === 'carreira';
-  const { dados: novidades, setDados: setNovidades } = useDados(carreiraAtiva ? 'aluno/carreira/novidades' : null, { intervalo: 15000 });
-  const abaVista = aba ?? (carreiraAtiva ? ABAS_CARREIRA[0] : null);
+  const { dados: novidades, setDados: setNovidades } = useDados(estado ? 'aluno/carreira/novidades' : null, { intervalo: 15000 });
+  const abaAtual = aba ?? ABAS[0];
   // Aba aberta com novidade: marca como vista (a marca some)
   useEffect(() => {
-    if (carreiraAtiva && novidades?.novas[abaVista]) {
-      api('POST', `aluno/carreira/novidades/${abaVista}`).then(setNovidades, () => {});
+    if (novidades?.novas[abaAtual]) {
+      api('POST', `aluno/carreira/novidades/${abaAtual}`).then(setNovidades, () => {});
     }
-  }, [carreiraAtiva, abaVista, novidades, setNovidades]);
+  }, [abaAtual, novidades, setNovidades]);
   const sair = async () => {
     await api('POST', 'aluno/logout').catch(() => {});
     navegar('/');
   };
   if (!estado || !atual) return <Pagina fundo="sala-de-analise">{erro ? <Erro>{erro}</Erro> : <p>{t('geral.carregando')}</p>}</Pagina>;
   const { clube, liga } = estado;
-  const carreira = liga.modo === 'carreira';
-  const abas = carreira ? ABAS_CARREIRA : ABAS;
-  const abaAtual = aba ?? abas[0];
   return (
     <Pagina contexto={liga.nome} aoSair={sair} fundo="sala-de-analise">
-      {!carreira && liga.status === 'ativa' && atual.rodada?.status === 'aberta' && <Vinheta rodada={atual.rodada} />}
       <div className="cabecalho-clube">
         <Escudo clube={clube} tamanho="grande" />
         <div>
@@ -261,23 +176,12 @@ export default function Clube() {
           {progresso && <Nivel progresso={progresso} />}
         </div>
       </div>
-      <Abas opcoes={abas} atual={abaAtual} aoMudar={setAba} prefixo="aluno.abas" marcas={carreira ? novidades?.novas : undefined} />
-      {abaAtual === 'rodada' && (
-        <>
-          {liga.status !== 'ativa' && <p className="aviso">{t(`aluno.status.${liga.status}`)}</p>}
-          {liga.status === 'encerrada' && <FimDaLiga versao={versao} meuClube={clube.id} />}
-          {liga.status === 'ativa' && <Rodada atual={atual} liga={liga} clube={clube} />}
-          {liga.status === 'ativa' && atual.rodada?.status === 'aberta' && <Atividade key={atual.rodada.id} versao={atual.versao} />}
-          {progresso && <Historico rodadas={progresso.rodadas} />}
-        </>
-      )}
-      {abaAtual === 'carreira' && <Carreira versao={`${versao}-${atual?.versao}-${novidades?.contadores.carreira}`} />}
+      <Abas opcoes={ABAS} atual={abaAtual} aoMudar={setAba} prefixo="aluno.abas" marcas={novidades?.novas} />
+      {abaAtual === 'carreira' && <Carreira versao={`${versao}-${novidades?.contadores.carreira}`} />}
       {abaAtual === 'missoes' && liga.status !== 'ativa' && <p className="aviso">{t(`aluno.status.${liga.status}`)}</p>}
-      {abaAtual === 'missoes' && liga.status === 'ativa' && <Missoes versao={`${versao}-${atual?.versao}-${novidades?.contadores.missoes}`} topo={<Token />} />}
-      {abaAtual === 'gestao' && <Gestao versao={`${versao}-${atual?.versao}-${novidades?.contadores.gestao}`} />}
+      {abaAtual === 'missoes' && liga.status === 'ativa' && <Missoes versao={`${versao}-${novidades?.contadores.missoes}`} topo={<Token />} />}
+      {abaAtual === 'gestao' && <Gestao versao={`${versao}-${novidades?.contadores.gestao}`} />}
       {abaAtual === 'mercado' && <Mercado versao={versao} />}
-      {abaAtual === 'campeonato' && <Campeonato base="aluno" versao={versao} meuClube={clube.id} />}
-      {abaAtual === 'elenco' && <Elenco versao={versao} />}
       {abaAtual === 'clube' && (
         <div>
           {liga.status !== 'encerrada' && <Identidade clube={clube} aoSalvar={setEstado} />}
@@ -289,7 +193,6 @@ export default function Clube() {
           </section>
         </div>
       )}
-      {!carreira && <Letreiro versao={versao} meuClube={clube.id} />}
     </Pagina>
   );
 }

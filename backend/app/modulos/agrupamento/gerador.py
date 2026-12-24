@@ -28,10 +28,6 @@ def gerar(ctx: Contexto) -> Dados:
     )
 
 
-def decisao(dados: Dados) -> list:
-    return []
-
-
 def _o(d: Dados) -> pd.DataFrame:
     return d.tabelas["observados"]
 

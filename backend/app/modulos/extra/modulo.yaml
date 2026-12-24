@@ -1,5 +1,4 @@
 notebook: 13-extra.ipynb
-aceita_sujeira: false
 
 tabelas:
   opcoes:
@@ -12,9 +11,6 @@ tabelas:
       reputacao: nota pública do jogador, de 0 a 100
       valor: valor de mercado em reais
       rendimento_previsto: rendimento previsto pela análise, de 0 a 100
-
-decisao:
-  precisa: []
 
 variacoes:
   melhor_trio:

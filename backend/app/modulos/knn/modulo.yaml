@@ -1,5 +1,4 @@
 notebook: 08-knn.ipynb
-aceita_sujeira: false
 
 tabelas:
   observados:
@@ -27,9 +26,6 @@ tabelas:
       passes_90: passes tentados a cada 90 minutos
       desarmes_90: desarmes a cada 90 minutos
       taxa_passe: fração dos passes que chegaram ao companheiro
-
-decisao:
-  precisa: []
 
 variacoes:
   mais_parecido:

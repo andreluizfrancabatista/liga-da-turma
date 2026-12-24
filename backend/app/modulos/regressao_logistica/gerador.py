@@ -41,10 +41,6 @@ def gerar(ctx: Contexto) -> Dados:
     )
 
 
-def decisao(dados: Dados) -> list:
-    return []
-
-
 def _h(d: Dados) -> pd.DataFrame:
     return d.tabelas["historico"]
 

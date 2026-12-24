@@ -1,5 +1,4 @@
 notebook: 09-arvore.ipynb
-aceita_sujeira: false
 
 tabelas:
   negocios:
@@ -31,9 +30,6 @@ tabelas:
       assistencias_90: assistências a cada 90 minutos
       desarmes_90: desarmes a cada 90 minutos
       taxa_passe: fração dos passes que chegaram ao companheiro
-
-decisao:
-  precisa: []
 
 variacoes:
   raiz:

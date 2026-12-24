@@ -5,7 +5,7 @@
  * carregado se o navegador pede para não rastrear (Do Not Track ou Global Privacy Control). Os eventos levam
  * só o nome e, às vezes, o módulo: nunca nome, clube, código da liga ou texto digitado.
  *
- * Eventos: liga_criada, rodada_aberta, rodada_fechada, decisao_tomada, relatorio_enviado, telao_iniciado.
+ * Eventos: liga_criada e relatorio_enviado.
  * tarefa_enviada e tarefa_correta acontecem no Colab e são contados pelo servidor (backend/app/estatisticas.py).
  */
 import { api } from './api.js';

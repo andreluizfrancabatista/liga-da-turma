@@ -110,9 +110,6 @@ def criar(db: Session, liga: Liga, aluno: Aluno, estado: str) -> Universo:
     economia.lancar(db, universo, "inicial", economia.CAIXA_INICIAL, "Caixa inicial do clube")
     _nova_fase(universo, 1, "C")
     db.flush()
-    from app.carreira import contexto  # importa universo: fica aqui para não dar ciclo
-
-    contexto.criar_temporada_passada(db, liga, universo)
     return universo
 
 
@@ -161,7 +158,7 @@ def xp_das_missoes(db: Session, aluno: Aluno, rodada_ids: list[int]) -> tuple[fl
             Relatorio.aluno_id == aluno.id, Relatorio.rodada_id.in_(rodada_ids)
         )
     ):
-        obtido += regras_xp.do_relatorio(0, nota, numeros[rodada_id])
+        obtido += regras_xp.do_relatorio(nota, numeros[rodada_id])
     return float(obtido), float(maximo)
 
 
@@ -527,7 +524,6 @@ def resumo(db: Session, universo: Universo) -> dict:
         "fases": [
             {"numero": f.numero, "divisao": f.divisao, "posicao_final": f.posicao_final, "subiu": f.subiu}
             for f in universo.fases
-            if f.numero > 0
         ],
     }
 

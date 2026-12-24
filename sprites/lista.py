@@ -14,20 +14,10 @@ FUNDO_SIMBOLO = (
     "on a fully transparent background. If transparency is not available, white on flat solid black (#000000)."
 )
 
-NARRADOR = (
-    "the fictional TV football narrator 'Tonico Lance': a cheerful Brazilian man in his 50s, medium-brown skin, "
-    "short salt-and-pepper hair, thick black mustache, navy blue blazer over a white shirt, a small yellow lapel pin "
-    "shaped like a crescent moon, broadcast headset with a slim microphone"
-)
 COMENTARISTA = (
     "the fictional TV data commentator 'Alice': a confident Brazilian woman in her late 30s, caucasian skin, "
     "natural curly honey hair in a high puff, round black glasses, electric blue (#1F6FFF) blazer over a black top, "
     "holding a slim tablet that shows abstract bar charts (no readable text)"
-)
-TECNICO = (
-    "a generic fictional football head coach: a stocky man in his 40s, light-brown skin, short black hair with gray "
-    "temples, neatly trimmed beard, plain navy tracksuit jacket with a yellow stripe on the sleeves (no logos), "
-    "a clipboard under one arm"
 )
 JOGADOR = (
     "a stylized generic footballer, gender-neutral athletic body, face turned away or in shadow so no facial "
@@ -98,7 +88,7 @@ ITENS = [
         "marca/logo-jogo.png",
         512,
         512,
-        "Topo de todas as telas, tela inicial e vinheta do telão",
+        "Topo de todas as telas e tela inicial",
         "Símbolo do jogo. O nome Liga da turma é escrito pelo próprio jogo ao lado, por isso a imagem não tem texto.",
         (
             "Logo symbol for a fictional football-themed data science game: a stylized football whose seams turn into a "
@@ -110,7 +100,7 @@ ITENS = [
         "marca/logo-emissora.png",
         512,
         512,
-        "Canto do telão, vinheta de rodada e tarjas",
+        "Tela inicial e capa do telão da Supercopa",
         "Símbolo da emissora fictícia Rede Meia-Lua (a meia-lua da grande área). O nome é escrito pelo jogo.",
         (
             "Broadcast network logo symbol for a fictional sports TV channel inspired by the penalty arc of a football "
@@ -133,44 +123,6 @@ ITENS = [
     ),
     # ---------------------------------------------------------------- personagens
     (
-        "../../../sprites/referencia/narrador.png",
-        2048,
-        1024,
-        "Não aparece no jogo: anexe nas gerações do narrador",
-        "Folha de referência do narrador Tonico Lance.",
-        folha(NARRADOR),
-    ),
-    (
-        "personagens/narrador-neutro.png",
-        600,
-        600,
-        "Tarja do telão durante as partidas",
-        "Narrador ao microfone, falando.",
-        personagem(
-            NARRADOR,
-            "talking into the headset microphone, friendly smile, one hand raised as if describing a play",
-        ),
-    ),
-    (
-        "personagens/narrador-gol.png",
-        600,
-        600,
-        "Tarja do telão no momento do gol",
-        "Narrador gritando gol.",
-        personagem(
-            NARRADOR,
-            "shouting a goal with huge excitement, mouth wide open, both fists up",
-        ),
-    ),
-    (
-        "personagens/narrador-surpresa.png",
-        600,
-        600,
-        "Tarja do telão: bola na trave, grande defesa, expulsão e lesão",
-        "Narrador surpreso.",
-        personagem(NARRADOR, "surprised, hands on his head, eyebrows raised"),
-    ),
-    (
         "../../../sprites/referencia/comentarista.png",
         2048,
         1024,
@@ -179,64 +131,20 @@ ITENS = [
         folha(COMENTARISTA),
     ),
     (
-        "personagens/comentarista-neutra.png",
-        600,
-        600,
-        "Tarja do telão no fim de cada jornada (números da partida)",
-        "Comentarista apresentando números.",
-        personagem(COMENTARISTA, "pointing at the tablet with a calm, explanatory expression"),
-    ),
-    (
         "personagens/comentarista-analise.png",
         600,
         600,
-        "Tabela final do telão e bloco de tarefas do aluno",
+        "Bloco de tarefas da missão, na tela do aluno",
         "Comentarista analisando, pensativa.",
         personagem(COMENTARISTA, "thoughtful, one hand on the chin, looking at the tablet"),
-    ),
-    (
-        "../../../sprites/referencia/tecnico.png",
-        2048,
-        1024,
-        "Não aparece no jogo: anexe nas gerações do técnico",
-        "Folha de referência do técnico genérico.",
-        folha(TECNICO),
-    ),
-    (
-        "personagens/tecnico.png",
-        800,
-        1000,
-        "Blocos de decisão e de relatório ao técnico, na tela do aluno",
-        "Técnico esperando a decisão do cientista de dados.",
-        (
-            f"Three-quarter body illustration of {TECNICO}, arms crossed with the clipboard, serious but encouraging look, "
-            "standing at the edge of a pitch. Same character as in the attached reference sheet. Modern sports broadcast "
-            f"illustration, clean vector-like shading, electric blue rim light. Vertical composition. {FUNDO_TRANSPARENTE}"
-        ),
     ),
     (
         "jogadores/chute.png",
         800,
         800,
-        "Tela inicial e vinheta do telão",
+        "Tela inicial",
         "Jogador chutando a bola.",
         jogador("mid-air volley kick, ball just leaving the foot"),
-    ),
-    (
-        "jogadores/comemoracao.png",
-        800,
-        800,
-        "Destaque de gol no telão",
-        "Jogador comemorando gol.",
-        jogador("celebrating a goal, sliding on the knees with arms wide open"),
-    ),
-    (
-        "jogadores/lesao.png",
-        800,
-        800,
-        "Tarja de lesão no telão",
-        "Jogador no chão, segurando a perna.",
-        jogador("sitting on the grass holding the knee in pain, a medical staff hand reaching in from the edge"),
     ),
     # ---------------------------------------------------------------- cenários
     (
@@ -254,7 +162,7 @@ ITENS = [
         "cenarios/estadio-noite.webp",
         1920,
         1080,
-        "Fundo do telão durante as partidas",
+        "Fundo do telão da Supercopa durante os jogos",
         "Estádio à noite.",
         cenario(
             "The same kind of modern football stadium at night under strong floodlights, seen from a high TV "
@@ -277,23 +185,11 @@ ITENS = [
         "cenarios/estudio.webp",
         1920,
         1080,
-        "Fundo do painel do professor e da tabela final do telão",
+        "Fundo do painel do professor e do campeão da Supercopa",
         "Estúdio da emissora.",
         cenario(
             "A modern sports TV studio with a curved LED wall showing an abstract league table glow (no "
             "readable text), glossy dark floor, presenter desk on the right side, yellow and blue light strips."
-        ),
-    ),
-    (
-        "trofeu.png",
-        800,
-        1000,
-        "Tabela final do telão (líder) e liga encerrada",
-        "Troféu da liga.",
-        (
-            "Fictional football league trophy: tall stylized cup made of gold with an electric blue crystal band, the "
-            "handles shaped like rising chart lines, on a short dark base. Studio product shot, dramatic rim light, "
-            f"no text, no engraving. {FUNDO_TRANSPARENTE}"
         ),
     ),
 ]
@@ -305,27 +201,20 @@ ICONES = [
         "Botão para abrir o notebook",
         "an open laptop showing a code notebook with colored cells (no readable text)",
     ),
-    ("decisao", "Bloco de decisão", "a tactics board with two arrows and a circled X"),
     (
         "relatorio",
         "Bloco de relatório ao técnico",
         "a sheet of paper with a small chart and lines of text (no readable letters)",
     ),
-    ("xp", "Pontos de experiência", "a glowing star with a small upward arrow"),
-    ("lesao", "Jogador lesionado (elenco e telão)", "a medical cross on a round badge"),
-    (
-        "cartao-amarelo",
-        "Cartões no telão",
-        "a single yellow referee card held slightly tilted",
-    ),
+    ("lesao", "Lesão nos detalhes de uma partida", "a medical cross on a round badge"),
     (
         "cartao-vermelho",
-        "Expulsão no telão",
+        "Expulsão nos detalhes de uma partida",
         "a single red referee card held slightly tilted",
     ),
     (
         "gol",
-        "Gols no telão e nos resultados",
+        "Gols nos detalhes de uma partida",
         "a football ball hitting the back of a net",
     ),
 ]

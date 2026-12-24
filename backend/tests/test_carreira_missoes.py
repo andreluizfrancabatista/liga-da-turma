@@ -146,7 +146,7 @@ def test_xp_inteiro_e_cada_missao_soma_o_seu_valor():
     for m in missoes.MISSOES[:-1]:
         tarefas = missoes.XP_DAS_TAREFAS.get(m.numero, missoes.XP_DAS_TAREFAS_PADRAO)
         assert all(isinstance(v, int) for v in tarefas.values())
-        assert sum(tarefas.values()) + xp.do_relatorio(0, 3, m.numero) == m.xp
-    assert [xp.do_relatorio(0, n, 7) for n in (None, 0, 1, 2, 3)] == [0, 0, 1, 2, 3]  # a nota é o XP
-    assert [xp.do_relatorio(0, n, 1) for n in (0, 1, 2, 3)] == [0, 0, 1, 1]  # na missão 1, até 1 XP
+        assert sum(tarefas.values()) + xp.do_relatorio(3, m.numero) == m.xp
+    assert [xp.do_relatorio(n, 7) for n in (None, 0, 1, 2, 3)] == [0, 0, 1, 2, 3]  # a nota é o XP
+    assert [xp.do_relatorio(n, 1) for n in (0, 1, 2, 3)] == [0, 0, 1, 1]  # na missão 1, até 1 XP
     assert [xp.obtido(2, f) for f in (0, 0.2, 0.25, 0.4, 0.75, 1)] == [0, 0, 1, 1, 2, 2]

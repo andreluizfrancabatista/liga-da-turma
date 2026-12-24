@@ -1,5 +1,4 @@
 notebook: 07-regressao-logistica.ipynb
-aceita_sujeira: false
 
 tabelas:
   historico:
@@ -30,9 +29,6 @@ tabelas:
       lesoes_t1: lesões na temporada 1
       lesoes_t2: lesões na temporada 2
       lesoes_t3: lesões na temporada 3 (a mais recente)
-
-decisao:
-  precisa: []
 
 variacoes:
   acuracia_treino:

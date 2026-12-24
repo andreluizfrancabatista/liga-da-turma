@@ -1,5 +1,4 @@
 notebook: 12-pycaret.ipynb
-aceita_sujeira: false
 
 tabelas:
   avaliados:
@@ -34,9 +33,6 @@ tabelas:
       passes_90: passes tentados a cada 90 minutos
       desarmes_90: desarmes a cada 90 minutos
       taxa_passe: fração dos passes que chegaram ao companheiro
-
-decisao:
-  precisa: []
 
 variacoes:
   melhor_modelo_r2:

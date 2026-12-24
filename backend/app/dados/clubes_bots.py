@@ -41,7 +41,7 @@ def sortear(quantidade: int, chaves_usadas: set[str], chave) -> list[tuple[str, 
 
 
 def nomes_variados(sorteio: random.Random, cidades: list[str]) -> list[str]:
-    """Um nome por cidade, sem repetir a forma enquanto houver forma nova (o estadual do modo carreira)."""
+    """Um nome por cidade, sem repetir a forma enquanto houver forma nova (o estadual do aluno)."""
     formas = []
     while len(formas) < len(cidades):
         formas += sorteio.sample(FORMAS, len(FORMAS))

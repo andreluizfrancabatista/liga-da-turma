@@ -54,8 +54,8 @@ Paleta para conferir:
 
 ## B. Consistência entre as imagens
 
-**Personagens recorrentes.** O narrador (Tonico Lance), a comentarista (Alice) e o técnico aparecem em
-várias poses. Gere primeiro a **folha de referência** de cada um (arquivos em `sprites/referencia/`, que não vão
+**Personagem recorrente.** A comentarista (Alice) pode aparecer em
+várias poses. Gere primeiro a **folha de referência** dela (arquivos em `sprites/referencia/`, que não vão
 para o jogo). Depois, em cada pose, anexe a folha na conversa e mantenha a frase do prompt que pede o mesmo rosto,
 cabelo e roupa. Se uma pose sair diferente, gere de novo anexando a folha e a melhor pose já aprovada.
 
@@ -67,7 +67,7 @@ de fundo e confira as bordas sobre um fundo escuro, porque o jogo é escuro.
 o símbolo com a cor que o aluno escolher. Partes que não forem brancas e opacas somem.
 
 **Dimensões e formato.** O script cuida disso. Peça a proporção certa no gerador (quadrado para 1:1, 16:9 para os
-cenários e o card, retrato para técnico e troféu) para que nada importante seja cortado: imagens sem transparência
+cenários e o card) para que nada importante seja cortado: imagens sem transparência
 são recortadas no centro; as com transparência são aparadas e centralizadas, sem corte. Mantenha o nome exato do
 arquivo, em minúsculas.
 

@@ -80,7 +80,7 @@ def liberar(db: Session, liga: Liga) -> Rodada:
     if proxima > len(MISSOES):
         raise ErroApi("sem_missoes")
     missao = MISSOES[proxima - 1]
-    rodada = Rodada(liga_id=liga.id, numero=proxima, modulo=missao.modulo, valor_xp=missao.xp, jornadas=1)
+    rodada = Rodada(liga_id=liga.id, numero=proxima, modulo=missao.modulo, valor_xp=missao.xp)
     db.add(rodada)
     db.flush()
     return rodada

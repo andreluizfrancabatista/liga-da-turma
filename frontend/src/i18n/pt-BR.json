@@ -1,6 +1,5 @@
 {
   "geral": {
-    "jogo": "Liga da turma",
     "carregando": "Carregando...",
     "sair": "Sair",
     "salvar": "Salvar",
@@ -11,17 +10,13 @@
     "copiado": "Copiado",
     "nunca": "nunca",
     "voltar": "Voltar",
-    "tentar_de_novo": "Tentar de novo",
     "pagina_inexistente": "Esta página não existe.",
     "novidade": "Novidade"
   },
   "marca": {
     "liga": "Liga",
     "da_turma": "da turma",
-    "emissora": "Rede Meia-Lua",
-    "emissora_apresenta": "Rede Meia-Lua apresenta",
-    "narrador": "Tonico Lance, narração",
-    "comentarista": "Alice, comentarista de dados"
+    "emissora_apresenta": "Rede Meia-Lua apresenta"
   },
   "inicio": {
     "chamada": "Cada aluno comanda os dados de um clube. Boas análises viram boas decisões em campo.",
@@ -86,36 +81,12 @@
       "carreira": "Carreira",
       "gestao": "Gestão",
       "mercado": "Mercado",
-      "rodada": "Rodada",
-      "campeonato": "Campeonato",
-      "elenco": "Elenco",
       "clube": "Meu clube",
       "missoes": "Missões"
-    },
-    "rodada": {
-      "nenhuma": "Nenhuma rodada aberta agora. Esta tela se atualiza sozinha quando o professor abrir uma.",
-      "titulo": "Rodada {numero}",
-      "aberta": "Aberta até o professor fechar. Terminar antes não dá vantagem.",
-      "fechada": "Rodada fechada. Os resultados aparecem aqui quando o professor publicar.",
-      "modulo": "Módulo",
-      "decisao": "Decisão do clube",
-      "proximo": "Próximo adversário",
-      "proximos": "Próximos adversários",
-      "jornada": "Rodada {numero}",
-      "em_casa": "em casa",
-      "fora": "fora de casa",
-      "sujeira": "Os dados desta rodada vêm com sujeira: limpe antes de calcular.",
-      "vale": "Valor em XP"
     },
     "xp": "{xp} XP, {nivel}",
     "proximo_nivel": "Faltam {falta} XP para {nivel}.",
     "progresso_nivel": "Progresso até o próximo nível",
-    "fim": {
-      "titulo": "Fim da liga",
-      "campeao": "Campeão com {pontos} pontos.",
-      "posicao": "O seu clube terminou em {posicao}º lugar, com {pontos} pontos.",
-      "voce_campeao": "O seu clube é o campeão!"
-    },
     "meus_dados": {
       "titulo": "Seus dados",
       "texto": "Baixe uma cópia de tudo o que o jogo guarda sobre você: nome, clube, envios, decisões e relatórios. Para corrigir ou apagar algum dado, fale com o professor ou escreva para andre.iftm@gmail.com.",
@@ -139,10 +110,6 @@
     "nova": "Nova liga",
     "nome": "Nome da liga",
     "nome_exemplo": "Ciência de Dados 2027/1 - Turma A",
-    "tamanho": "Número de clubes",
-    "tamanho_ajuda": "Número par, de 4 a 60. Vagas sem aluno viram clubes bots, e a liga cresce sozinha se entrarem mais alunos antes do início.",
-    "reserva": "Bots reservados",
-    "reserva_ajuda": "Clubes bots garantidos no início, para quem se matricular depois assumir.",
     "supercopa_k": "Peso do XP na Supercopa (k)",
     "supercopa_k_ajuda": "De 1 a 3. A chance de passar de fase é XP elevado a k, dividido pela soma dos dois. Com 1, a chance é proporcional ao XP; com 3, quem tem mais XP quase sempre passa. Vale até a homologação, quando a Supercopa é sorteada.",
     "criar": "Criar liga",
@@ -157,8 +124,7 @@
     "codigo_trocar": "Trocar código",
     "codigo_confirma": "O código atual deixa de funcionar, também para os alunos que já entraram: eles usam o código no login. Passe o novo código para a turma.",
     "ativar": "Iniciar liga",
-    "ativar_confirma": "Cria os elencos, o calendário e a temporada passada. Depois, o número de clubes não muda mais: quem chegar assume um clube bot.",
-    "ativar_confirma_carreira": "Depois de iniciar, cada aluno escolhe o seu estado na aba Carreira e você libera as missões no ritmo da turma. Quem chegar depois ainda pode entrar.",
+    "ativar_confirma": "Depois de iniciar, cada aluno escolhe o seu estado na aba Carreira e você libera as missões no ritmo da turma. Quem chegar depois ainda pode entrar.",
     "encerrar": "Encerrar liga",
     "encerrar_confirma": "Ninguém mais entra na liga e não haverá novas rodadas. Os alunos ainda podem consultá-la.",
     "arquivar": "Arquivar",
@@ -180,10 +146,7 @@
     "outras": "Outras ações",
     "abas": {
       "rotulo": "Seções da liga",
-      "rodada": "Rodada",
-      "campeonato": "Campeonato",
       "relatorios": "Relatórios",
-      "xp": "XP e notas",
       "alunos": "Alunos",
       "configuracoes": "Configurações",
       "missoes": "Missões",
@@ -203,8 +166,7 @@
     "pin_feito": "Novo PIN de {nome}",
     "pin_anote": "Anote agora: ele não aparece de novo.",
     "remover": "Remover",
-    "remover_confirma": "Apaga {nome} e as entregas. O clube {clube} continua na liga como bot, com outro nome.",
-    "bots": "Clubes bots ({total})"
+    "remover_confirma": "Apaga {nome} e as entregas. O clube {clube} continua na liga como bot, com outro nome."
   },
   "erros": {
     "nao_autenticado": "Sua sessão terminou. Entre de novo.",
@@ -230,17 +192,12 @@
     "muitas_tentativas": "Muitas tentativas. Espere {minutos} min e tente de novo.",
     "erro_interno": "Algo falhou no servidor. Tente de novo em instantes.",
     "sem_conexao": "Sem conexão com o servidor. Verifique a internet e tente de novo.",
-    "rodada_pendente": "Já existe uma rodada em andamento. Publique os resultados ou cancele a rodada antes.",
-    "sem_rodada": "Essa rodada não está mais nessa situação. Recarregue a página.",
-    "rodada_nao_aberta": "Não há rodada aberta para entregas agora.",
     "modulo_indisponivel": "Este módulo ainda não tem tarefas. Escolha outro.",
     "estado_invalido": "Escolha um estado da lista.",
     "estado_ocupado": "Outro colega já escolheu este estado. Escolha outro.",
     "universo_ja_existe": "Você já escolheu o seu estado.",
     "sem_universo": "Escolha o seu estado para começar a carreira.",
-    "decisao_bloqueada": "Envie antes, pelo Colab, as tarefas que a decisão usa.",
     "sem_relatorio": "Envie o texto do relatório antes da imagem.",
-    "escolha_invalida": "Preencha todos os campos da decisão.",
     "relatorio_curto": "O relatório precisa ter pelo menos {minimo} caracteres.",
     "imagem_invalida": "O arquivo não é uma imagem PNG ou JPG válida.",
     "imagem_grande": "A imagem passa de 5 MB ou é grande demais.",
@@ -259,39 +216,10 @@
     "semestre_homologado": "O semestre já foi homologado: as missões estão fechadas e as notas são definitivas.",
     "emprestimo_pendente": "Você já tem um pedido com o banco. Espere a resposta antes de pedir outro.",
     "emprestimo_respondido": "Este pedido já foi respondido.",
-    "nivel_minimo": "Este departamento já está no nível inicial."
-  },
-  "rodadas": {
-    "titulo": "Rodadas",
-    "sem_ativa": "Inicie a liga para abrir a primeira rodada.",
-    "abrir": "Abrir rodada",
-    "abrir_texto": "A ordem é só uma sugestão: você pode pular ou repetir módulos.",
-    "modulo": "Módulo",
-    "sugerido": "sugerido",
-    "nunca": "ainda não rodado",
-    "uma_vez": "rodado 1 vez",
-    "vezes": "rodado {total} vezes",
-    "sujeira": "Incluir sujeira nos dados",
-    "sujeira_ajuda": "Acrescenta linhas repetidas, espaços e vírgulas decimais aos dados. O módulo 1 já vem sujo, e os módulos 8 a 11 ignoram esta opção, porque os modelos dependem da ordem das linhas.",
-    "jornadas": "Partidas por clube ao fechar",
-    "jornadas_ajuda": "De 1 a 5. Normalmente 1.",
-    "em_andamento": "Rodada {numero}: {modulo}",
-    "aberta": "Aberta desde {data}. Os alunos podem entregar até você fechar.",
-    "fechada": "As partidas já foram simuladas. A turma ainda não vê os resultados: confira na aba Campeonato e publique quando quiser.",
-    "com_sujeira": "com sujeira",
-    "fechar": "Fechar rodada",
-    "fechar_texto": "Simula as partidas e encerra as entregas. Não dá para reabrir. A turma só vê os resultados depois que você publicar.",
-    "cancelar": "Cancelar rodada",
-    "cancelar_texto": "Desfaz a abertura. Use se escolheu o módulo errado.",
-    "voltar": "Manter aberta",
-    "publicar": "Publicar resultados",
-    "historico": "Rodadas publicadas ({total})",
-    "em_breve": "em breve",
-    "telao_transmitir": "Transmitir no telão",
-    "telao_rever": "Rever o último fechamento no telão"
+    "nivel_minimo": "Este departamento já está no nível inicial.",
+    "liga_nao_ativa": "A liga não está ativa: as missões só recebem entregas com a liga em andamento."
   },
   "campeonato": {
-    "tabela": "Classificação",
     "resultados": "Resultados",
     "vazio": "Nenhuma partida ainda.",
     "pos": "Pos.",
@@ -313,11 +241,9 @@
     "gp_longo": "Gols marcados",
     "gc_longo": "Gols sofridos",
     "sg_longo": "Saldo de gols",
-    "criterio": "Desempate: vitórias, saldo de gols e gols marcados.",
     "jornada": "Rodada {numero}",
     "anterior": "Rodada anterior",
     "proxima": "Próxima rodada",
-    "oculta": "não publicada",
     "ver": "Ver {casa} {gols_casa} x {gols_fora} {fora}",
     "variacao": "Variação de posição",
     "manteve": "Manteve a posição",
@@ -343,8 +269,6 @@
     "amarelos": "Cartões amarelos"
   },
   "elenco": {
-    "titulo": "Elenco",
-    "vazio": "O elenco é formado quando o professor inicia a liga.",
     "numero": "Nº",
     "nome": "Jogador",
     "posicao": "Posição",
@@ -352,11 +276,8 @@
     "jogos": "Jogos",
     "gols": "Gols",
     "assistencias": "Assist.",
-    "nota": "Nota média",
     "situacao": "Situação",
     "apto": "Disponível",
-    "fora_uma": "Lesionado: perde 1 partida",
-    "fora": "Lesionado: perde {total} partidas",
     "posicoes": {
       "GOL": "Goleiro",
       "ZAG": "Zagueiro",
@@ -369,77 +290,62 @@
   "modulos": {
     "limpeza-1": {
       "titulo": "A planilha do olheiro (Limpeza I)",
-      "decisao": "Saber quantos jogadores o olheiro observou de verdade",
       "conteudo": "Linhas repetidas, valores ausentes, textos com espaços e maiúsculas."
     },
     "limpeza-2": {
       "titulo": "Números que vieram como texto (Limpeza II)",
-      "decisao": "Ler os contratos do empresário",
       "conteudo": "Números que vieram como texto (R$, mil, mi, vírgula), unidades e junção de tabelas (merge)."
     },
     "visualizacao": {
       "titulo": "Gráficos do mercado (Visualização)",
-      "decisao": "Mostrar o mercado em gráficos",
       "conteudo": "Gráfico de barras com groupby, histograma com faixas dadas e dispersão."
     },
     "correlacao": {
       "titulo": "O que acompanha a reputação (Correlação)",
-      "decisao": "Descobrir se a reputação exagera os gols",
       "conteudo": "Pearson entre pares de colunas, corrwith, valor absoluto e Spearman."
     },
     "atributos": {
       "titulo": "Indicadores do olheiro (Criação de atributos)",
-      "decisao": "Achar o gol mais barato do mercado",
       "conteudo": "Soma por jogador, indicadores por 90 minutos, preço por gol e mínimo de minutos."
     },
     "regressao-linear": {
       "titulo": "A reputação que os números justificam (Regressão linear)",
-      "decisao": "Achar quem o mercado subestima",
       "conteudo": "Coeficiente, intercepto, R², previsão e resíduos (quem o mercado subestima)."
     },
     "regressao-logistica": {
       "titulo": "Quem vai se lesionar (Regressão logística)",
-      "decisao": "Evitar contratar quem vai se lesionar",
       "conteudo": "Acurácia, matriz de confusão, recall, limiar e previsão de lesões."
     },
     "knn": {
       "titulo": "O substituto mais parecido (KNN)",
-      "decisao": "Achar o substituto do titular que vai sair",
       "conteudo": "Padronização, vizinhos mais próximos, classificação da posição e escolha do k."
     },
     "arvore": {
       "titulo": "Bons negócios (Árvore de decisão)",
-      "decisao": "Separar os bons negócios à venda",
       "conteudo": "Raiz e corte, importância dos atributos, profundidade e sobreajuste."
     },
     "random-forest": {
       "titulo": "Até onde ele vai chegar (Random forest)",
-      "decisao": "Apostar nos jovens com mais potencial",
       "conteudo": "R² e erro médio na validação, importâncias e previsão do potencial."
     },
     "agrupamento": {
       "titulo": "Perfis de jogador (Agrupamento)",
-      "decisao": "Achar o perfil que falta no elenco",
       "conteudo": "Padronização, inércia, perfis de grupo e o perfil que falta no elenco."
     },
     "pycaret": {
       "titulo": "Comparar modelos (PyCaret)",
-      "decisao": "Escolher o modelo e prever o rendimento dos alvos",
       "conteudo": "Validação cruzada à mão, PyCaret (compare_models) e previsão do rendimento."
     },
     "extra": {
       "titulo": "A janela final",
-      "decisao": "Montar o melhor trio no orçamento",
       "conteudo": "Combinações no orçamento (itertools), custo-benefício e decisão com análise."
     },
     "abertura": {
       "titulo": "Abertura: o mercado",
-      "decisao": "-",
       "conteudo": "Conhecer o jogo e o mercado com pandas (filtrar, contar, média por grupo, ordenar) e enviar o primeiro relatório de scouting."
     },
     "festa": {
       "titulo": "Festa da torcida",
-      "decisao": "-",
       "conteudo": "Entretenimento: sem conteúdo da disciplina e sem XP."
     }
   },
@@ -462,17 +368,6 @@
     "tentando": "Ainda não acertou ({total} envios)",
     "tentando_um": "Ainda não acertou (1 envio)",
     "concluida": "Concluída",
-    "aquecimento": "Aquecimento: {titulo}",
-    "indisponivel": "Este módulo ainda não tem tarefas no Colab. O seu clube joga com a decisão neutra.",
-    "decisao": "Decisão do clube",
-    "bloqueada": "Envie antes, pelo Colab: {tarefas}. Pode ser uma resposta errada, mas aí você decide com números ruins.",
-    "suas_respostas": "O que você enviou",
-    "escolha": "Escolha...",
-    "escolha_ate": "Escolha até {maximo}. Marcados: {total}.",
-    "decidir": "Confirmar decisão",
-    "mudar": "Mudar decisão",
-    "decidida": "Decisão registrada. Você pode mudar até o professor fechar a rodada.",
-    "sem_decisao": "Sem decisão, o time joga com a escolha neutra do técnico auxiliar.",
     "relatorio": "Relatório ao técnico",
     "relatorio_texto": "Explique ao técnico o que você descobriu e o que recomenda, em poucas linhas e sem jargão.",
     "relatorio_rotulo": "Seu relatório",
@@ -493,40 +388,12 @@
     "dinheiro_entrega": "Entrega da missão completa (todas as tarefas enviadas)",
     "a_receber": "{valor} ao completar"
   },
-  "historico": {
-    "titulo": "Rodadas anteriores",
-    "vazio": "As rodadas publicadas aparecem aqui.",
-    "resumo": "Rodada {numero}: {modulo}",
-    "tarefas": "{feitas} de {total} tarefas concluídas, {xp} XP",
-    "decisao": {
-      "otima": "Sua decisão foi ótima e ajudou muito o time.",
-      "boa": "Sua decisão foi boa e ajudou o time.",
-      "neutra": "Sua decisão teve o mesmo efeito da escolha do técnico auxiliar.",
-      "ruim": "Sua decisão atrapalhou um pouco o time.",
-      "nenhuma": "Você não decidiu: o time jogou com a escolha neutra."
-    },
-    "melhor": "{campo}: o melhor era {opcoes}.",
-    "sem_relatorio": "Sem relatório."
-  },
-  "acompanhamento": {
-    "titulo": "Entregas da rodada",
-    "vazio": "Nenhum aluno na liga ainda.",
-    "aluno": "Aluno",
-    "envios": "Envios",
-    "dicas": "Dicas",
-    "decisao": "Decisão",
-    "relatorio": "Relatório",
-    "feito": "feito",
-    "tentou": "tentou",
-    "nada": "-",
-    "sim": "sim"
-  },
   "relatorios": {
     "titulo": "Relatórios ao técnico",
     "vazio": "Nenhum relatório enviado ainda.",
     "pendentes": "Para corrigir ({total})",
     "corrigidos": "Corrigidos ({total})",
-    "de": "Rodada {numero}: {modulo}",
+    "de": "Missão {numero}: {modulo}",
     "rubrica": "Nota",
     "notas": {
       "0": "0: não responde",
@@ -537,24 +404,6 @@
     "comentario": "Comentário (opcional)",
     "salvar": "Salvar nota",
     "escolha": "Escolha uma nota."
-  },
-  "xp": {
-    "titulo": "XP dos alunos",
-    "vazio": "Nenhum aluno na liga ainda.",
-    "aluno": "Aluno",
-    "nivel": "Nível",
-    "total": "XP total",
-    "nota": "Nota sugerida",
-    "pendentes": "Relatórios a corrigir",
-    "rodada": "R{numero}",
-    "rodada_longo": "Rodada {numero}: {modulo}",
-    "por_modulo": "Ver por módulo",
-    "por_rodada": "Ver por rodada",
-    "referencia": "XP de referência",
-    "referencia_ajuda": "Quanto XP equivale à nota 10. É só uma sugestão de conversão: deixe vazio para não mostrar.",
-    "tabela": "Valor de cada módulo em XP",
-    "tabela_ajuda": "70% vêm das tarefas e até 30% do relatório. As mudanças valem para as próximas rodadas que você abrir.",
-    "sem_conteudo": "em breve"
   },
   "escudo": {
     "previa": "Escudo do {nome}",
@@ -608,66 +457,8 @@
       "maior": "Maior"
     }
   },
-  "vinheta": {
-    "rodada": "Rodada {numero}",
-    "pular": "Pular"
-  },
-  "letreiro": {
-    "rotulo": "Resultados da última rodada",
-    "titulo": "Rodada {numero}"
-  },
   "telao": {
-    "iniciar": "Iniciar a transmissão",
-    "atalhos": "Atalhos: espaço pausa, seta para a direita pula, + acelera, F deixa em tela cheia.",
-    "sem_rodada": "Ainda não há rodada fechada nesta liga. Feche uma rodada e volte aqui.",
-    "reprise": "Reprise: estes resultados já foram publicados.",
-    "ao_vivo": "Ao vivo",
-    "jornada": "Rodada {numero}",
-    "jornadas": "Rodadas {numero}",
-    "e": " e ",
-    "fim_jornada": "Fim da rodada {numero}",
-    "fim": "Fim",
-    "intervalo": "Intervalo",
-    "gol": "Gol!",
-    "um_jogador": "um jogador",
-    "classificacao": "Classificação",
-    "lider": "Líder com {pontos} pontos",
-    "comentario_jogo": "{casa} {gc} x {gf} {fora} foi o jogo com mais gols. Os números da partida:",
-    "comentario_tabela": "Quem mais subiu foi o {clube}: {total} posições a mais. Será que as análises da semana fizeram diferença?",
-    "comentario_tabela_estavel": "Ninguém subiu nesta rodada. A disputa continua apertada.",
-    "publicar_texto": "A turma ainda não vê estes resultados.",
-    "publicar": "Publicar para a turma",
-    "publicada": "Resultados publicados para a turma.",
-    "controles": "Controles da transmissão",
-    "pausar": "Pausar",
-    "continuar": "Continuar",
-    "velocidade": "Velocidade {valor}x. Trocar",
-    "pular": "Pular",
-    "recomecar": "Recomeçar",
-    "tela_cheia": "Tela cheia",
-    "sair": "Sair",
-    "narracao": {
-      "inicio": "Bola rolando em todos os campos! Vamos acompanhar a rodada ao vivo.",
-      "gol_1": "Gooool do {clube}! {jogador} balança a rede aos {minuto} minutos!",
-      "gol_2": "É dele! {jogador} marca para o {clube}!",
-      "gol_3": "Lá dentro! {jogador} não perdoa e o {clube} comemora!",
-      "gol_4": "Que gol! {jogador} deixa a sua marca pelo {clube}!",
-      "gol_penalti_1": "Pênalti convertido! {jogador} bate firme e marca para o {clube}.",
-      "gol_penalti_2": "{jogador} vai para a cobrança... e é gol do {clube}!",
-      "gol_assistencia_1": "Gol do {clube}! Passe de {assistencia} e {jogador} completa!",
-      "gol_assistencia_2": "{assistencia} serve e {jogador} manda para o fundo da rede! Gol do {clube}!",
-      "gol_assistencia_3": "Tabela perfeita: {assistencia} para {jogador}, e o {clube} marca!",
-      "trave_1": "Na trave! {jogador} quase marca para o {clube}!",
-      "trave_2": "Uuuh! A bola de {jogador} explode no poste!",
-      "trave_3": "Por centímetros! {jogador} acerta a trave do {rival}.",
-      "defesa_1": "Que defesa! O goleiro do {rival} pega a finalização de {jogador}.",
-      "defesa_2": "{jogador} bateu bem, mas o goleiro do {rival} estava lá!",
-      "defesa_3": "Milagre do goleiro do {rival} na cara de {jogador}!",
-      "cartao_vermelho_1": "Vermelho! {jogador} é expulso e o {clube} fica com um a menos.",
-      "cartao_vermelho_2": "O árbitro não hesita: cartão vermelho para {jogador}, do {clube}.",
-      "lesao_1": "Preocupação no {clube}: {jogador} sente e pede para sair.",
-      "lesao_2": "{jogador} fica no gramado. O departamento médico do {clube} entra em campo."
-    }
+    "controles": "Controles da transmissão"
   },
   "privacidade": {
     "aviso_titulo": "Estatísticas de uso.",
@@ -855,11 +646,8 @@
     "homologada": "Semestre homologado. As notas e as posições finais estão definidas. A Supercopa está na aba Carreiras.",
     "numero": "Nº",
     "modulo": "Módulo",
-    "liberada": "Liberada em",
     "entregas": "Entregas",
-    "prazo": "Prazo",
     "encerrar": "Encerrar prazo",
-    "encerrado": "Encerrado",
     "encerrar_texto": "Encerrar o prazo da missão {numero}? O relatório fecha e as entregas a partir de agora pagam metade do dinheiro. As tarefas continuam valendo XP.",
     "carreiras": "Estaduais da turma",
     "sem_carreiras": "Nenhum aluno escolheu o estado ainda.",

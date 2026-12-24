@@ -49,10 +49,6 @@ def gerar(ctx: Contexto) -> Dados:
     return Dados({"contratos": contratos.reset_index(drop=True), "temporadas": temps.reset_index(drop=True)})
 
 
-def decisao(dados: Dados) -> list:
-    return []
-
-
 def _valores(d: Dados) -> pd.DataFrame:
     t = d.tabelas["contratos"].copy()
     t["valor"] = t["valor_texto"].map(converter_valor)

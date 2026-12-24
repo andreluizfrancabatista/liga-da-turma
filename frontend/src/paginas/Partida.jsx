@@ -1,8 +1,8 @@
+/** Jogos do estadual: a lista de resultados por rodada e os detalhes de uma partida. */
 import { useState } from 'react';
 import { Arte } from '../arte.jsx';
 import { Comparacao, Erro, Escudo, Janela, useDados } from '../componentes.jsx';
 import { t } from '../i18n/index.js';
-import { TabelaClassificacao, usePosicoesAnteriores } from '../transmissao.jsx';
 
 const ICONES = { gol: 'gol', cartao_vermelho: 'cartao-vermelho', lesao: 'lesao' };
 
@@ -55,7 +55,6 @@ export function Resultados({ jornadas, clubes, meuClube, abrir, podeAbrir = () =
         <button type="button" className="secundario" aria-label={t('campeonato.anterior')} disabled={indice === 0} onClick={() => setEscolhida(indice - 1)}>&lsaquo;</button>
         <strong>{t('campeonato.jornada', { numero: jornada.numero })}</strong>
         <button type="button" className="secundario" aria-label={t('campeonato.proxima')} disabled={indice === ultima} onClick={() => setEscolhida(indice + 1)}>&rsaquo;</button>
-        {!jornada.publicada && <span className="etiqueta destaque">{t('campeonato.oculta')}</span>}
       </div>
       <ul className="resultados">
         {jornada.partidas.map((p) => {
@@ -81,34 +80,6 @@ export function Resultados({ jornadas, clubes, meuClube, abrir, podeAbrir = () =
           );
         })}
       </ul>
-    </>
-  );
-}
-
-/** Classificação e resultados. `base` é "aluno" ou "ligas/<id>"; `versao` muda quando há resultados novos. */
-export default function Campeonato({ base, versao, meuClube }) {
-  const { dados, erro } = useDados(`${base}/campeonato`, { versao });
-  if (!dados) return erro ? <Erro>{erro}</Erro> : <p>{t('geral.carregando')}</p>;
-  // A chave remonta a tela quando saem jornadas novas: a tabela anima a partir das posições anteriores
-  return <Conteudo key={dados.jornadas.length} base={base} dados={dados} meuClube={meuClube} />;
-}
-
-function Conteudo({ base, dados, meuClube }) {
-  const [partida, setPartida] = useState(null);
-  const anteriores = usePosicoesAnteriores(`liga-tabela-${base}`, dados.tabela, dados.jornadas.length);
-  const clubes = Object.fromEntries(dados.tabela.map((l) => [l.clube.id, l.clube]));
-  return (
-    <>
-      <section className="painel">
-        <h2>{t('campeonato.tabela')}</h2>
-        <TabelaClassificacao linhas={dados.tabela} meuClube={meuClube} anteriores={anteriores} atraso={300} />
-        <small>{t('campeonato.criterio')}</small>
-      </section>
-      <section className="painel">
-        <h2>{t('campeonato.resultados')}</h2>
-        <Resultados jornadas={dados.jornadas} clubes={clubes} meuClube={meuClube} abrir={setPartida} />
-      </section>
-      {partida && <Partida caminho={`${base}/partidas/${partida}`} aoFechar={() => setPartida(null)} />}
     </>
   );
 }

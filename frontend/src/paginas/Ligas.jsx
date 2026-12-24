@@ -5,30 +5,19 @@ import { registrar } from '../estatisticas.js';
 import { Campo, Erro, Janela, Pagina, useAcao } from '../componentes.jsx';
 import { data, t } from '../i18n/index.js';
 
-// No modo carreira, cada aluno joga no seu estadual: o número de clubes da liga só garante vaga para a turma toda
-const TAMANHO_CARREIRA = 28;
+// Cada aluno joga no seu estadual: o número de clubes da liga só garante vaga para a turma toda
+const TAMANHO = 28;
 
-export function CamposConfiguracao({ valores = {}, carreira = true }) {
-  if (carreira) {
-    return (
-      <Campo name="supercopa_k" type="number" min={1} max={3} step={0.5} rotulo={t('ligas.supercopa_k')}
-        ajuda={t('ligas.supercopa_k_ajuda')} defaultValue={valores.supercopa_k ?? 2} />
-    );
-  }
+export function CamposConfiguracao({ valores = {} }) {
   return (
-    <>
-      <Campo name="tamanho" type="number" min={4} max={60} step={2} rotulo={t('ligas.tamanho')} ajuda={t('ligas.tamanho_ajuda')} defaultValue={valores.tamanho ?? 20} />
-      <Campo name="bots_reserva" type="number" min={0} max={10} rotulo={t('ligas.reserva')} ajuda={t('ligas.reserva_ajuda')} defaultValue={valores.bots_reserva ?? 2} />
-    </>
+    <Campo name="supercopa_k" type="number" min={1} max={3} step={0.5} rotulo={t('ligas.supercopa_k')}
+      ajuda={t('ligas.supercopa_k_ajuda')} defaultValue={valores.supercopa_k ?? 2} />
   );
 }
 
-/** `criando`: a liga nova já nasce no modo carreira, com vagas para a turma toda. */
-export function lerConfiguracao({ tamanho, bots_reserva, supercopa_k }, { criando = false } = {}) {
-  if (supercopa_k !== undefined) {
-    return { supercopa_k: Number(supercopa_k), ...(criando && { modo: 'carreira', tamanho: TAMANHO_CARREIRA }) };
-  }
-  return { tamanho: Number(tamanho), bots_reserva: Number(bots_reserva) };
+/** `criando`: a liga nova nasce com vagas para a turma toda. */
+export function lerConfiguracao({ supercopa_k }, { criando = false } = {}) {
+  return { supercopa_k: Number(supercopa_k), ...(criando && { tamanho: TAMANHO }) };
 }
 
 function Lista({ ligas }) {

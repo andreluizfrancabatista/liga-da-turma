@@ -3,15 +3,15 @@
 import random
 import secrets
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.dados import clubes_bots, escudos
 from app.erros import ErroApi
 from app.esquemas import ConfiguracoesLiga
-from app.modelos import Aluno, Clube, Liga, Professor, StatusLiga
+from app.modelos import Aluno, Clube, Jogador, Liga, Professor, Rodada, StatusLiga, Universo
 from app.seguranca import agora
-from app.servicos import campeonato, nomes
+from app.servicos import nomes
 
 # Sem caracteres que se confundem quando o código é ditado ou projetado (0/O, 1/I/L, U/V)
 ALFABETO_CODIGO = "ABCDEFGHJKMNPQRSTWXYZ23456789"
@@ -153,14 +153,11 @@ def ativar(db: Session, liga: Liga) -> None:
     faltam = liga.configuracoes["bots_reserva"] - len(bots(liga))
     if faltam > 0:
         ajustar_tamanho(liga, min(60, len(liga.clubes) + faltam + faltam % 2))
-    campeonato.preparar(db, liga)
     liga.status, liga.ativada_em = A, agora()
 
 
 def encerrar(db: Session, liga: Liga) -> None:
     exigir_status(liga, A)
-    if campeonato.rodada_em_andamento(db, liga):
-        raise ErroApi("rodada_pendente")
     liga.status, liga.encerrada_em = E, agora()
 
 
@@ -187,12 +184,14 @@ def confirmar_nome(liga: Liga, digitado: str) -> None:
 
 
 def resetar(db: Session, liga: Liga, manter_alunos: bool) -> None:
-    """Volta a liga para 'em preparação'. Sorteia novo segredo: as próximas rodadas terão dados novos.
+    """Volta a liga para 'em preparação'. Sorteia novo segredo: as próximas missões terão dados novos.
 
-    Pacotes, entregas, decisões, relatórios e XP são apagados junto com as rodadas.
+    Missões, pacotes, entregas, relatórios, XP e os estaduais (com elencos e caixa) são apagados.
     """
     exigir_status(liga, P, A, E)
-    campeonato.apagar(db, liga)
+    db.execute(delete(Rodada).where(Rodada.liga_id == liga.id))
+    db.execute(delete(Universo).where(Universo.liga_id == liga.id))
+    db.execute(delete(Jogador).where(Jogador.clube_id.in_([c.id for c in liga.clubes])))
     if not manter_alunos:
         liga.clubes.clear()
         db.flush()

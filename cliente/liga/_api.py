@@ -6,14 +6,14 @@ import requests
 
 URL_PADRAO = "https://andrebatista.dev.br/liga-da-turma"
 # Aumente junto com VERSAO_MINIMA do servidor quando uma mudança na API exigir biblioteca nova
-VERSAO_API = 1
+VERSAO_API = 2
 SEGUNDOS = 60
 
 MENSAGENS = {
-    "token_invalido": "O token não é válido ou foi trocado. Copie o atual na aba Rodada do jogo e use liga.conectar().",
-    "rodada_nao_aberta": "Não há rodada aberta agora. Espere o professor abrir a próxima.",
+    "token_invalido": "O token não é válido ou foi trocado. Copie o atual na aba Missões do jogo e use liga.conectar().",
+    "liga_nao_ativa": "A liga não está ativa: o professor ainda não a iniciou ou ela já foi encerrada.",
     "modulo_indisponivel": "Este módulo ainda não tem tarefas no Colab.",
-    "nao_encontrado": "Não encontrei isso nesta rodada. Confira o nome com liga.tarefas() e liga.tabelas().",
+    "nao_encontrado": "Não encontrei isso nesta missão. Confira o nome com liga.tarefas() e liga.tabelas().",
     "dados_invalidos": "O servidor não conseguiu ler a resposta. Confira se não há valores infinitos.",
     "muitas_tentativas": "Muitos envios seguidos. Espere {minutos} min e tente de novo.",
     "missao_nao_liberada": "Esta missão ainda não foi liberada pelo professor.",

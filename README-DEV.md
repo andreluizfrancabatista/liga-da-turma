@@ -22,17 +22,18 @@ O prefixo `/liga-da-turma/` é mantido em todo o caminho. O banco fica numa rede
 |---|---|
 | `backend/app/rotas/` | endpoints; cada rota que altera dados faz o próprio `commit` |
 | `backend/app/servicos/` | regras do jogo, sem `commit` |
-| `backend/app/simulacao/` | calendário, elencos, força e motor das partidas, sem acesso ao banco |
-| `backend/app/modulos/` | catálogo e conteúdo dos módulos: `modulo.yaml` e `gerador.py` de cada um |
+| `backend/app/carreira/` | a carreira: estaduais, missões, rodadas pela posição-alvo, economia, mercado, scouting, banco e Supercopa |
+| `backend/app/simulacao/` | calendário, jogador e time do motor, gols esperados e motor das partidas, sem acesso ao banco |
+| `backend/app/modulos/` | conteúdo das missões: `modulo.yaml` e `gerador.py` de cada módulo |
 | `backend/app/dados/` | filtro de palavras, nomes dos clubes bots e dos jogadores, peças do escudo |
 | `backend/app/cli.py` | administração das contas de professor e limpeza manual |
 | `backend/app/estatisticas.py` | contagens anônimas enviadas ao Umami pelo servidor |
 | `backend/app/servicos/limpeza.py` | retenção: exclusão automática de ligas arquivadas |
 | `backend/migracoes/` | migrações Alembic |
 | `frontend/src/paginas/` | telas |
-| `frontend/src/telao/` | telão: `roteiro.js` (lógica da transmissão, testada) e `Telao.jsx` |
+| `frontend/src/telao/` | telão da Supercopa |
 | `frontend/src/escudo/` | escudo em vetor, editor e `pecas.json` (lista de peças, igual à do backend) |
-| `frontend/src/transmissao.jsx` | vinheta, letreiro de resultados e tabela animada |
+| `frontend/src/transmissao.jsx` | tabela de classificação animada |
 | `frontend/public/arte/` | toda a arte do jogo (placeholders até a arte final chegar) |
 | `sprites/` | lista da arte, gerador dos placeholders e do `SPRITES.md`, folhas de referência |
 | `frontend/src/i18n/pt-BR.json` | todos os textos da interface |
@@ -80,30 +81,36 @@ cd frontend && npm ci && npm test                              # textos da inter
 
 Os testes da API criam e apagam o próprio banco (`liga_teste`); o banco de desenvolvimento não é tocado.
 
+Dois scripts ajudam a calibrar a carreira (rode dentro do container, com `-e PYTHONPATH=/app`):
+`scripts/teste_geracao.py` confere se o gerador de rodadas chega à posição do XP, e
+`scripts/calibrar_economia.py` simula o caixa e a força do time ao longo das 15 missões, por perfil de aluno
+(com `--proposta`, testa outros valores de salário e bilheteria).
+
 ## Modelo de dados
 
 - `professor`: conta com senha (Argon2id).
 - `liga`: pertence a um professor. `segredo` entra nas sementes dos geradores e nunca sai do servidor: como o código é
   público, quem tivesse o segredo conseguiria recalcular os gabaritos. Resetar a liga sorteia outro.
-- `clube`: todos os clubes existem desde a criação da liga. Sem aluno vinculado, é um bot.
-- `aluno`: ocupa exatamente um clube. Ao ser removido, seus dados são apagados e o clube volta a ser bot, com outro
-  nome e a mesma campanha.
-- `jogador`: elenco de 24 por clube, criado ao iniciar a liga. `propensao_oculta` nunca sai do servidor.
-- `rodada`: módulo escolhido e quantas jornadas simula. O banco só aceita uma em andamento por liga.
-- `partida`: já simulada. `temporada` 0 é a passada (sintética) e 1 é a liga. Eventos e estatísticas ficam em JSON.
-- `pacote`: dados e tarefas de um aluno numa rodada. É criado no primeiro acesso e não muda mais, mesmo se o código dos
+- `clube`: as vagas da liga. Sem aluno vinculado, é uma vaga livre (bot); quem entra assume uma.
+- `aluno`: ocupa exatamente um clube. Ao ser removido, seus dados são apagados e o clube volta a ser vaga livre.
+- `jogador`: o elenco do clube do aluno, criado quando ele escolhe o estado. `propensao_oculta` nunca sai do servidor.
+- `rodada`: uma missão liberada pelo professor (a mesma para a turma). `aberta` ou `fechada` (prazo encerrado).
+- `pacote`: dados e tarefas de um aluno numa missão. É criado no primeiro acesso e não muda mais, mesmo se o código dos
   geradores mudar. Pertence ao aluno, não ao clube: some quando ele é removido.
 - `tabela_pacote`: um CSV do pacote, comprimido. `tarefa`: enunciado, gabarito e melhor resultado. `entrega`: cada envio.
-- `decisao`: escolha e qualidade (oculta até a publicação). `relatorio`: texto, imagem, nota e comentário.
+- `relatorio`: texto, imagem, nota e comentário.
+- `universo`, `clube_carreira`, `fase_carreira`, `jogo_carreira`, `missao_carreira`, `lancamento_carreira`,
+  `emprestimo_carreira` e `relatorio_scouting`: a carreira de cada aluno (veja "Modo carreira").
 - `sessao`: logins abertos (12 horas). Guarda só o hash do valor do cookie.
 - `limite_taxa`: contadores de tentativas, com chave em HMAC.
 
 Situações da liga: `preparacao` -> `ativa` -> `encerrada`. Qualquer uma pode ir para `arquivada` e voltar.
 
-O número de clubes só muda em `preparacao`. Nela, a liga cresce de 2 em 2 se faltar vaga. Ao iniciar, garante os bots
-reservados. Depois disso, aluno novo assume um bot; sem bots livres, a API responde `liga_cheia`.
+O número de vagas só muda em `preparacao`. Nela, a liga cresce de 2 em 2 se faltar vaga. Ao iniciar, garante as vagas
+reservadas. Depois disso, aluno novo assume uma vaga livre; sem nenhuma, a API responde `liga_cheia`.
 
-Rodada (de atividades) e jornada (de partidas) são coisas diferentes: uma rodada simula de 1 a 5 jornadas ao fechar.
+Na carreira, "rodada" tem dois sentidos: no banco, `rodada` é a missão; no estadual, cada missão completa joga um grupo
+de 2 ou 3 jornadas, que a interface chama de rodadas.
 
 ### Nova migração
 
@@ -115,29 +122,13 @@ docker compose -f docker-compose.dev.yml exec api alembic revision --autogenerat
 
 Revise o arquivo antes do commit. Na VPS, as migrações rodam sozinhas quando o container da API inicia.
 
-## Rodadas e simulação
-
-1. **Iniciar a liga** sorteia o calendário, cria os elencos e simula 30 jornadas da temporada passada.
-2. **Abrir** escolhe o módulo. Enquanto está aberta, a rodada pode ser cancelada.
-3. **Fechar** simula as partidas. Só o professor vê os resultados.
-4. **Publicar** mostra os resultados à turma. A interface do aluno consulta `GET /aluno/rodada` a cada 5 segundos.
+## Partidas
 
 O calendário não é gravado: `calendario.confrontos(total, jornada)` calcula qualquer jornada, em ciclos de turno e
-returno.
-
-### Força e gols
-
-`gols ~ Poisson(1,25 x exp(+-(0,10 + força do mandante - força do visitante)))`
-
-- Força = 0,16 x qualidade da decisão (de -0,33 a 1; a neutra vale 0) + 0,04 x forma recente (de -1 a 1).
-- Quem não decide, e os bots, jogam com qualidade 0.
-- As constantes estão em `simulacao/forca.py`.
-
-O motor sorteia finalizações, e cada uma vira gol com a sua probabilidade (xG). A soma segue a Poisson acima. Elenco,
-cartões e lesões mudam quem participa dos lances, nunca a chance do clube.
-
-Cada clube tem um perfil oculto, que aparece só nos dados: estilo de jogo e faixa de 15 minutos em que mais sofre
-finalizações. Cada jogador tem uma propensão a lesões, que se soma à carga de jogos e à idade.
+returno. Na carreira, o placar de cada jogo vem de `carreira/rodadas.py` (que busca a posição-alvo do XP) e o motor
+(`simulacao/motor.py`) só escolhe quais finalizações entram, quem marca e os números da partida (`gols_alvo`).
+Elenco, cartões e lesões mudam quem participa dos lances. Cada jogador tem uma propensão a lesões, que se soma à carga
+de jogos e à idade.
 
 ### Sementes
 
@@ -165,18 +156,13 @@ As regras estão no núcleo aprovado (`docs/NUCLEO-CARREIRA.md`). O código fica
   `liga.configuracoes["supercopa"]` e não muda mais. O aluno e o telão (`/professor/ligas/:id/supercopa`) não veem
   as notas nem as chances; o professor vê.
 
-## Tarefas, decisão e XP
+## Tarefas e XP
 
-- **Aquecimento (`aq`):** sorteado entre os módulos já publicados na liga. As suas tabelas têm o prefixo `aq_`. Ficam
-  de fora as previsões e as variações com `revisao: false` (validação cruzada ou vários ajustes: longas para 10 minutos
-  e caras para o servidor).
 - **Variações:** cada tarefa sorteia uma que o aluno ainda não viu. Se a pergunta não tem resposta única com os dados
   dele, outra é sorteada.
-- **Gabarito:** calculado sobre o CSV relido, como ele chega ao Colab. A sujeira opcional entra depois e pode ser
-  desfeita por completo, então não muda o gabarito.
-- **Decisão:** liberada quando as tarefas em `decisao.precisa` têm algum envio, certo ou errado. A qualidade compara a
-  escolha com a melhor possível (1) e com a do técnico auxiliar (0).
-- **XP:** regras em `servicos/xp.py`. O valor do módulo é copiado para a rodada ao abrir. Nada depende da classificação.
+- **Gabarito:** calculado sobre o CSV relido, como ele chega ao Colab.
+- **XP:** regras em `servicos/xp.py` e o XP de cada tarefa em `carreira/missoes.py`. Nada depende da posição na
+  tabela nem do dinheiro.
 - **Imagem do relatório:** conferida, reduzida a 1600 pixels e regravada em WebP, sem metadados. Fica no banco, e por
   isso entra no backup e é apagada junto com o relatório.
 
@@ -189,19 +175,12 @@ Para uma **variação nova**, acrescente em `backend/app/modulos/<modulo>/`:
 2. em `gerador.py`, uma função com o mesmo nome, que recebe `(dados, rng)` e devolve um `Gabarito`. Lance `Indefinida`
    se não houver resposta única. Em `erros_comuns`, liste respostas erradas típicas e a explicação de cada uma;
 3. em `backend/tests/test_missoes_mercado.py`, a solução em `SOLUCOES`, escrita como um aluno faria. O teste a compara
-   com o gabarito em 12 conjuntos de dados, com e sem sujeira, e exige que a variação valha em pelo menos 8. Nas
+   com o gabarito em 12 conjuntos de dados e exige que a variação valha em pelo menos 8. Nas
    previsões, a solução precisa chegar a 90% do XP. O nome da variação não pode repetir entre módulos.
 
 Os dados das missões 2 a 14 vêm da base de jogadores do mercado (`app/modulos/mercado.py`): cada pacote sorteia de 400
 a 600 jogadores, com a camada pública (cadastro e temporadas). A camada verdadeira (nota, potencial e propensão a
-lesão) fica no `oculto` e é com ela que as tarefas de modelo conferem as previsões. Os módulos não têm decisão da
-rodada (`decisao: {precisa: []}`): no modo carreira, o resultado vem do XP.
-
-Opções do módulo no `modulo.yaml`:
-
-- `ja_vem_sujo: true` quando os dados já vêm sujos: a opção "incluir sujeira" não acrescenta nada.
-- `aceita_sujeira: false` quando a resposta depende da ordem das linhas (separação treino e validação, árvores, K-means: missões
-  2, 3 e 8 a 14). A sujeira embaralha a tabela, então o módulo a ignora, e a tela do professor avisa.
+lesão) fica no `oculto` e é com ela que as tarefas de modelo conferem as previsões.
 
 | Tipo | Opções em `correcao` |
 |---|---|
@@ -221,8 +200,6 @@ teste (ou um DataFrame com a `chave` e uma coluna de previsões). O servidor nun
 - O teste é dividido em duas metades sorteadas. A mensagem mostra a métrica da metade pública; o XP sai da privada.
 - XP: 20% abaixo do baseline, 40% ao igualá-lo e, daí, em linha reta até 100% no modelo de referência
   (`modulos/metricas.py`). A tarefa conta como concluída a partir do baseline.
-- Tabelas de teste levam `limpa: true` no `modulo.yaml`: a opção "incluir sujeira" não mexe nelas.
-- Previsões nunca entram no aquecimento.
 - As previsões conferem com a verdade do jogo: lesão séria na próxima temporada (missão 8, pela propensão), potencial
   dos jovens (missão 11) e rendimento dos alvos (missão 13, pela nota verdadeira). `mercado.gabarito_previsoes` só
   aceita o sorteio quando o modelo de referência ganha do baseline nas duas metades.
@@ -230,9 +207,9 @@ teste (ou um DataFrame com a `chave` e uma coluna de previsões). O servidor nun
   pelo resultado. O servidor não instala o PyCaret; o notebook instala a versão 4.0.0a8 (`pip install --pre`), que
   roda no Python 3.13 do Colab.
 
-Um **módulo novo** precisa também de: entrada em `XP_PADRAO` (`modulos/__init__.py`), `modulos.<id>` no `pt-BR.json`,
-funções `gerar(contexto)` e `decisao(dados)` no gerador e o notebook em `notebooks/gerar.py`. O módulo aparece para o
-professor assim que a pasta tiver um `modulo.yaml`.
+Um **módulo novo** precisa também de: entrada em `MODULOS` (`modulos/__init__.py`) e na lista de missões
+(`carreira/missoes.py`), `modulos.<id>` no `pt-BR.json`, a função `gerar(contexto)` no gerador e o notebook em
+`notebooks/gerar.py`.
 
 ### Biblioteca e notebooks, sem quebrar turmas em andamento
 
@@ -246,8 +223,7 @@ professor assim que a pasta tiver um `modulo.yaml`.
 
 ## Identidade visual, arte e telão
 
-A interface imita uma transmissão esportiva da emissora fictícia Rede Meia-Lua (narrador Tonico Lance, comentarista
-Alice). Paleta e tipografia ficam em variáveis no início de `frontend/src/estilo.css`; a paleta é a mesma do
+A interface imita uma transmissão esportiva da emissora fictícia Rede Meia-Lua (comentarista Alice). Paleta e tipografia ficam em variáveis no início de `frontend/src/estilo.css`; a paleta é a mesma do
 guia de estilo do `SPRITES.md`.
 
 **Arte.** Cada imagem é referenciada por `arte('caminho')` ou `<Arte caminho=... largura=... altura=...>`
@@ -262,17 +238,12 @@ branca com fundo transparente usada como máscara, por isso pode ter qualquer co
 (JSON com `forma`, `padrao`, `simbolo`, `cor_simbolo`). As listas de peças existem no backend
 (`app/dados/escudos.py`, para validar) e no frontend (`escudo/pecas.json`); um teste confere que são iguais.
 
-**Telão.** `/liga-da-turma/professor/ligas/<id>/telao`, aberto pelo botão "Transmitir no telão" no painel de
-rodadas. Usa `GET ligas/<id>/telao`: a rodada fechada que espera publicação (ou a última publicada, como reprise),
-as partidas com os lances que valem narração e a classificação antes e depois. O roteiro (`telao/roteiro.js`) é uma
-sequência de blocos: abertura, cada jornada com o relógio de 0 a 90 e uma pausa por gol, o fim de cada jornada com
-os números da comentarista e, por último, a tabela animada com o botão de publicar. Ritmo em `SEGUNDOS_POR_MINUTO` e
-`PAUSA`; as falas do narrador ficam em `telao.narracao` no `pt-BR.json` (a quantidade de variantes de cada uma está
-em `FALAS`, e um teste confere).
+**Telão da Supercopa.** `/liga-da-turma/professor/ligas/<id>/supercopa`, aberto pela aba Carreiras depois da
+homologação. Mostra o sorteio fase a fase (seta para a direita avança, `F` põe em tela cheia) e só clubes e nomes, sem
+notas nem chances.
 
-**Vinheta e letreiro.** A vinheta de abertura de rodada aparece uma vez por rodada em cada navegador (guardado no
-`localStorage`). A tabela de classificação anima as posições quando chegam jornadas novas desde a última visita.
-Tudo respeita a preferência do sistema por menos movimento.
+**Tabela animada.** A classificação do estadual anima as posições quando chegam jornadas novas desde a última visita
+(guardado no `localStorage`) e respeita a preferência do sistema por menos movimento.
 
 ## API
 
@@ -281,10 +252,10 @@ Prefixo `/liga-da-turma/api/v1`. Erros vêm como `{"erro": "<codigo>", "detalhes
 
 | Quem | Rotas |
 |---|---|
-| Professor | `POST /professor/login`, `/professor/logout`; `GET /professor/eu`; `GET, POST /ligas`; `GET, PATCH, DELETE /ligas/{id}`; `POST /ligas/{id}/` + `ativar`, `encerrar`, `arquivar`, `desarquivar`, `codigo`, `duplicar`, `resetar`; `GET /ligas/{id}/exportar.csv`; `GET, POST /ligas/{id}/rodadas`; `POST /ligas/{id}/rodadas/{numero}/fechar`, `/publicar`; `DELETE /ligas/{id}/rodadas/{numero}`; `GET /ligas/{id}/campeonato`, `/partidas/{id}`, `/telao`; `GET /ligas/{id}/rodadas/{numero}/entregas`, `/relatorios`, `/relatorios/{id}/imagem`, `/xp`; `PUT /ligas/{id}/relatorios/{id}`; `PATCH, DELETE /alunos/{id}`; `POST /alunos/{id}/pin` |
-| Aluno | `POST /entrar`, `/aluno/login`, `/aluno/logout`; `GET /aluno/meus-dados` (cópia em JSON); `GET /aluno/estado`, `/aluno/rodada`, `/aluno/campeonato`, `/aluno/partidas/{id}`, `/aluno/elenco`; `PUT /aluno/clube`, `/aluno/pin`; `GET, POST /aluno/token`; `GET /aluno/atividade`, `/aluno/progresso`; `PUT /aluno/decisao`, `/aluno/relatorio`; `PUT, DELETE /aluno/relatorio/imagem`; `GET /aluno/relatorios/{id}/imagem` |
+| Professor | `POST /professor/login`, `/professor/logout`; `GET /professor/eu`; `GET, POST /ligas`; `GET, PATCH, DELETE /ligas/{id}`; `POST /ligas/{id}/` + `ativar`, `encerrar`, `arquivar`, `desarquivar`, `codigo`, `duplicar`, `resetar`, `homologar`; `GET /ligas/{id}/exportar.csv`; `GET, POST /ligas/{id}/missoes`; `POST /ligas/{id}/missoes/{numero}/encerrar`; `GET /ligas/{id}/relatorios`, `/relatorios/{id}/imagem`; `PUT /ligas/{id}/relatorios/{id}`; `GET /ligas/{id}/carreira`, `/supercopa`, `/emprestimos`; `POST /ligas/{id}/emprestimos/{id}`; `GET /alunos/{id}/carreira`; `POST /alunos/{id}/carreira/departamentos/{nome}/desfazer`; `PATCH, DELETE /alunos/{id}`; `POST /alunos/{id}/pin` |
+| Aluno | `POST /entrar`, `/aluno/login`, `/aluno/logout`; `GET /aluno/meus-dados` (cópia em JSON); `GET /aluno/estado`, `/aluno/versao`; `PUT /aluno/clube`, `/aluno/pin`; `GET, POST /aluno/token`; `GET /aluno/missoes`, `/aluno/atividade`, `/aluno/progresso`; `PUT /aluno/relatorio`; `PUT, DELETE /aluno/relatorio/imagem`; `GET /aluno/relatorios/{id}/imagem`; `GET, POST /aluno/carreira`; `GET /aluno/carreira/jogos/{id}`, `/clube`, `/mercado`, `/novidades`, `/supercopa`; `POST /aluno/carreira/emprestimos`, `/departamentos/{nome}`, `/mercado/{id}`, `/elenco/{id}/vender`, `/novidades/{aba}`, `/festa` |
 | Público | `GET /saude`; `GET /estatisticas` (configuração do Umami para o navegador) |
-| Colab | `GET /colab/eu`, `/colab/rodada`, `/colab/dados/{nome}`; `POST /colab/dicas/{codigo}`, `/colab/entregas/{codigo}`, com `Authorization: Bearer <token>` |
+| Colab | `GET /colab/eu`, `/colab/rodada`, `/colab/dados/{nome}`, `/colab/carreira`, `/colab/carreira/dados/{nome}`; `POST /colab/dicas/{codigo}`, `/colab/entregas/{codigo}`, `/colab/carreira/scouting`, com `Authorization: Bearer <token>` e, desde a biblioteca 1.2, `X-Missao` |
 
 ## Segurança
 
@@ -299,7 +270,7 @@ Prefixo `/liga-da-turma/api/v1`. Erros vêm como `{"erro": "<codigo>", "detalhes
 - **Entradas:** todo corpo de requisição é validado (campos desconhecidos são recusados, todo texto tem tamanho
   máximo, sem `\u0000` nem NaN). Imagens: até 5 MB, conferidas pelo conteúdo e reconvertidas para WebP (os
   metadados do original são descartados).
-- **Envios:** limites também para entregas do Colab, decisões, relatórios, imagens e cópia dos dados.
+- **Envios:** limites também para entregas do Colab, relatórios, imagens e cópia dos dados.
 - **Cabeçalhos:** CSP restrita (scripts só do próprio site e do Umami), `nosniff`, `X-Frame-Options: DENY`,
   `Referrer-Policy` e `Permissions-Policy`, em `frontend/nginx/cabecalhos.conf`.
 - **Segredos:** só no `.env` da VPS (nunca no Git); o `.env.example` versionado mostra o que preencher.
@@ -316,9 +287,8 @@ As páginas ficam em `frontend/public/legal/` (`privacidade.html` e `termos.html
   (padrão 365, no `.env`), além de sessões e contadores vencidos. Só um processo faz isso de cada vez (trava
   `pg_try_advisory_xact_lock`). Para aplicar na hora:
   `docker compose exec api python -m app.cli limpar`. Se mudar o prazo, mude também o texto da política.
-- **Cópia dos dados:** `GET /aluno/meus-dados` monta um JSON com tudo o que é do aluno, sem gabaritos e sem a
-  qualidade das decisões. Ao criar um dado novo do aluno, inclua-o aí.
-- **Exclusão a pedido:** o professor remove o aluno (aba Alunos), o que apaga entregas, decisões e relatórios. As
+- **Cópia dos dados:** `GET /aluno/meus-dados` monta um JSON com tudo o que é do aluno, sem gabaritos. Ao criar um dado novo do aluno, inclua-o aí.
+- **Exclusão a pedido:** o professor remove o aluno (aba Alunos), o que apaga entregas, relatórios e a carreira. As
   cópias de segurança guardam os dados por mais 14 dias.
 
 ## Estatísticas (Umami)
@@ -329,8 +299,8 @@ Website ID para o `.env` e rode `docker compose up -d`.
 
 - **No navegador** (`frontend/src/estatisticas.js`): o script só é carregado depois do aceite no aviso, e nunca se o
   navegador pede para não rastrear. A escolha fica no `localStorage` com a versão da política (`VERSAO_POLITICA`);
-  aumentar a versão faz todos serem perguntados de novo. O rodapé liga e desliga. Eventos: `liga_criada`,
-  `rodada_aberta` e `rodada_fechada` (com o módulo), `decisao_tomada`, `relatorio_enviado`, `telao_iniciado`.
+  aumentar a versão faz todos serem perguntados de novo. O rodapé liga e desliga. Eventos: `liga_criada` e
+  `relatorio_enviado`.
 - **No servidor** (`backend/app/estatisticas.py`): os envios do Colab não passam pelo navegador, então a API conta
   `tarefa_enviada` e `tarefa_correta` (com o módulo e o código da tarefa) e envia ao Umami em segundo plano, sem o
   IP do aluno.
@@ -339,7 +309,7 @@ Website ID para o `.env` e rode `docker compose up -d`.
 ## Textos (i18n)
 
 Todos os textos da interface ficam em `frontend/src/i18n/pt-BR.json`, acessados por `t('grupo.chave', valores)`.
-Um teste confere se toda chave usada no código existe, e se as falas do narrador do telão batem com `FALAS`. Os
+Um teste confere se toda chave usada no código existe. Os
 enunciados e as dicas das tarefas ficam nos `modulo.yaml`; as mensagens da biblioteca do Colab, em
 `cliente/liga/_api.py`. Para outro idioma, crie `en.json` com as mesmas chaves e escolha o arquivo em
 `frontend/src/i18n/index.js`.

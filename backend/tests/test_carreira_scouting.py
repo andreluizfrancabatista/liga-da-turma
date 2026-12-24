@@ -84,7 +84,7 @@ def test_relatorio_destrava_contratacao_cara(ana_mg, db):
     assert scout(ana_mg, [99999]).json()["erro"] == "alvos_invalidos"
     assert scout(ana_mg, [1], "curto").json()["erro"] == "relatorio_curto"
 
-    caro = next(a for a in mercado.base(db.get(Liga, 1)) if 600_000 < a.valor < 1_000_000)
+    caro = next(a for a in mercado.base(db.get(Liga, 1)) if 600_000 < a.valor < 1_000_000 and a.jogador.id != 2)
     universo = db.get(Universo, 1)
     universo.caixa = 5_000_000
     db.commit()

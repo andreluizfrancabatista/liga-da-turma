@@ -18,9 +18,6 @@ tabelas:
       gols: gols na última temporada
       assistencias: passes que viraram gol na última temporada
 
-decisao:
-  precisa: []
-
 variacoes:
   barra_valor_medio:
     tarefa: t1

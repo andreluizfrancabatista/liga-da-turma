@@ -26,10 +26,6 @@ def gerar(ctx: Contexto) -> Dados:
     return Dados({"negocios": negocios, "candidatos": candidatos})
 
 
-def decisao(dados: Dados) -> list:
-    return []
-
-
 def _n(d: Dados) -> pd.DataFrame:
     return d.tabelas["negocios"]
 

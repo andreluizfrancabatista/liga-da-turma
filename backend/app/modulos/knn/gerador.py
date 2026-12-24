@@ -25,10 +25,6 @@ def gerar(ctx: Contexto) -> Dados:
     return Dados({"observados": observados, "sem_posicao": jovens.drop(columns="posicao").reset_index(drop=True)})
 
 
-def decisao(dados: Dados) -> list:
-    return []
-
-
 def _o(d: Dados) -> pd.DataFrame:
     return d.tabelas["observados"]
 

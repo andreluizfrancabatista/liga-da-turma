@@ -3,7 +3,7 @@ import { api } from '../api.js';
 import { Erro, useAcao, useDados } from '../componentes.jsx';
 import { numero, t } from '../i18n/index.js';
 import { TabelaClassificacao, usePosicoesAnteriores } from '../transmissao.jsx';
-import { Partida, Resultados } from './Campeonato.jsx';
+import { Partida, Resultados } from './Partida.jsx';
 import { SupercopaDoAluno } from './Supercopa.jsx';
 
 function EscolherEstado({ estados, aoEscolher }) {
@@ -111,7 +111,7 @@ function Conteudo({ u, aoMudar }) {
   const clubes = Object.fromEntries(u.clubes.map((c) => [c.id, c]));
   const porJornada = {};
   for (const j of u.jogos) (porJornada[j.jornada] ??= []).push(j);
-  const jornadas = Object.entries(porJornada).map(([n, partidas]) => ({ numero: Number(n), publicada: true, partidas }));
+  const jornadas = Object.entries(porJornada).map(([n, partidas]) => ({ numero: Number(n), partidas }));
   return (
     <>
       <Situacao u={u} />

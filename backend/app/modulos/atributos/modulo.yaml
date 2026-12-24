@@ -23,9 +23,6 @@ tabelas:
       passes_certos: passes que chegaram ao companheiro
       desarmes: bolas roubadas do adversário
 
-decisao:
-  precisa: []
-
 variacoes:
   lider_gols_90:
     tarefa: t1

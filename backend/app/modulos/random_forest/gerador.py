@@ -31,10 +31,6 @@ def gerar(ctx: Contexto) -> Dados:
     )
 
 
-def decisao(dados: Dados) -> list:
-    return []
-
-
 def _a(d: Dados) -> pd.DataFrame:
     return d.tabelas["acompanhados"]
 

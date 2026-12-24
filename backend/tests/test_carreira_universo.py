@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 from app.carreira import universo as carreira
 from app.modelos import ClubeCarreira, FaseCarreira, Jogador, JogoCarreira, Universo
 from tests import test_atividades
-from tests.test_atividades import TEXTO, Aluno, abrir, fechar_e_publicar, gabarito
+from tests.test_atividades import TEXTO, Aluno, abrir, encerrar, gabarito
 
 # As mesmas fixtures dos testes de atividades (liga com 4 vagas, Ana já dentro e a liga ativa)
 liga = test_atividades.liga
@@ -32,7 +32,7 @@ def entregar_missao(prof, liga, aluno, db, numero, *, certas=True, relatorio=Fal
     if relatorio:
         assert aluno.web.put("aluno/relatorio", json={"texto": TEXTO}).status_code == 200
     if publicar:
-        fechar_e_publicar(prof, liga, numero)
+        encerrar(prof, liga, numero)
     return codigos
 
 
@@ -96,13 +96,11 @@ def test_posicao_segue_o_aproveitamento(prof, liga, ana_mg, db):
     assert all(linha["jogos"] == 2 for linha in u["tabela"])
 
 
-def test_jogos_do_aluno_tem_o_que_o_telao_mostra(prof, liga, ana_mg, db):
+def test_jogos_do_aluno_tem_lances_e_numeros(prof, liga, ana_mg, db):
     entregar_missao(prof, liga, ana_mg, db, 1)
     jogos = db.scalars(select(JogoCarreira).join(FaseCarreira).where(FaseCarreira.numero == 1)).all()
     do_aluno = [j for j in jogos if 0 in (j.mandante, j.visitante)]
     assert len(jogos) == 8 and len(do_aluno) == 2
-    passada = db.scalars(select(JogoCarreira).join(FaseCarreira).where(FaseCarreira.numero == 0)).all()
-    assert len(passada) == 30 and all(j.eventos for j in passada)  # a temporada passada, só como dados
     for j in do_aluno:
         gols = [e for e in j.eventos if e["tipo"] == "finalizacao" and e["resultado"] == "gol"]
         assert len(gols) == j.gols_mandante + j.gols_visitante
@@ -183,7 +181,7 @@ def test_nomes_dos_bots_variados():
 def test_niveis_na_escala_da_carreira(prof):
     from tests.test_atividades import Aluno
 
-    liga = prof.post("ligas", json={"nome": "Carreira", "configuracoes": {"modo": "carreira", "tamanho": 28}}).json()
+    liga = prof.post("ligas", json={"nome": "Carreira", "configuracoes": {"tamanho": 28}}).json()
     ana = Aluno(liga["codigo"])
     p = ana.web.get("aluno/progresso").json()
     assert [n["a_partir"] for n in p["niveis"]] == [0, 20, 40, 60, 90]

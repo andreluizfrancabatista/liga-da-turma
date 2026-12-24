@@ -12,9 +12,6 @@ tabelas:
       valor: valor de mercado em reais
       gols: gols na última temporada
 
-decisao:
-  precisa: []
-
 variacoes:
   quantos_por_posicao:
     tarefa: t1

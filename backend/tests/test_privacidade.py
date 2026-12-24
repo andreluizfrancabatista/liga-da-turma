@@ -15,7 +15,7 @@ from tests.test_atividades import TEXTO, Aluno, abrir, gabarito, liga  # noqa: F
 
 
 def test_aluno_baixa_uma_copia_dos_proprios_dados(prof, liga, db):  # noqa: F811
-    ana = Aluno(liga["codigo"])
+    ana = Aluno(liga["codigo"], estado="MG")
     prof.post(f"{liga['url']}/ativar")
     abrir(prof, liga)
     ana.colab.get("colab/rodada")
@@ -25,7 +25,7 @@ def test_aluno_baixa_uma_copia_dos_proprios_dados(prof, liga, db):  # noqa: F811
     assert r.status_code == 200 and "attachment" in r.headers["content-disposition"]
     copia = json.loads(r.text)
     assert copia["aluno"]["nome"] == "Ana Souza" and copia["clube"]["nome"] == "Trovão Azul"
-    [rodada] = copia["rodadas"]
+    [rodada] = copia["missoes"]
     assert rodada["relatorio"]["texto"] == TEXTO
     assert [len(t["envios"]) for t in rodada["tarefas"]] == [1, 0, 0]
     for proibido in ("gabarito", "aceitos", "qualidade", "pin_hash", "274915"):
@@ -63,7 +63,7 @@ def test_estatisticas_desligadas_sem_website_id(prof, liga, db, monkeypatch):  #
     assert navegador().get("estatisticas").json() == {"website_id": None}
     enviados = []
     monkeypatch.setattr(estatisticas, "_enviar", enviados.append)
-    ana = Aluno(liga["codigo"])
+    ana = Aluno(liga["codigo"], estado="MG")
     prof.post(f"{liga['url']}/ativar")
     abrir(prof, liga)
     ana.colab.get("colab/rodada")
@@ -75,7 +75,7 @@ def test_estatisticas_do_colab_sem_dado_pessoal(prof, liga, db, monkeypatch):  #
     monkeypatch.setattr(obter_config(), "umami_website_id", "00000000-0000-0000-0000-000000000000")
     enviados = []
     monkeypatch.setattr(estatisticas._fila, "submit", lambda _f, corpo: enviados.append(corpo))
-    ana = Aluno(liga["codigo"])
+    ana = Aluno(liga["codigo"], estado="MG")
     prof.post(f"{liga['url']}/ativar")
     abrir(prof, liga)
     ana.colab.get("colab/rodada")

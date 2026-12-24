@@ -34,7 +34,7 @@ from app.modelos import (
 from app.rotas import saidas
 from app.rotas.saidas import responder_imagem
 from app.seguranca import agora, conferir_hash, criar_sessao, encerrar_sessao, gerar_hash
-from app.servicos import campeonato, exportacao, ligas, nomes, pins
+from app.servicos import exportacao, ligas, nomes, pins
 
 rotas = APIRouter()
 
@@ -165,78 +165,7 @@ def exportar(liga: LigaLeitura, db: Banco) -> Response:
     )
 
 
-# ------------------------------------------------------------ rodadas e campeonato
-@rotas.get("/ligas/{liga_id}/rodadas")
-def ver_rodadas(liga: LigaLeitura, db: Banco) -> s.PainelRodadas:
-    return saidas.painel_rodadas(db, liga)
-
-
-@rotas.post("/ligas/{liga_id}/rodadas", status_code=201)
-def abrir_rodada(dados: s.AbrirRodada, liga: LigaAlteracao, db: Banco) -> s.PainelRodadas:
-    campeonato.abrir_rodada(db, liga, dados.modulo, dados.com_sujeira, dados.jornadas)
-    db.commit()
-    return saidas.painel_rodadas(db, liga)
-
-
-# As ações valem para a única rodada em andamento. O número na URL evita agir sobre outra rodada
-# por causa de uma aba antiga ou de um clique repetido.
-def _conferir(db: Banco, liga: Liga, numero: int) -> None:
-    atual = campeonato.rodada_em_andamento(db, liga)
-    if liga.status is not StatusLiga.ATIVA or atual is None or atual.numero != numero:
-        raise ErroApi("sem_rodada")
-
-
-@rotas.post("/ligas/{liga_id}/rodadas/{numero}/fechar")
-def fechar_rodada(numero: int, dados: s.FecharRodada, liga: LigaAlteracao, db: Banco) -> s.PainelRodadas:
-    _conferir(db, liga, numero)
-    campeonato.fechar_rodada(db, liga, dados.jornadas)
-    db.flush()
-    carreira.processar_liga(db, liga)  # missão fechada: relatório que não veio passa a contar zero
-    db.commit()
-    return saidas.painel_rodadas(db, liga)
-
-
-@rotas.post("/ligas/{liga_id}/rodadas/{numero}/publicar")
-def publicar_rodada(numero: int, liga: LigaAlteracao, db: Banco) -> s.PainelRodadas:
-    _conferir(db, liga, numero)
-    campeonato.publicar_rodada(db, liga)
-    db.commit()
-    return saidas.painel_rodadas(db, liga)
-
-
-@rotas.delete("/ligas/{liga_id}/rodadas/{numero}")
-def cancelar_rodada(numero: int, liga: LigaAlteracao, db: Banco) -> s.PainelRodadas:
-    _conferir(db, liga, numero)
-    campeonato.cancelar_rodada(db, liga)
-    db.commit()
-    return saidas.painel_rodadas(db, liga)
-
-
-@rotas.get("/ligas/{liga_id}/campeonato")
-def ver_campeonato(liga: LigaLeitura, db: Banco) -> s.CampeonatoSaida:
-    """Inclui os resultados ainda não publicados para a turma."""
-    return saidas.tabela_e_jornadas(db, liga, so_publicadas=False)
-
-
-@rotas.get("/ligas/{liga_id}/telao")
-def ver_telao(liga: LigaLeitura, db: Banco) -> s.TelaoSaida:
-    return saidas.telao(db, liga)
-
-
-@rotas.get("/ligas/{liga_id}/partidas/{partida_id}")
-def ver_partida(partida_id: int, liga: LigaLeitura, db: Banco) -> s.PartidaSaida:
-    return saidas.partida(db, liga, campeonato.buscar_partida(db, liga, partida_id, so_publicadas=False))
-
-
-# ------------------------------------------------------------ entregas, relatórios e XP
-@rotas.get("/ligas/{liga_id}/rodadas/{numero}/entregas")
-def ver_entregas(numero: int, liga: LigaLeitura, db: Banco) -> s.AcompanhamentoSaida:
-    rodada = db.scalar(select(Rodada).where(Rodada.liga_id == liga.id, Rodada.numero == numero))
-    if rodada is None:
-        raise ErroApi("nao_encontrado")
-    return saidas.acompanhamento(db, liga, rodada)
-
-
+# ------------------------------------------------------------ relatórios
 @rotas.get("/ligas/{liga_id}/relatorios")
 def ver_relatorios(liga: LigaLeitura, db: Banco) -> list[s.RelatorioParaCorrigir]:
     return saidas.relatorios(db, liga)
@@ -345,11 +274,6 @@ def desfazer_nivel(nome: str, aluno: AlunoAlteracao, db: Banco) -> dict:
     return ver_clube_do_aluno(aluno, db)
 
 
-@rotas.get("/ligas/{liga_id}/xp")
-def ver_xp(liga: LigaLeitura, db: Banco) -> s.XpDaLiga:
-    return saidas.xp_da_liga(db, liga)
-
-
 # ------------------------------------------------------------ alunos
 def _liga_editavel(aluno) -> Liga:
     ligas.exigir_status(aluno.clube.liga, StatusLiga.PREPARACAO, StatusLiga.ATIVA, StatusLiga.ENCERRADA)
@@ -389,7 +313,7 @@ def remover_aluno(aluno: AlunoAlteracao, db: Banco) -> s.LigaDetalhe:
     return saidas.liga_detalhe(liga)
 
 
-# ------------------------------------------------------------ modo carreira: missões
+# ------------------------------------------------------------ missões
 def _painel_missoes(db: Banco, liga: Liga) -> dict:
     entregas = dict(
         db.execute(

@@ -1,4 +1,4 @@
-"""Dados das missões do modo carreira: uma amostra da base de jogadores para cada aluno.
+"""Dados das missões: uma amostra da base de jogadores para cada aluno.
 
 Cada pacote recebe de 400 a 600 jogadores sorteados da base da turma. Assim os colegas não trocam
 respostas, e os números continuam sendo os do mercado do jogo. A camada verdadeira (nota, potencial e

@@ -1,21 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, BASE_API } from '../api.js';
-import { Abas, Campo, Copiar, Erro, Escudo, Feito, Janela, Pagina, useAcao, useDados } from '../componentes.jsx';
+import { Abas, Campo, Copiar, Erro, Escudo, Feito, Janela, Pagina, useAcao } from '../componentes.jsx';
 import { data, t } from '../i18n/index.js';
-import { Acompanhamento, Relatorios, Xp } from './Avaliacao.jsx';
-import Campeonato from './Campeonato.jsx';
 import { CamposConfiguracao, lerConfiguracao } from './Ligas.jsx';
 import { Carreiras, Emprestimos, PainelMissoes } from './MissoesProfessor.jsx';
-import Rodadas from './Rodadas.jsx';
+import { Relatorios } from './Relatorios.jsx';
 import { SupercopaDoProfessor } from './Supercopa.jsx';
 
 function Configuracoes({ liga, aoMudar }) {
   const { ocupado, erro, executar } = useAcao();
   const [salvo, setSalvo] = useState(false);
-  const preparando = liga.status === 'preparacao';
-  const carreira = liga.configuracoes?.modo === 'carreira';
-  const editavel = carreira ? ['preparacao', 'ativa'].includes(liga.status) : preparando;
+  const editavel = ['preparacao', 'ativa'].includes(liga.status);
   const enviar = (evento) => {
     evento.preventDefault();
     const { nome, ...campos } = Object.fromEntries(new FormData(evento.currentTarget));
@@ -29,7 +25,7 @@ function Configuracoes({ liga, aoMudar }) {
     <form className="painel" onSubmit={enviar}>
         <h2>{t('liga.configuracoes')}</h2>
         <Campo name="nome" rotulo={t('ligas.nome')} defaultValue={liga.nome} minLength={3} maxLength={100} />
-        {editavel && <CamposConfiguracao valores={liga.configuracoes} carreira={carreira} />}
+        {editavel && <CamposConfiguracao valores={liga.configuracoes} />}
         <Erro>{erro}</Erro>
         {salvo && <Feito>{t('geral.salvo')}</Feito>}
         <button disabled={ocupado}>{t('geral.salvar')}</button>
@@ -65,17 +61,15 @@ function Alunos({ liga, abrir }) {
   );
 }
 
-const ABAS = ['rodada', 'campeonato', 'relatorios', 'xp', 'alunos', 'configuracoes'];
-const ABAS_CARREIRA = ['missoes', 'carreiras', 'relatorios', 'alunos', 'configuracoes'];
+const ABAS = ['missoes', 'carreiras', 'relatorios', 'alunos', 'configuracoes'];
 
 export default function Liga() {
   const { id } = useParams();
   const navegar = useNavigate();
   const [liga, setLiga] = useState(null);
   const [janela, setJanela] = useState(null);
-  const [aba, setAba] = useState('rodada');
+  const [aba, setAba] = useState(ABAS[0]);
   const { erro, setErro } = useAcao();
-  const { dados: painel, setDados: setPainel } = useDados(`ligas/${id}/rodadas`, { versao: liga?.status });
   useEffect(() => {
     setLiga(null);
     api('GET', `ligas/${id}`).then(setLiga, (e) =>
@@ -102,7 +96,7 @@ export default function Liga() {
       aoConfirmar={mudar('POST', `${url}/${nome}`)} aoFechar={fechar} />
   );
   const janelas = {
-    ativar: () => simples('ativar', false, t(liga.configuracoes?.modo === 'carreira' ? 'liga.ativar_confirma_carreira' : 'liga.ativar_confirma')),
+    ativar: () => simples('ativar'),
     encerrar: () => simples('encerrar'),
     arquivar: () => simples('arquivar'),
     codigo: () => (
@@ -163,8 +157,6 @@ export default function Liga() {
     ),
   };
   const aberta = ['preparacao', 'ativa'].includes(liga.status);
-  const abas = liga.configuracoes?.modo === 'carreira' ? ABAS_CARREIRA : ABAS;
-  const abaAtual = abas.includes(aba) ? aba : abas[0];
   const arquivada = liga.status === 'arquivada';
 
   return (
@@ -188,31 +180,17 @@ export default function Liga() {
           </div>
         </section>
       )}
-      <Abas opcoes={abas} atual={abaAtual} aoMudar={setAba} prefixo="liga.abas" />
-      {abaAtual === 'missoes' && <PainelMissoes liga={liga} />}
-      {abaAtual === 'carreiras' && <><Emprestimos liga={liga} /><Carreiras liga={liga} /><SupercopaDoProfessor liga={liga} /></>}
-      {abaAtual === 'rodada' && painel && (
-        <>
-          <Rodadas liga={liga} painel={painel} aoMudar={setPainel} />
-          {painel.em_andamento && <Acompanhamento key={painel.em_andamento.id} liga={liga} rodada={painel.em_andamento} />}
-        </>
-      )}
-      {abaAtual === 'campeonato' && painel && (
-        <Campeonato base={url} versao={`${painel.em_andamento?.id}-${painel.em_andamento?.status}-${painel.historico.length}`} />
-      )}
-      {abaAtual === 'relatorios' && <Relatorios liga={liga} />}
-      {abaAtual === 'xp' && painel && <Xp liga={liga} modulos={painel.modulos} aoMudar={setLiga} />}
-      {abaAtual === 'alunos' && (
+      <Abas opcoes={ABAS} atual={aba} aoMudar={setAba} prefixo="liga.abas" />
+      {aba === 'missoes' && <PainelMissoes liga={liga} />}
+      {aba === 'carreiras' && <><Emprestimos liga={liga} /><Carreiras liga={liga} /><SupercopaDoProfessor liga={liga} /></>}
+      {aba === 'relatorios' && <Relatorios liga={liga} />}
+      {aba === 'alunos' && (
           <section className="painel">
             <h2>{t('alunos.titulo', { total: liga.total_alunos })}</h2>
             <Alunos liga={liga} abrir={abrir} />
-            <details>
-              <summary>{t('alunos.bots', { total: liga.bots.length })}</summary>
-              <ul className="clubes">{liga.bots.map((c) => <li key={c.id}><Escudo clube={c} /> {c.nome}</li>)}</ul>
-            </details>
           </section>
       )}
-      {abaAtual === 'configuracoes' && (
+      {aba === 'configuracoes' && (
         <>
           {!arquivada && <Configuracoes key={`${liga.id}-${liga.status}`} liga={liga} aoMudar={setLiga} />}
           <section className="painel">
