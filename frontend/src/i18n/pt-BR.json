@@ -82,7 +82,8 @@
       "gestao": "Gestão",
       "mercado": "Mercado",
       "clube": "Meu clube",
-      "missoes": "Missões"
+      "missoes": "Missões",
+      "como": "Como funciona"
     },
     "xp": "{xp} XP, {nivel}",
     "proximo_nivel": "Faltam {falta} XP para {nivel}.",
@@ -369,7 +370,7 @@
     "tentando_um": "Ainda não acertou (1 envio)",
     "concluida": "Concluída",
     "relatorio": "Relatório ao técnico",
-    "relatorio_texto": "Explique ao técnico o que você descobriu e o que recomenda, em poucas linhas e sem jargão.",
+    "relatorio_texto": "Explique ao técnico o que você descobriu e o que recomenda, em poucas linhas e sem jargão. Não copie e cole o seu código aqui.",
     "relatorio_rotulo": "Seu relatório",
     "contador": "{total} de 1200 caracteres",
     "enviar_relatorio": "Enviar relatório",
@@ -386,7 +387,18 @@
     "reais": "R$",
     "dinheiro_relatorio": "Relatório ao técnico (corrigido pelo professor)",
     "dinheiro_entrega": "Entrega da missão completa (todas as tarefas enviadas)",
-    "a_receber": "{valor} ao completar"
+    "a_receber": "{valor} ao completar",
+    "imagem_conduta": "Envie só gráficos da sua análise. Quem enviar imagens com conteúdo impróprio estará sujeito às sanções administrativas previstas no Regulamento Discente do IFTM.",
+    "como_ganha": {
+      "titulo": "Como a missão paga o clube",
+      "abrir": "Como eu ganho dinheiro nesta missão?",
+      "entrega": "Entrega: {valor} quando todas as tarefas da missão tiverem pelo menos um envio (certo ou errado).",
+      "qualidade": "Qualidade: até R$ 400 mil, divididos entre as tarefas e o relatório na mesma proporção do XP de cada um.",
+      "tarefa": "Cada tarefa paga o valor dela quando está certa. Errada ou sem envio, paga R$ 0. Nas previsões, paga conforme o desempenho do seu modelo.",
+      "relatorio": "O relatório paga conforme a nota que o professor der (0 a 3). Sem correção, ainda não paga.",
+      "atraso": "Missão completada depois que o prazo encerra paga metade, na entrega e na qualidade.",
+      "reenvio": "Errar não tira dinheiro: um reenvio melhor paga a diferença, e nada é cobrado de volta. O dinheiro nunca muda o XP."
+    }
   },
   "relatorios": {
     "titulo": "Relatórios ao técnico",
@@ -748,5 +760,60 @@
     "a_partir": "A partir de {xp} XP",
     "voce": "Você está aqui",
     "ver": "Ver os níveis"
+  },
+  "como": {
+    "clube": {
+      "titulo": "O seu clube, o seu estadual",
+      "texto": "Você é o cientista de dados e o gestor de um clube fictício. Ele disputa o estadual do estado que você escolheu, contra 21 clubes do jogo, e começa pequeno, na Série C.",
+      "regra": "Ninguém disputa pontos com você: cada aluno tem o próprio estadual. Os colegas só se encontram no fim, na Supercopa."
+    },
+    "missao": {
+      "titulo": "Uma missão por vez",
+      "texto": "O semestre tem 15 missões, liberadas pelo professor. Cada uma segue três passos:",
+      "tarefas": "Tarefas no Colab",
+      "tarefas_texto": "Resolva t1, t2 e t3 com os dados do mercado e envie com liga.enviar. A correção sai na hora.",
+      "relatorio": "Relatório ao técnico",
+      "relatorio_texto": "Na aba Missões, conte com as suas palavras o que descobriu e o que recomenda.",
+      "rodadas": "Rodadas do estadual",
+      "rodadas_texto": "Quando o professor corrige o relatório, o seu estadual joga 2 ou 3 rodadas. Veja na aba Carreira.",
+      "prazo": "Missão completada depois do prazo ainda vale o XP inteiro, mas paga metade do dinheiro."
+    },
+    "xp": {
+      "titulo": "XP é a sua nota",
+      "texto": "O semestre vale 100 XP, e a nota é o XP dividido por 10. Tarefas e relatórios dão XP; dinheiro e resultados em campo, nunca.",
+      "a_partir": "a partir de {xp} XP",
+      "aprovacao": "Com 60 XP ou mais você é aprovado e entra na Supercopa."
+    },
+    "tabela": {
+      "titulo": "A posição vem do XP",
+      "texto": "A sua posição na tabela segue o aproveitamento do XP das missões já jogadas. O elenco decide os placares e quem marca, não a posição.",
+      "aproveitamento": "Posição",
+      "minimo": "Aproveitamento mínimo",
+      "divisoes": "Divisões, da mais baixa para a mais alta",
+      "serie_c": "Série C",
+      "serie_b": "Série B",
+      "serie_a": "Série A",
+      "acesso": "O semestre tem 3 fases de 5 missões. Em cada fase, os 4 primeiros sobem de divisão."
+    },
+    "dinheiro": {
+      "titulo": "Dinheiro e gestão",
+      "missao": "Cada missão paga a entrega e a qualidade (até R$ 1 milhão). Cada rodada rende bilheteria e cobra os salários.",
+      "gestao": "Na aba Gestão, melhore os seis departamentos, como o estádio, o scouting e o centro de treinamento.",
+      "mercado": "No Mercado, contrate e venda jogadores. Contratações acima de R$ 500 mil pedem um relatório de scouting enviado pelo Colab.",
+      "banco": "Faltou dinheiro? Peça um empréstimo ao banco (o professor) com uma boa justificativa.",
+      "separados": "XP e dinheiro são separados: gastar bem ou mal nunca muda a sua nota."
+    },
+    "fim": {
+      "titulo": "Fim do semestre",
+      "texto": "A missão 15 é a festa da torcida, sem XP. Depois, o professor homologa o semestre: a nota fica definitiva e as últimas rodadas são jogadas.",
+      "supercopa": "Os aprovados disputam a Supercopa, um mata-mata sorteado em que mais XP dá mais chance de vencer."
+    },
+    "regras": {
+      "titulo": "Regras de ouro",
+      "errar": "Errar não tira nada: vale a sua melhor entrega e você pode reenviar quantas vezes precisar.",
+      "token": "O token do Colab é só seu. Se vazar, gere outro na aba Missões.",
+      "relatorio": "Relatório é texto seu, sem código colado. Gráficos, só da sua análise.",
+      "ficticio": "Tudo é fictício: clubes, jogadores e cidades."
+    }
   }
 }

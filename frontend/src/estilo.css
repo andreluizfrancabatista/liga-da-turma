@@ -388,7 +388,7 @@ td .etiqueta { margin-left: .4rem; }
 
 /* Janela dos níveis de XP */
 .link-niveis { all: unset; cursor: pointer; color: #cfd8e6; font-size: .85rem; text-decoration: underline dotted; text-underline-offset: 3px; }
-.link-niveis:hover, .link-niveis:focus-visible { color: var(--amarelo); outline: none; }
+.link-niveis:hover, .link-niveis:focus-visible { color: var(--amarelo); background: none; outline: none; }
 .lista-niveis { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
 .lista-niveis li { display: flex; align-items: center; gap: .9rem; padding: .5rem .75rem; border: 1px solid #d8deea; opacity: .6; }
 .lista-niveis li.alcancado { opacity: .9; }
@@ -419,3 +419,30 @@ td .etiqueta { margin-left: .4rem; }
 img.espelhada { transform: scaleX(-1); }
 tfoot td { font-size: .9rem; color: #5b6474; border-top: 1px solid #d8deea; }
 .plano-missoes td:nth-child(2) { white-space: nowrap; }
+
+/* ------------------------------------------------------------ missão: dinheiro e avisos do relatório */
+.como-ganha { margin: 0; padding-left: 1.2rem; display: grid; gap: .45rem; }
+.campo small.aviso-conduta { display: block; margin-top: .3rem; color: var(--vermelho, #b3261e); font-weight: 600; }
+td.numero button.link { font-variant-numeric: tabular-nums; }
+
+/* ------------------------------------------------------------ como funciona */
+.como { display: grid; gap: 1rem; }
+.como-bloco h2 { display: flex; align-items: center; gap: .5rem; }
+.como-passos { list-style: none; margin: .8rem 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .8rem; }
+.como-passos li { position: relative; display: grid; justify-items: center; text-align: center; gap: .3rem; padding: 1rem .8rem; background: #f3f6fb; border-top: 4px solid var(--azul); }
+.como-passos li + li::before { content: '→'; position: absolute; left: -.75rem; top: 2.2rem; color: var(--azul); font-weight: 700; }
+.como-passos .icone { width: 3rem; height: 3rem; }
+.como-passo-numero { position: absolute; top: .4rem; left: .6rem; font-family: var(--condensada); font-size: 1.4rem; color: var(--azul); }
+.como-niveis { list-style: none; margin: .8rem 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .6rem; }
+.como-niveis li { display: grid; justify-items: center; text-align: center; gap: .2rem; padding: .6rem; background: #f3f6fb; }
+.como-niveis li.aprovacao { outline: 3px solid var(--amarelo); }
+.como-niveis img { width: 4rem; height: 4rem; object-fit: contain; }
+.como-faixas { margin: .6rem 0; }
+.como-divisoes { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; margin: .8rem 0 .4rem; }
+.como-divisoes span { padding: .4rem 1rem; background: var(--azul); color: #fff; font-family: var(--condensada); text-transform: uppercase; }
+.como-divisoes span.topo { background: var(--amarelo); color: var(--noite); }
+.como-divisoes i { font-style: normal; font-weight: 700; color: var(--azul); }
+.como-lista { margin: 0; padding-left: 1.2rem; display: grid; gap: .4rem; }
+.como-foto { width: 100%; max-width: 22rem; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+@media (max-width: 40rem) { .como-passos li + li::before { display: none; } }
+.com-personagem > img.como-foto { max-width: 16rem; max-height: 9rem; }

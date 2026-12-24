@@ -4,7 +4,14 @@ Usa as mesmas constantes e funções do jogo (preços, salários, bilheteria, de
 sem banco de dados: cada missão paga a entrega e a qualidade, joga a rodada (bilheteria menos salários) e o
 "aluno" toma as decisões do seu perfil antes da missão seguinte.
 
-Uso (dentro do container da API): python scripts/calibrar_economia.py
+Uso (dentro do container da API): python scripts/calibrar_economia.py [sementes] [opções]
+
+Opções para testar outros valores sem mexer no jogo:
+  --salario 0.03            salário por missão, como fração do valor
+  --preco 1.5               multiplica o valor de todos os jogadores (compra, venda e salário)
+  --bilheteria 60,110,...   bilheteria por missão de cada nível do estádio, em milhares
+  --bots-seguem 3           bots da fase com força = máx(força da divisão, força do aluno - 3)
+  --proposta                atalho antigo: salário 4% e bilheteria 100,250,450,700,1000
 """
 
 import sys
@@ -18,9 +25,20 @@ from app.carreira.universo import FORCA_BOTS, FORCA_INICIAL
 from app.simulacao.sementes import derivar, gerador
 
 MISSOES = 15
+
+
+def _opcao(nome, padrao):
+    return sys.argv[sys.argv.index(nome) + 1] if nome in sys.argv else padrao
+
+
 PROPOSTA = "--proposta" in sys.argv
-SALARIO = 0.04 if PROPOSTA else jogadores.SALARIO
-BILHETERIA = {1: 100_000, 2: 250_000, 3: 450_000, 4: 700_000, 5: 1_000_000} if PROPOSTA else economia.BILHETERIA
+SALARIO = float(_opcao("--salario", 0.04 if PROPOSTA else jogadores.SALARIO))
+PRECO = float(_opcao("--preco", 1.0))
+_bilheteria = _opcao("--bilheteria", "100,250,450,700,1000" if PROPOSTA else None)
+BILHETERIA = (
+    {n: int(v) * 1000 for n, v in enumerate(_bilheteria.split(","), start=1)} if _bilheteria else economia.BILHETERIA
+)
+BOTS_SEGUEM = float(_opcao("--bots-seguem", -1))  # negativo: bots com a força fixa da divisão
 DIVISAO_POR_FASE = ("C", "B", "A")
 
 
@@ -44,7 +62,7 @@ def clube_inicial(semente: str) -> Clube:
     elenco = []
     for r in economia.elenco_inicial(rng, 0, FORCA_INICIAL):
         r.fora_por = 0
-        elenco.append((economia.jogadores_dataclass(r), r.valor, round(r.valor * SALARIO, -2), r.idade))
+        elenco.append((economia.jogadores_dataclass(r), r.valor * PRECO, round(r.valor * PRECO * SALARIO, -2), r.idade))
     return Clube(elenco)
 
 
@@ -72,16 +90,18 @@ def contratar_melhor(c: Clube, base: list, reserva: int, teto: int | None = None
     atual = forca_time([j for j, *_ in c.elenco])
     melhor, ganho = None, 0.05
     for a in base:
-        if a.valor > disponivel or a.jogador.id in meus:
+        valor = a.valor * PRECO
+        if valor > disponivel or a.jogador.id in meus:
             continue
         novo = forca_time([j for j, *_ in c.elenco] + [a.jogador]) - atual
-        if novo / max(a.valor, 1) * 1e6 > ganho:  # ganho de força por milhão
-            melhor, ganho = a, novo / max(a.valor, 1) * 1e6
+        if novo / max(valor, 1) * 1e6 > ganho:  # ganho de força por milhão
+            melhor, ganho = a, novo / max(valor, 1) * 1e6
     if melhor is None:
         return False
-    c.caixa -= melhor.valor
-    c.gastos["jogadores"] += melhor.valor
-    c.elenco.append((melhor.jogador, melhor.valor, round(melhor.valor * SALARIO, -2), melhor.jogador.idade))
+    valor = melhor.valor * PRECO
+    c.caixa -= valor
+    c.gastos["jogadores"] += valor
+    c.elenco.append((melhor.jogador, valor, round(valor * SALARIO, -2), melhor.jogador.idade))
     # Elenco cheio de reservas caros: vende o reserva mais caro que não é titular (metade do valor)
     if len(c.elenco) > 24:
         onze = {j.id for j in titulares([j for j, *_ in c.elenco])}
@@ -130,8 +150,9 @@ def simular(perfil: str, qualidade: float, atrasos: float, semente: int) -> list
         c.gastos["salarios"] += folha
         c.negativo += c.caixa < 0
         divisao = DIVISAO_POR_FASE[(m - 1) // 5]
+        bot = FORCA_BOTS[divisao] if BOTS_SEGUEM < 0 else max(FORCA_BOTS[divisao], c.forca() - BOTS_SEGUEM)
         linhas.append(
-            {"missao": m, "caixa": c.caixa, "forca": c.forca(), "folha": folha, "bot": FORCA_BOTS[divisao],
+            {"missao": m, "caixa": c.caixa, "forca": c.forca(), "folha": folha, "bot": bot,
              "elenco": len(c.elenco), "deps": dict(c.deps), "gastos": dict(c.gastos), "negativo": c.negativo}
         )  # fmt: skip
     return linhas
@@ -142,9 +163,10 @@ def mi(v: float) -> str:
 
 
 def main() -> None:
-    numeros = [a for a in sys.argv[1:] if a.isdigit()]
+    numeros = sys.argv[1:2] if len(sys.argv) > 1 and sys.argv[1].isdigit() else []
     sementes = range(int(numeros[0]) if numeros else 3)
     cenarios = [(p, 1.0, 0.0) for p in PERFIS] + [("contratador (sempre compra)", 0.6, 0.3), ("equilibrado", 0.6, 0.3)]
+    print(f"Salário {SALARIO:.0%}, preços x{PRECO}, bilheteria {list(BILHETERIA.values())}, bots seguem: {BOTS_SEGUEM}")
     print("Valores em R$ milhões. Força: média dos titulares (+ bônus da análise). Bots: C 42, B 48, A 54.\n")
     for perfil, qualidade, atrasos in cenarios:
         resultados = [simular(perfil, qualidade, atrasos, s) for s in sementes]
@@ -156,7 +178,7 @@ def main() -> None:
             forca = np.mean([x["forca"] for x in linhas])
             folha = np.mean([x["folha"] for x in linhas])
             elenco = np.mean([x["elenco"] for x in linhas])
-            bot = linhas[0]["bot"]
+            bot = np.mean([x["bot"] for x in linhas])
             print(f"   {m:2d}   | {mi(caixa)} | {forca:5.1f} ({bot:.0f})  |    {mi(folha)}    | {elenco:4.1f}")
         fim = [r[-1] for r in resultados]
         g = {k: np.mean([x["gastos"][k] for x in fim]) for k in fim[0]["gastos"]}

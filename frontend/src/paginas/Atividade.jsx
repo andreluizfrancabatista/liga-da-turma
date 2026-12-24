@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api, BASE_API, linkColab } from '../api.js';
 import { Arte } from '../arte.jsx';
-import { Erro, Feito, useAcao } from '../componentes.jsx';
+import { Erro, Feito, Janela, useAcao } from '../componentes.jsx';
 import { registrar } from '../estatisticas.js';
 import { numero, t } from '../i18n/index.js';
 
@@ -17,8 +17,30 @@ function Icone({ nome }) {
 
 const reais = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
 
+/** Como o dinheiro da missão é calculado, em poucas linhas. */
+function ComoGanha({ dinheiro, aoFechar }) {
+  return (
+    <Janela titulo={t('atividade.como_ganha.titulo')} aoFechar={aoFechar}>
+      <ul className="como-ganha">
+        <li>{t('atividade.como_ganha.entrega', { valor: reais.format(dinheiro.entrega) })}</li>
+        <li>{t('atividade.como_ganha.qualidade')}</li>
+        <li>{t('atividade.como_ganha.tarefa')}</li>
+        <li>{t('atividade.como_ganha.relatorio')}</li>
+        <li>{t('atividade.como_ganha.atraso')}</li>
+        <li>{t('atividade.como_ganha.reenvio')}</li>
+      </ul>
+    </Janela>
+  );
+}
+
 export function Tarefas({ atividade }) {
   const { dinheiro } = atividade;
+  const [explicar, setExplicar] = useState(false);
+  const valor = (obtido, maximo) => (
+    <button type="button" className="link" onClick={() => setExplicar(true)} title={t('atividade.como_ganha.titulo')}>
+      {t('atividade.de', { xp: reais.format(obtido), maximo: reais.format(maximo) })}
+    </button>
+  );
   return (
     <section className="painel">
       <h2><Icone nome="tarefa" />{t('atividade.tarefas')}</h2>
@@ -46,7 +68,7 @@ export function Tarefas({ atividade }) {
               <td><code>{tarefa.codigo}</code> {tarefa.titulo}</td>
               <td><span className={`etiqueta ${tarefa.concluida ? 'ativa' : tarefa.tentativas ? 'destaque' : ''}`}>{situacao(tarefa)}</span></td>
               <td className="numero">{t('atividade.de', { xp: numero(tarefa.xp), maximo: numero(tarefa.xp_maximo) })}</td>
-              {dinheiro && <td className="numero">{t('atividade.de', { xp: reais.format(tarefa.reais), maximo: reais.format(tarefa.reais_maximo) })}</td>}
+              {dinheiro && <td className="numero">{valor(tarefa.reais, tarefa.reais_maximo)}</td>}
             </tr>
           ))}
         </tbody>
@@ -54,7 +76,7 @@ export function Tarefas({ atividade }) {
           <tfoot>
             <tr>
               <td colSpan={3}>{t('atividade.dinheiro_relatorio')}</td>
-              <td className="numero">{t('atividade.de', { xp: reais.format(dinheiro.relatorio), maximo: reais.format(dinheiro.relatorio_maximo) })}</td>
+              <td className="numero">{valor(dinheiro.relatorio, dinheiro.relatorio_maximo)}</td>
             </tr>
             <tr>
               <td colSpan={3}>{t('atividade.dinheiro_entrega')}</td>
@@ -63,6 +85,8 @@ export function Tarefas({ atividade }) {
           </tfoot>
         )}
       </table>
+      {dinheiro && <p><button type="button" className="link" onClick={() => setExplicar(true)}>{t('atividade.como_ganha.abrir')}</button></p>}
+      {explicar && <ComoGanha dinheiro={dinheiro} aoFechar={() => setExplicar(false)} />}
     </section>
   );
 }
@@ -119,6 +143,7 @@ export function Relatorio({ relatorio, aoMudar, consulta = '' }) {
         )}
         <input id="relatorio-imagem" type="file" accept="image/png,image/jpeg" disabled={!relatorio || ocupado} onChange={anexar} />
         <small>{t('atividade.imagem_ajuda')}</small>
+        <small className="aviso-conduta">{t('atividade.imagem_conduta')}</small>
       </div>
       <Erro>{erro}</Erro>
       {salvo && <Feito>{t('atividade.relatorio_salvo')}</Feito>}

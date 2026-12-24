@@ -5,6 +5,7 @@ import { Arte } from '../arte.jsx';
 import { Abas, Campo, CampoPin, Copiar, Erro, Escudo, Feito, Janela, Pagina, useAcao, useDados } from '../componentes.jsx';
 import EditorEscudo from '../escudo/Editor.jsx';
 import { numero, t } from '../i18n/index.js';
+import ComoFunciona from './ComoFunciona.jsx';
 import Carreira from './Carreira.jsx';
 import Gestao from './Gestao.jsx';
 import Mercado from './Mercado.jsx';
@@ -141,7 +142,7 @@ function Nivel({ progresso: p }) {
   );
 }
 
-const ABAS = ['carreira', 'missoes', 'gestao', 'mercado', 'clube'];
+const ABAS = ['carreira', 'missoes', 'gestao', 'mercado', 'clube', 'como'];
 
 export default function Clube() {
   const navegar = useNavigate();
@@ -182,6 +183,7 @@ export default function Clube() {
       {abaAtual === 'missoes' && liga.status === 'ativa' && <Missoes versao={`${versao}-${novidades?.contadores.missoes}`} topo={<Token />} />}
       {abaAtual === 'gestao' && <Gestao versao={`${versao}-${novidades?.contadores.gestao}`} />}
       {abaAtual === 'mercado' && <Mercado versao={versao} />}
+      {abaAtual === 'como' && <ComoFunciona />}
       {abaAtual === 'clube' && (
         <div>
           {liga.status !== 'encerrada' && <Identidade clube={clube} aoSalvar={setEstado} />}
