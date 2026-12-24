@@ -35,9 +35,9 @@ GOLS_90 = {"GOL": 0.0, "ZAG": 0.05, "LAT": 0.06, "VOL": 0.08, "MEI": 0.22, "ATA"
 ASSIST_90 = {"GOL": 0.01, "ZAG": 0.03, "LAT": 0.12, "VOL": 0.09, "MEI": 0.24, "ATA": 0.16}
 PASSES_90 = {"GOL": 28, "ZAG": 55, "LAT": 48, "VOL": 60, "MEI": 52, "ATA": 25}
 DESARMES_90 = {"GOL": 0.1, "ZAG": 2.4, "LAT": 2.1, "VOL": 2.9, "MEI": 1.3, "ATA": 0.5}
-PRECO_BASE = 60_000  # R$ por jogador de reputação 40
+PRECO_BASE = 90_000  # R$ por jogador de reputação 40
 FATOR_PRECO = 1.11  # cada ponto de reputação multiplica o preço por 1,11
-SALARIO = 0.01  # salário por rodada, como fração do valor de mercado
+SALARIO = 0.03  # salário por missão jogada, como fração do valor de mercado
 
 
 def preco(reputacao: float) -> int:

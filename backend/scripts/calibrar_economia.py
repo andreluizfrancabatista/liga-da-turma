@@ -9,8 +9,9 @@ Uso (dentro do container da API): python scripts/calibrar_economia.py [sementes]
 Opções para testar outros valores sem mexer no jogo:
   --salario 0.03            salário por missão, como fração do valor
   --preco 1.5               multiplica o valor de todos os jogadores (compra, venda e salário)
+  (sem opções, usa os valores do jogo)
   --bilheteria 60,110,...   bilheteria por missão de cada nível do estádio, em milhares
-  --bots-seguem 3           bots da fase com força = máx(força da divisão, força do aluno - 3)
+  --bots-seguem 3           bots da fase com força = máx(força da divisão, força do aluno - 3); -1 desliga
   --proposta                atalho antigo: salário 4% e bilheteria 100,250,450,700,1000
 """
 
@@ -21,7 +22,7 @@ import numpy as np
 
 from app.carreira import economia, jogadores
 from app.carreira.forca import forca_time, titulares
-from app.carreira.universo import FORCA_BOTS, FORCA_INICIAL
+from app.carreira.universo import BOTS_ATRAS, FORCA_BOTS, FORCA_INICIAL
 from app.simulacao.sementes import derivar, gerador
 
 MISSOES = 15
@@ -38,7 +39,7 @@ _bilheteria = _opcao("--bilheteria", "100,250,450,700,1000" if PROPOSTA else Non
 BILHETERIA = (
     {n: int(v) * 1000 for n, v in enumerate(_bilheteria.split(","), start=1)} if _bilheteria else economia.BILHETERIA
 )
-BOTS_SEGUEM = float(_opcao("--bots-seguem", -1))  # negativo: bots com a força fixa da divisão
+BOTS_SEGUEM = float(_opcao("--bots-seguem", BOTS_ATRAS))  # negativo: bots com a força fixa da divisão
 DIVISAO_POR_FASE = ("C", "B", "A")
 
 

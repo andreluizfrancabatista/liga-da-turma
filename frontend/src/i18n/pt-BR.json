@@ -556,7 +556,7 @@
       },
       "estadio": {
         "nome": "Estádio",
-        "efeito": "Bilheteria maior a cada missão jogada (de R$ 50 mil a R$ 230 mil)."
+        "efeito": "Bilheteria maior a cada missão jogada (de R$ 60 mil a R$ 380 mil)."
       }
     },
     "elenco": "Elenco ({total} jogadores)",
@@ -797,7 +797,7 @@
     },
     "dinheiro": {
       "titulo": "Dinheiro e gestão",
-      "missao": "Cada missão paga a entrega e a qualidade (até R$ 1 milhão). Cada rodada rende bilheteria e cobra os salários.",
+      "missao": "Cada missão paga a entrega e a qualidade (até R$ 1 milhão). Cada missão jogada rende bilheteria e cobra os salários.",
       "gestao": "Na aba Gestão, melhore os seis departamentos, como o estádio, o scouting e o centro de treinamento.",
       "mercado": "No Mercado, contrate e venda jogadores. Contratações acima de R$ 500 mil pedem um relatório de scouting enviado pelo Colab.",
       "banco": "Faltou dinheiro? Peça um empréstimo ao banco (o professor) com uma boa justificativa.",

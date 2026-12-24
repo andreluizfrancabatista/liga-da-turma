@@ -29,7 +29,7 @@ NOMES = {
 }
 NIVEL_MAXIMO = 5
 CUSTO_NIVEL = {2: 300_000, 3: 800_000, 4: 1_500_000, 5: 2_500_000}
-BILHETERIA = {1: 50_000, 2: 80_000, 3: 120_000, 4: 170_000, 5: 230_000}
+BILHETERIA = {1: 60_000, 2: 110_000, 3: 180_000, 4: 270_000, 5: 380_000}
 BONUS_ANALISE = {1: 0.0, 2: 0.5, 3: 1.0, 4: 1.5, 5: 2.0}  # pontos de força nos jogos
 EVOLUCAO = {1: 0.1, 2: 0.2, 3: 0.3, 4: 0.4, 5: 0.5}  # pontos de nota por rodada, para quem tem até 23 anos
 REDUCAO_LESAO = {1: 0, 2: 0, 3: 1, 4: 1, 5: 2}  # rodadas a menos fora por lesão

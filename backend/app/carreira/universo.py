@@ -48,6 +48,9 @@ MISSOES = len(missoes_carreira.MISSOES)
 CLUBES_POR_DIVISAO = rodadas.CLUBES - 1
 FORCA_INICIAL = 45.0
 FORCA_BOTS = {"C": 42.0, "B": 48.0, "A": 54.0}
+# Os bots da fase acompanham o aluno: a média deles fica no máximo esta distância abaixo da força do time dele.
+# Assim um elenco caro dá vantagem nos jogos, mas os placares continuam plausíveis em qualquer posição de XP.
+BOTS_ATRAS = 3.0
 DESVIO_BOTS = 3.0
 ID_BOTS = 10_000_000  # ids dos jogadores dos clubes do jogo, para não colidir com os do banco
 
@@ -377,7 +380,9 @@ def _jogar(db: Session, universo: Universo, missao: MissaoCarreira) -> None:
     clubes = {c.id: c for c in universo.clubes}
     times = [time_do_aluno(db, aluno)] + [time_do_jogo(clubes[i]) for i in fase.clubes]
     bonus = economia.BONUS_ANALISE[economia.nivel(universo, "analise")]
-    forcas = [forca.forca_time(times[0].jogadores) + bonus] + [clubes[i].forca for i in fase.clubes]
+    minha = forca.forca_time(times[0].jogadores) + bonus
+    reforco = max(0.0, minha - BOTS_ATRAS - FORCA_BOTS[fase.divisao])
+    forcas = [minha] + [clubes[i].forca + reforco for i in fase.clubes]
 
     rng = gerador(derivar(liga.segredo, "carreira", "rodada", universo.id, fase.numero, rodada))
     jogos, tabela = rodadas.gerar_rodada(rng, _tabela(fase.tabela), rodada, forcas, alvo)

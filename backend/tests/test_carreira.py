@@ -65,7 +65,7 @@ def test_reputacao_erra_e_o_preco_segue_a_reputacao(base):
 
 
 def test_preco_dobra_a_cada_6_6_pontos():
-    assert jogadores.preco(40) == 60_000
+    assert jogadores.preco(40) == 90_000
     assert 1.95 < jogadores.preco(56.6) / jogadores.preco(50) < 2.05
 
 
