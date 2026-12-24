@@ -84,7 +84,7 @@ Os testes da API criam e apagam o próprio banco (`liga_teste`); o banco de dese
 Dois scripts ajudam a calibrar a carreira (rode dentro do container, com `-e PYTHONPATH=/app`):
 `scripts/teste_geracao.py` confere se o gerador de rodadas chega à posição do XP, e
 `scripts/calibrar_economia.py` simula o caixa e a força do time ao longo das 15 missões, por perfil de aluno
-(com `--proposta`, testa outros valores de salário e bilheteria).
+(sem opções, usa os valores do jogo; `--salario`, `--preco`, `--bilheteria` e `--bots-seguem` testam outros).
 
 ## Modelo de dados
 

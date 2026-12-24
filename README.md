@@ -101,7 +101,7 @@ marca quando há novidade (rodadas jogadas, missão liberada, resposta do banco)
 - **Uma missão, uma rodada:** cada missão completa (todas as tarefas enviadas e o relatório corrigido, ou o prazo
   encerrado sem relatório) joga 2 ou 3 rodadas no calendário do aluno. Sem entrega, o estadual não anda.
 - **Dinheiro:** cada missão entregue paga R$ 600 mil, mais até R$ 400 mil pela qualidade (proporcional ao XP da
-  missão). Depois do prazo, paga metade. Cada rodada rende bilheteria e cobra os salários. Dinheiro nunca vira XP.
+  missão). Depois do prazo, paga metade. Cada missão jogada rende bilheteria e cobra os salários. Os clubes do jogo acompanham a força do seu time, para os placares continuarem plausíveis. Dinheiro nunca vira XP.
 - **Gestão:** seis departamentos de nível 1 a 5 (centro de treinamento, departamento médico, análise de desempenho,
   scouting, academia de base e estádio). O elenco tem de 16 a 30 jogadores, com pelo menos 2 goleiros; vender paga
   metade do valor.
