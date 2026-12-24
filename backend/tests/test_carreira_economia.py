@@ -8,8 +8,8 @@ from app.carreira import universo as carreira
 from app.modelos import Aluno as ModeloAluno
 from app.modelos import Jogador, LancamentoCarreira, Pacote, Rodada, StatusRodada, Universo
 from tests import test_atividades
-from tests.test_atividades import Aluno, abrir, gabarito
-from tests.test_carreira_universo import entregar_missao
+from tests.test_atividades import TEXTO, Aluno, abrir, gabarito
+from tests.test_carreira_universo import corrigir_todos, entregar_missao
 
 liga = test_atividades.liga
 ana = test_atividades.ana
@@ -53,6 +53,10 @@ def test_entrega_e_qualidade_pagam_e_a_rodada_cobra(prof, liga, ana_mg, db):
     tipos = {x["tipo"]: x["valor"] for x in gestao(ana_mg)["extrato"]}
     assert tipos["entrega"] == economia.PAGAMENTO_ENTREGA
     assert "qualidade" not in tipos  # tudo errado: nada de qualidade
+    assert "bilheteria" not in tipos  # a rodada espera o relatório corrigido
+    assert ana_mg.web.put("aluno/relatorio", json={"texto": TEXTO}).status_code == 200
+    corrigir_todos(prof, liga, nota=0)
+    tipos = {x["tipo"]: x["valor"] for x in gestao(ana_mg)["extrato"]}
     assert tipos["bilheteria"] == economia.BILHETERIA[1] and tipos["salarios"] < 0
 
     ana_mg.enviar(codigos[0], gabarito(db, codigos[0]))  # melhorou o XP: paga a diferença

@@ -12,7 +12,8 @@
     "nunca": "nunca",
     "voltar": "Voltar",
     "tentar_de_novo": "Tentar de novo",
-    "pagina_inexistente": "Esta página não existe."
+    "pagina_inexistente": "Esta página não existe.",
+    "novidade": "Novidade"
   },
   "marca": {
     "liga": "Liga",
@@ -100,7 +101,7 @@
       "decisao": "Decisão do clube",
       "proximo": "Próximo adversário",
       "proximos": "Próximos adversários",
-      "jornada": "Jornada {numero}",
+      "jornada": "Rodada {numero}",
       "em_casa": "em casa",
       "fora": "fora de casa",
       "sujeira": "Os dados desta rodada vêm com sujeira: limpe antes de calcular.",
@@ -313,9 +314,9 @@
     "gc_longo": "Gols sofridos",
     "sg_longo": "Saldo de gols",
     "criterio": "Desempate: vitórias, saldo de gols e gols marcados.",
-    "jornada": "Jornada {numero}",
-    "anterior": "Jornada anterior",
-    "proxima": "Próxima jornada",
+    "jornada": "Rodada {numero}",
+    "anterior": "Rodada anterior",
+    "proxima": "Próxima rodada",
     "oculta": "não publicada",
     "ver": "Ver {casa} {gols_casa} x {gols_fora} {fora}",
     "variacao": "Variação de posição",
@@ -368,63 +369,78 @@
   "modulos": {
     "limpeza-1": {
       "titulo": "A planilha do olheiro (Limpeza I)",
-      "decisao": "Saber quantos jogadores o olheiro observou de verdade"
+      "decisao": "Saber quantos jogadores o olheiro observou de verdade",
+      "conteudo": "Linhas repetidas, valores ausentes, textos com espaços e maiúsculas."
     },
     "limpeza-2": {
       "titulo": "Números que vieram como texto (Limpeza II)",
-      "decisao": "Ler os contratos do empresário"
+      "decisao": "Ler os contratos do empresário",
+      "conteudo": "Números que vieram como texto (R$, mil, mi, vírgula), unidades e junção de tabelas (merge)."
     },
     "visualizacao": {
       "titulo": "Gráficos do mercado (Visualização)",
-      "decisao": "Mostrar o mercado em gráficos"
+      "decisao": "Mostrar o mercado em gráficos",
+      "conteudo": "Gráfico de barras com groupby, histograma com faixas dadas e dispersão."
     },
     "correlacao": {
       "titulo": "O que acompanha a reputação (Correlação)",
-      "decisao": "Descobrir se a reputação exagera os gols"
+      "decisao": "Descobrir se a reputação exagera os gols",
+      "conteudo": "Pearson entre pares de colunas, corrwith, valor absoluto e Spearman."
     },
     "atributos": {
       "titulo": "Indicadores do olheiro (Criação de atributos)",
-      "decisao": "Achar o gol mais barato do mercado"
+      "decisao": "Achar o gol mais barato do mercado",
+      "conteudo": "Soma por jogador, indicadores por 90 minutos, preço por gol e mínimo de minutos."
     },
     "regressao-linear": {
       "titulo": "A reputação que os números justificam (Regressão linear)",
-      "decisao": "Achar quem o mercado subestima"
+      "decisao": "Achar quem o mercado subestima",
+      "conteudo": "Coeficiente, intercepto, R², previsão e resíduos (quem o mercado subestima)."
     },
     "regressao-logistica": {
       "titulo": "Quem vai se lesionar (Regressão logística)",
-      "decisao": "Evitar contratar quem vai se lesionar"
+      "decisao": "Evitar contratar quem vai se lesionar",
+      "conteudo": "Acurácia, matriz de confusão, recall, limiar e previsão de lesões."
     },
     "knn": {
       "titulo": "O substituto mais parecido (KNN)",
-      "decisao": "Achar o substituto do titular que vai sair"
+      "decisao": "Achar o substituto do titular que vai sair",
+      "conteudo": "Padronização, vizinhos mais próximos, classificação da posição e escolha do k."
     },
     "arvore": {
       "titulo": "Bons negócios (Árvore de decisão)",
-      "decisao": "Separar os bons negócios à venda"
+      "decisao": "Separar os bons negócios à venda",
+      "conteudo": "Raiz e corte, importância dos atributos, profundidade e sobreajuste."
     },
     "random-forest": {
       "titulo": "Até onde ele vai chegar (Random forest)",
-      "decisao": "Apostar nos jovens com mais potencial"
+      "decisao": "Apostar nos jovens com mais potencial",
+      "conteudo": "R² e erro médio na validação, importâncias e previsão do potencial."
     },
     "agrupamento": {
       "titulo": "Perfis de jogador (Agrupamento)",
-      "decisao": "Achar o perfil que falta no elenco"
+      "decisao": "Achar o perfil que falta no elenco",
+      "conteudo": "Padronização, inércia, perfis de grupo e o perfil que falta no elenco."
     },
     "pycaret": {
       "titulo": "Comparar modelos (PyCaret)",
-      "decisao": "Escolher o modelo e prever o rendimento dos alvos"
+      "decisao": "Escolher o modelo e prever o rendimento dos alvos",
+      "conteudo": "Validação cruzada à mão, PyCaret (compare_models) e previsão do rendimento."
     },
     "extra": {
       "titulo": "A janela final",
-      "decisao": "Montar o melhor trio no orçamento"
+      "decisao": "Montar o melhor trio no orçamento",
+      "conteudo": "Combinações no orçamento (itertools), custo-benefício e decisão com análise."
     },
     "abertura": {
       "titulo": "Abertura: o mercado",
-      "decisao": "-"
+      "decisao": "-",
+      "conteudo": "Conhecer o jogo e o mercado com pandas (filtrar, contar, média por grupo, ordenar) e enviar o primeiro relatório de scouting."
     },
     "festa": {
       "titulo": "Festa da torcida",
-      "decisao": "-"
+      "decisao": "-",
+      "conteudo": "Entretenimento: sem conteúdo da disciplina e sem XP."
     }
   },
   "niveis": {
@@ -471,7 +487,11 @@
     "remover_imagem": "Remover imagem",
     "nota": "Nota do professor: {nota} de 3",
     "comentario": "Comentário: {texto}",
-    "sem_nota": "Aguardando correção."
+    "sem_nota": "Aguardando correção.",
+    "reais": "R$",
+    "dinheiro_relatorio": "Relatório ao técnico (corrigido pelo professor)",
+    "dinheiro_entrega": "Entrega da missão completa (todas as tarefas enviadas)",
+    "a_receber": "{valor} ao completar"
   },
   "historico": {
     "titulo": "Rodadas anteriores",
@@ -593,8 +613,8 @@
     "pular": "Pular"
   },
   "letreiro": {
-    "rotulo": "Resultados da última jornada",
-    "titulo": "Jornada {numero}"
+    "rotulo": "Resultados da última rodada",
+    "titulo": "Rodada {numero}"
   },
   "telao": {
     "iniciar": "Iniciar a transmissão",
@@ -602,10 +622,10 @@
     "sem_rodada": "Ainda não há rodada fechada nesta liga. Feche uma rodada e volte aqui.",
     "reprise": "Reprise: estes resultados já foram publicados.",
     "ao_vivo": "Ao vivo",
-    "jornada": "Jornada {numero}",
-    "jornadas": "Jornadas {numero}",
+    "jornada": "Rodada {numero}",
+    "jornadas": "Rodadas {numero}",
     "e": " e ",
-    "fim_jornada": "Fim da jornada {numero}",
+    "fim_jornada": "Fim da rodada {numero}",
     "fim": "Fim",
     "intervalo": "Intervalo",
     "gol": "Gol!",
@@ -627,7 +647,7 @@
     "tela_cheia": "Tela cheia",
     "sair": "Sair",
     "narracao": {
-      "inicio": "Bola rolando em todos os campos! Vamos acompanhar a jornada ao vivo.",
+      "inicio": "Bola rolando em todos os campos! Vamos acompanhar a rodada ao vivo.",
       "gol_1": "Gooool do {clube}! {jogador} balança a rede aos {minuto} minutos!",
       "gol_2": "É dele! {jogador} marca para o {clube}!",
       "gol_3": "Lá dentro! {jogador} não perdoa e o {clube} comemora!",
@@ -668,14 +688,15 @@
     "divisao": "Divisão",
     "serie": "Série {serie}",
     "fase": "Fase {fase}",
-    "rodadas": "Rodadas da fase",
+    "rodadas": "Missões jogadas na fase",
     "missoes": "{feitas} de {total} missões entregues",
     "aproveitamento": "Aproveitamento",
     "posicao_xp": "vale o {posicao}º lugar",
-    "como_funciona": "Cada missão entregue faz a próxima rodada do seu estadual acontecer. A sua posição na tabela segue o seu aproveitamento de XP: 90% ou mais é 1º lugar, 60% ou mais garante o acesso. O elenco decide os placares.",
+    "como_funciona": "Cada missão completa (tarefas enviadas e relatório corrigido pelo professor) faz o seu estadual jogar as próximas rodadas: 2 ou 3 jogos. A sua posição na tabela segue o seu aproveitamento de XP: 90% ou mais é 1º lugar, 60% ou mais garante o acesso. O elenco decide os placares.",
     "situacao": {
-      "aguardando_correcao": "A última rodada da fase espera a correção dos relatórios desta fase pelo professor.",
-      "aguardando_homologacao": "A rodada final espera a homologação do semestre pelo professor."
+      "aguardando_relatorio": "As próximas rodadas esperam o seu relatório da missão. Envie na aba Missões.",
+      "aguardando_correcao": "As próximas rodadas acontecem quando o professor corrigir o seu relatório.",
+      "aguardando_homologacao": "As últimas rodadas esperam a homologação do semestre pelo professor."
     },
     "fase_encerrada": "Fase encerrada. A próxima missão entregue abre a fase seguinte.",
     "tabela": "Classificação da Série {serie}",
@@ -699,12 +720,12 @@
       "cor": "Cor do uniforme comemorativo",
       "lema": "Lema da torcida",
       "enviar": "Fazer a festa",
-      "feita": "Festa feita! A rodada final acontece quando o professor homologar o semestre."
+      "feita": "Festa feita! As últimas rodadas acontecem quando o professor homologar o semestre."
     }
   },
   "gestao": {
     "caixa": "Caixa do clube",
-    "como_ganhar": "Cada missão entregue paga R$ 600 mil, e a qualidade (o XP da missão) paga até R$ 400 mil. Entrega atrasada paga metade. A cada rodada entra a bilheteria e saem os salários. O dinheiro nunca vira nota.",
+    "como_ganhar": "Cada missão entregue paga R$ 600 mil, e a qualidade (o XP da missão) paga até R$ 400 mil. Entrega atrasada paga metade. A cada missão jogada entram as bilheterias e saem os salários. O dinheiro nunca vira nota.",
     "departamentos": "Departamentos",
     "nivel": "Nível {nivel} de 5",
     "melhorar": "Subir de nível: {valor}",
@@ -712,7 +733,7 @@
     "dep": {
       "treinamento": {
         "nome": "Centro de treinamento",
-        "efeito": "Os jogadores evoluem a cada rodada rumo ao potencial; os jovens evoluem mais."
+        "efeito": "Os jogadores evoluem a cada missão jogada rumo ao potencial; os jovens evoluem mais."
       },
       "medico": {
         "nome": "Departamento médico",
@@ -732,11 +753,11 @@
       },
       "estadio": {
         "nome": "Estádio",
-        "efeito": "Bilheteria maior a cada rodada (de R$ 50 mil a R$ 230 mil)."
+        "efeito": "Bilheteria maior a cada missão jogada (de R$ 50 mil a R$ 230 mil)."
       }
     },
     "elenco": "Elenco ({total} jogadores)",
-    "folha": "Folha salarial por rodada: {valor}.",
+    "folha": "Folha salarial por missão jogada: {valor}.",
     "origem": "Origem",
     "origens": {
       "inicial": "Elenco inicial",
@@ -745,7 +766,7 @@
       "null": "-"
     },
     "valor": "Valor",
-    "salario": "Salário/rodada",
+    "salario": "Salário/missão",
     "lesionado": "Lesionado ({rodadas} rodadas)",
     "vender": "Vender",
     "vender_titulo": "Vender {nome}?",
@@ -795,7 +816,7 @@
     "gols_ultima": "Gols (última temp.)",
     "pagina": "Página {pagina} de {total}",
     "ficha": "{posicao}, {idade} anos, {altura} cm, {peso} kg, pé {pe}.",
-    "preco": "Valor de mercado: {valor}. Salário: {salario} por rodada. Reputação: {reputacao}.",
+    "preco": "Valor de mercado: {valor}. Salário: {salario} por missão jogada. Reputação: {reputacao}.",
     "temporada": "Temporada",
     "minutos": "Minutos",
     "passes": "Passes certos",
@@ -812,7 +833,7 @@
   },
   "missoes": {
     "titulo": "Missões",
-    "texto": "O professor libera as missões no ritmo da turma. Enviar todas as tarefas de uma missão, certas ou erradas, faz a próxima rodada do seu estadual acontecer. Reenviar para melhorar sobe o XP. Depois do prazo, a missão ainda vale XP, mas paga metade do dinheiro e o relatório fecha.",
+    "texto": "O professor libera as missões no ritmo da turma. Envie todas as tarefas pelo Colab, certas ou erradas, e o relatório ao técnico. Quando o professor corrigir o relatório, o seu estadual joga as próximas rodadas, com o XP da missão completo. Reenviar para melhorar sobe o XP. Depois do prazo, a missão ainda vale XP, mas paga metade do dinheiro e o relatório fecha (conta zero se não veio).",
     "nenhuma": "Nenhuma missão liberada ainda. Enquanto isso, escolha o seu estado na aba Carreira.",
     "xp": "{obtido} de {xp} XP",
     "situacao": {
@@ -822,7 +843,7 @@
       "prazo_encerrado": "Prazo encerrado: ainda vale XP"
     },
     "festa": "A Festa da torcida acontece na aba Carreira: escolha a cor do uniforme comemorativo e o lema da torcida.",
-    "prazo_encerrado": "O prazo desta missão terminou. As tarefas ainda valem XP e fazem a rodada acontecer, mas pagam metade do dinheiro, e o relatório não pode mais ser enviado."
+    "prazo_encerrado": "O prazo desta missão terminou. As tarefas ainda valem XP e liberam as rodadas, mas pagam metade do dinheiro, e o relatório não pode mais ser enviado (conta zero)."
   },
   "missoes_prof": {
     "titulo": "Missões do semestre",
@@ -851,8 +872,23 @@
     "situacao": "Situação",
     "situacoes": {
       "pronta": "Em dia",
-      "aguardando_correcao": "Esperando correção",
+      "aguardando_relatorio": "Falta o relatório",
+      "aguardando_correcao": "Esperando sua correção",
       "aguardando_homologacao": "Esperando homologação"
+    },
+    "plano": "Plano do semestre",
+    "fase": "Fase",
+    "fase_n": "Fase {fase}",
+    "situacao_missao": "Situação",
+    "a_corrigir": "Relatórios a corrigir",
+    "liberada_em": "Liberada em {data}",
+    "para_corrigir": "{total} relatório(s) esperando a sua correção. Cada um segura as próximas rodadas de um aluno.",
+    "situacoes_missao": {
+      "nao_liberada": "Ainda não liberada",
+      "proxima": "Próxima a liberar",
+      "prazo_aberto": "Liberada, prazo aberto",
+      "prazo_encerrado": "Liberada, prazo encerrado",
+      "homologada": "Homologada"
     }
   },
   "supercopa": {

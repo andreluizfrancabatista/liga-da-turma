@@ -386,6 +386,8 @@ class TarefaSaida(BaseModel):
     dicas_vistas: int
     total_dicas: int
     concluida: bool
+    reais: int | None = None  # modo carreira: o dinheiro da qualidade desta tarefa (já ganho e máximo)
+    reais_maximo: int | None = None
 
 
 class TarefaColab(TarefaSaida):
@@ -428,6 +430,13 @@ class RelatorioSaida(BaseModel):
     enviado_em: datetime
 
 
+class DinheiroDaMissao(BaseModel):
+    entrega: int  # paga quando todas as tarefas foram enviadas (metade depois do prazo)
+    entregue: bool
+    relatorio: int  # parte da qualidade que vem do relatório (já ganha)
+    relatorio_maximo: int
+
+
 class AtividadeSaida(BaseModel):
     notebook: str
     missao: int = 0  # número da rodada (no modo carreira, a missão)
@@ -436,6 +445,7 @@ class AtividadeSaida(BaseModel):
     tarefas: list[TarefaSaida]
     decisao: DecisaoSaida
     relatorio: RelatorioSaida | None
+    dinheiro: DinheiroDaMissao | None = None  # só no modo carreira
 
 
 class NivelSaida(BaseModel):

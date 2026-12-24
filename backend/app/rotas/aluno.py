@@ -5,7 +5,7 @@ from fastapi import APIRouter, Request, Response, UploadFile
 from sqlalchemy import delete, select
 
 from app import esquemas as s
-from app.carreira import banco, economia, mercado, scouting, supercopa
+from app.carreira import banco, economia, mercado, novidades, scouting, supercopa
 from app.carreira import universo as carreira
 from app.dados.estados import ESTADOS
 from app.dependencias import COOKIE_ALUNO, AlunoAtual, Banco, Ip, apagar_cookie, definir_cookie
@@ -390,6 +390,18 @@ def vender(jogador_id: int, aluno: AlunoAtual, db: Banco) -> dict:
 def ver_missoes(aluno: AlunoAtual, db: Banco) -> list[dict]:
     """As missões liberadas, com a situação do aluno em cada uma."""
     return carreira.missoes_do_aluno(db, aluno)
+
+
+@rotas.get("/aluno/carreira/novidades")
+def ver_novidades(aluno: AlunoAtual, db: Banco) -> dict:
+    return novidades.ver(db, aluno)
+
+
+@rotas.post("/aluno/carreira/novidades/{aba}")
+def marcar_novidade_vista(aba: str, aluno: AlunoAtual, db: Banco) -> dict:
+    resposta = novidades.marcar_visto(db, aluno, aba)
+    db.commit()
+    return resposta
 
 
 @rotas.get("/aluno/carreira/supercopa")

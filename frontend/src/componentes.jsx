@@ -40,6 +40,7 @@ export function useDados(caminho, { intervalo, aoDeslogar, versao } = {}) {
     let primeira = true;
     const buscar = async () => {
       clearTimeout(relogio);
+      if (!caminho) return; // sem caminho: nada a buscar (por exemplo, dado que só existe no modo carreira)
       if (primeira || !document.hidden) {
         try {
           const novos = await api('GET', caminho);
@@ -203,11 +204,15 @@ export function Janela({ titulo, texto, acao, perigo, aoConfirmar, aoFechar, can
 }
 
 /** Navegação por seções dentro de uma tela. `prefixo` é a chave dos rótulos em pt-BR.json. */
-export function Abas({ opcoes, atual, aoMudar, prefixo }) {
+/** `marcas`: abas com novidade, que ganham um ponto de aviso até serem abertas. */
+export function Abas({ opcoes, atual, aoMudar, prefixo, marcas = {} }) {
   return (
     <nav className="abas" aria-label={t(`${prefixo}.rotulo`)}>
       {opcoes.map((a) => (
-        <button key={a} type="button" aria-current={a === atual ? 'page' : undefined} onClick={() => aoMudar(a)}>{t(`${prefixo}.${a}`)}</button>
+        <button key={a} type="button" aria-current={a === atual ? 'page' : undefined} onClick={() => aoMudar(a)}>
+          {t(`${prefixo}.${a}`)}
+          {marcas[a] && <span className="marca-novidade" role="status" aria-label={t('geral.novidade')} />}
+        </button>
       ))}
     </nav>
   );

@@ -1,12 +1,13 @@
 """O estadual de cada aluno: criação, entrega de missões e rodadas.
 
-Fluxo: o aluno envia todas as tarefas de uma missão -> a missão entra na fila (MissaoCarreira) -> a próxima
-rodada do estadual dele é jogada, com a posição definida pelo aproveitamento de XP até ali.
+Fluxo: o aluno envia todas as tarefas de uma missão -> a missão entra na fila (MissaoCarreira) -> quando o
+relatório dela é corrigido, o estadual dele joga a "rodada" da missão (no jogo, 2 ou 3 rodadas de partidas,
+que no código se chamam jornadas), com a posição definida pelo aproveitamento de XP até ali.
 
 Esperas:
-- a última rodada de cada fase espera os relatórios das missões daquela fase: corrigidos, ou a missão
-  fechada sem relatório (aí ele conta zero);
-- a rodada da última missão do semestre espera a homologação da liga.
+- cada missão espera o seu relatório: corrigido, ou a missão fechada sem relatório (aí ele conta zero);
+  a última da fase confere de novo os relatórios da fase inteira;
+- a última missão do semestre (a festa) espera a homologação da liga.
 """
 
 import random
@@ -167,21 +168,6 @@ def xp_das_missoes(db: Session, aluno: Aluno, rodada_ids: list[int]) -> tuple[fl
     return float(obtido), float(maximo)
 
 
-def _relatorios_pendentes(db: Session, aluno: Aluno, rodada_ids: list[int]) -> bool:
-    """Algum relatório ainda pode mudar o XP: enviado e sem correção, ou não enviado com a missão aberta."""
-    enviados = dict(
-        db.execute(
-            select(Relatorio.rodada_id, Relatorio.nota).where(
-                Relatorio.aluno_id == aluno.id, Relatorio.rodada_id.in_(rodada_ids)
-            )
-        ).all()
-    )
-    if any(nota is None for nota in enviados.values()):
-        return True
-    abertas = db.scalars(select(Rodada.id).where(Rodada.id.in_(rodada_ids), Rodada.status == StatusRodada.ABERTA))
-    return any(r not in enviados for r in abertas)
-
-
 # ------------------------------------------------------------ entregas
 def missao_completa(pacote: Pacote) -> bool:
     return bool(pacote.tarefas) and all(t.tentativas > 0 for t in pacote.tarefas)
@@ -288,7 +274,7 @@ def exigir_semestre_aberto(liga: Liga) -> None:
 
 
 def situacao(db: Session, universo: Universo) -> str:
-    """'pronta' (nada esperando), 'aguardando_correcao' ou 'aguardando_homologacao'."""
+    """'pronta' (nada esperando), 'aguardando_relatorio', 'aguardando_correcao' ou 'aguardando_homologacao'."""
     pendente = _proxima(db, universo)
     if pendente is None:
         return "pronta"
@@ -313,15 +299,36 @@ def _missoes_ate(db: Session, universo: Universo, ordem: int, desde: int = 1) ->
 
 
 def _espera(db: Session, universo: Universo, missao: MissaoCarreira) -> str | None:
-    rodada = (missao.ordem - 1) % RODADAS_POR_FASE
-    fechado = homologada(db.get(Liga, universo.liga_id))
-    if missao.ordem == MISSOES and not fechado:
+    """Por que a rodada desta missão ainda não pode acontecer (None: pode).
+
+    A rodada usa o XP da missão completo: tarefas mais o relatório corrigido. Então ela espera o relatório: que o
+    aluno envie e o professor corrija. Relatório que não veio até o fim do prazo conta zero e libera a rodada. A última
+    missão (a festa) espera a homologação. Depois da homologação, nada mais espera."""
+    if homologada(db.get(Liga, universo.liga_id)):
+        return None
+    if missao.ordem == MISSOES:
         return "aguardando_homologacao"
-    if rodada == RODADAS_POR_FASE - 1 and not fechado:  # depois da homologação, o que não foi corrigido vale zero
-        inicio = missao.ordem - RODADAS_POR_FASE + 1
-        if _relatorios_pendentes(db, universo.aluno, _missoes_ate(db, universo, missao.ordem, inicio)):
-            return "aguardando_correcao"
+    rodada = (missao.ordem - 1) % RODADAS_POR_FASE
+    inicio = missao.ordem - rodada if rodada == RODADAS_POR_FASE - 1 else missao.ordem  # a última confere a fase
+    for rodada_id in _missoes_ate(db, universo, missao.ordem, inicio):
+        if (espera := _espera_do_relatorio(db, universo.aluno, rodada_id)) is not None:
+            return espera
     return None
+
+
+def _espera_do_relatorio(db: Session, aluno: Aluno, rodada_id: int) -> str | None:
+    if (
+        db.scalar(select(Rodada.modulo).where(Rodada.id == rodada_id))
+        == missoes_carreira.MISSOES[missoes_carreira.FESTA - 1].modulo
+    ):
+        return None  # a festa não tem relatório
+    nota = db.execute(
+        select(Relatorio.id, Relatorio.nota).where(Relatorio.aluno_id == aluno.id, Relatorio.rodada_id == rodada_id)
+    ).first()
+    if nota is None:
+        aberta = db.scalar(select(Rodada.status).where(Rodada.id == rodada_id)) is StatusRodada.ABERTA
+        return "aguardando_relatorio" if aberta else None
+    return "aguardando_correcao" if nota.nota is None else None
 
 
 def processar(db: Session, universo: Universo) -> int:
@@ -411,7 +418,7 @@ def _jogar(db: Session, universo: Universo, missao: MissaoCarreira) -> None:
     for r in elenco_db:
         if r.id in meus:
             r.fora_por = meus[r.id].fora_por
-    texto = f"rodada {rodada + 1} da fase {fase.numero}"
+    texto = f"missão {missao.ordem}, fase {fase.numero}"
     economia.custos_da_rodada(db, universo, elenco_db, texto)
     economia.evoluir(
         gerador(derivar(liga.segredo, "carreira", "evolucao", universo.id, missao.ordem)), universo, elenco_db

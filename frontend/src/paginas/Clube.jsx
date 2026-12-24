@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, BASE_API } from '../api.js';
 import { Arte } from '../arte.jsx';
@@ -232,6 +232,15 @@ export default function Clube() {
   const { dados: estado, erro, setDados: setEstado } = useDados('aluno/estado', { aoDeslogar: deslogar, versao });
   const { dados: progresso } = useDados('aluno/progresso', { versao: `${versao}-${atual?.versao}` });
   const [aba, setAba] = useState(null);
+  const carreiraAtiva = estado?.liga.modo === 'carreira';
+  const { dados: novidades, setDados: setNovidades } = useDados(carreiraAtiva ? 'aluno/carreira/novidades' : null, { intervalo: 15000 });
+  const abaVista = aba ?? (carreiraAtiva ? ABAS_CARREIRA[0] : null);
+  // Aba aberta com novidade: marca como vista (a marca some)
+  useEffect(() => {
+    if (carreiraAtiva && novidades?.novas[abaVista]) {
+      api('POST', `aluno/carreira/novidades/${abaVista}`).then(setNovidades, () => {});
+    }
+  }, [carreiraAtiva, abaVista, novidades, setNovidades]);
   const sair = async () => {
     await api('POST', 'aluno/logout').catch(() => {});
     navegar('/');
@@ -252,7 +261,7 @@ export default function Clube() {
           {progresso && <Nivel progresso={progresso} />}
         </div>
       </div>
-      <Abas opcoes={abas} atual={abaAtual} aoMudar={setAba} prefixo="aluno.abas" />
+      <Abas opcoes={abas} atual={abaAtual} aoMudar={setAba} prefixo="aluno.abas" marcas={carreira ? novidades?.novas : undefined} />
       {abaAtual === 'rodada' && (
         <>
           {liga.status !== 'ativa' && <p className="aviso">{t(`aluno.status.${liga.status}`)}</p>}
@@ -262,10 +271,10 @@ export default function Clube() {
           {progresso && <Historico rodadas={progresso.rodadas} />}
         </>
       )}
-      {abaAtual === 'carreira' && <Carreira versao={`${versao}-${atual?.versao}`} />}
+      {abaAtual === 'carreira' && <Carreira versao={`${versao}-${atual?.versao}-${novidades?.contadores.carreira}`} />}
       {abaAtual === 'missoes' && liga.status !== 'ativa' && <p className="aviso">{t(`aluno.status.${liga.status}`)}</p>}
-      {abaAtual === 'missoes' && liga.status === 'ativa' && <Missoes versao={`${versao}-${atual?.versao}`} topo={<Token />} />}
-      {abaAtual === 'gestao' && <Gestao versao={`${versao}-${atual?.versao}`} />}
+      {abaAtual === 'missoes' && liga.status === 'ativa' && <Missoes versao={`${versao}-${atual?.versao}-${novidades?.contadores.missoes}`} topo={<Token />} />}
+      {abaAtual === 'gestao' && <Gestao versao={`${versao}-${atual?.versao}-${novidades?.contadores.gestao}`} />}
       {abaAtual === 'mercado' && <Mercado versao={versao} />}
       {abaAtual === 'campeonato' && <Campeonato base="aluno" versao={versao} meuClube={clube.id} />}
       {abaAtual === 'elenco' && <Elenco versao={versao} />}

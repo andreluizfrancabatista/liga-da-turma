@@ -75,6 +75,11 @@ def test_sem_entrega_sem_jogos_e_reenvio_nao_gera_rodada(prof, liga, ana_mg, db)
 
     ana_mg.enviar(codigos[-1], "errado")
     u = carreira_de(ana_mg)
+    assert (u["rodadas_jogadas"], u["missoes_entregues"], u["situacao"]) == (0, 1, "aguardando_relatorio")
+    assert ana_mg.web.put("aluno/relatorio", json={"texto": TEXTO}).status_code == 200
+    assert carreira_de(ana_mg)["situacao"] == "aguardando_correcao"
+    corrigir_todos(prof, liga, nota=2)  # a correção faz a rodada acontecer
+    u = carreira_de(ana_mg)
     assert (u["rodadas_jogadas"], u["missoes_entregues"]) == (1, 1)
     assert len(u["jogos"]) == 8 and sum(j["do_aluno"] for j in u["jogos"]) == 2
 

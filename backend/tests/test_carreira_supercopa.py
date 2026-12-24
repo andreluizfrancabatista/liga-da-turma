@@ -127,7 +127,7 @@ def test_homologar_joga_rodada_que_esperava_correcao(prof, liga, ana, db):
             )
     assert ana.web.put("aluno/relatorio?missao=5", json={"texto": test_atividades.TEXTO}).status_code == 200
     u = db.query(Universo).one()
-    assert universos.situacao(db, u) == "aguardando_correcao"
+    assert universos.situacao(db, u) == "aguardando_relatorio"  # o da missão 1 nem veio
     prof.post(f"{liga['url']}/homologar")
     db.expire_all()
     assert universos.situacao(db, db.query(Universo).one()) == "pronta"

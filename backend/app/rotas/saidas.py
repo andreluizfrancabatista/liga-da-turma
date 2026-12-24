@@ -11,6 +11,7 @@ from app.modelos import (
     Decisao,
     Jogador,
     Liga,
+    MissaoCarreira,
     Pacote,
     Partida,
     Relatorio,
@@ -269,8 +270,40 @@ def relatorio(r: Relatorio | None) -> s.RelatorioSaida | None:
     return None if r is None else s.RelatorioSaida(**{c: getattr(r, c) for c in s.RelatorioSaida.model_fields})
 
 
+def _dinheiro(db: Session, aluno: Aluno, pacote: Pacote, tarefas: list[dict]) -> s.DinheiroDaMissao | None:
+    """O dinheiro de cada parte da missão, no modo carreira: a qualidade se divide como o XP (tarefas e relatório)."""
+    from app.carreira import economia
+    from app.carreira import universo as carreira
+
+    universo = carreira.buscar(db, aluno)
+    if universo is None:
+        return None
+    entregue = db.scalar(
+        select(MissaoCarreira).where(
+            MissaoCarreira.universo_id == universo.id, MissaoCarreira.rodada_id == pacote.rodada_id
+        )
+    )
+    atrasada = entregue.atrasada if entregue else pacote.rodada.status is not StatusRodada.ABERTA
+    fator = economia.FATOR_ATRASO if atrasada else 1.0
+    relatorio_maximo = xp.do_relatorio(pacote.rodada.valor_xp, 3)
+    maximo = sum(t["xp_maximo"] for t in tarefas) + relatorio_maximo
+    por_xp = economia.PAGAMENTO_QUALIDADE * fator / maximo if maximo else 0.0
+    for t in tarefas:
+        t["reais"], t["reais_maximo"] = round(t["xp"] * por_xp, -3), round(t["xp_maximo"] * por_xp, -3)
+    r = atividades.buscar_relatorio(db, aluno.id, pacote.rodada_id)
+    nota = r.nota if r is not None else None
+    return s.DinheiroDaMissao(
+        entrega=round(economia.PAGAMENTO_ENTREGA * fator),
+        entregue=entregue is not None,
+        relatorio=round(xp.do_relatorio(pacote.rodada.valor_xp, nota) * por_xp, -3),
+        relatorio_maximo=round(relatorio_maximo * por_xp, -3),
+    )
+
+
 def atividade(db: Session, aluno: Aluno, pacote: Pacote) -> s.AtividadeSaida:
     modulo = modulos.carregar(pacote.rodada.modulo)
+    tarefas = [tarefa(t) for t in pacote.tarefas]
+    dinheiro = _dinheiro(db, aluno, pacote, tarefas)
     faltam = atividades.faltam_para_decidir(pacote)
     decisao = atividades.buscar_decisao(db, aluno.id, pacote.rodada_id)
     return s.AtividadeSaida(
@@ -278,7 +311,8 @@ def atividade(db: Session, aluno: Aluno, pacote: Pacote) -> s.AtividadeSaida:
         missao=pacote.rodada.numero,
         modulo=pacote.rodada.modulo,
         prazo_aberto=pacote.rodada.status is StatusRodada.ABERTA,
-        tarefas=[s.TarefaSaida(**tarefa(t)) for t in pacote.tarefas],
+        tarefas=[s.TarefaSaida(**t) for t in tarefas],
+        dinheiro=dinheiro,
         decisao=s.DecisaoSaida(
             texto=modulo.decisao.get("texto", ""),
             liberada=not faltam,

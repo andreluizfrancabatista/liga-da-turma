@@ -39,6 +39,14 @@ def entregar_pelo_colab(aluno, db, numero, certas=True):
     return rodada
 
 
+def relatorio_corrigido(prof, liga, aluno, numero, nota=3):
+    """Envia o relatório da missão e o professor corrige: é isso que faz a rodada acontecer."""
+    assert aluno.web.put(f"aluno/relatorio?missao={numero}", json={"texto": TEXTO}).status_code == 200
+    for r in prof.get(f"{liga['url']}/relatorios").json():
+        if r["nota"] is None:
+            prof.put(f"{liga['url']}/relatorios/{r['id']}", json={"nota": nota, "comentario": "ok"})
+
+
 def situacao(aluno, numero):
     return next(m for m in aluno.web.get("aluno/missoes").json() if m["numero"] == numero)
 
@@ -47,6 +55,12 @@ def test_professor_libera_na_ordem(prof, liga, ana_mg):
     painel = liberar(prof, liga, 2)
     assert [(m["numero"], m["modulo"], m["xp"]) for m in painel["missoes"]] == [(1, "abertura", 5), (2, "limpeza-1", 7)]
     assert painel["proxima"] == "limpeza-2" and painel["alunos_com_estado"] == 1
+    plano = painel["plano"]
+    assert len(plano) == 15 and [m["fase"] for m in plano] == [1] * 5 + [2] * 5 + [3] * 5
+    assert [m["situacao"] for m in plano[:4]] == ["prazo_aberto", "prazo_aberto", "proxima", "nao_liberada"]
+    prof.post(f"{liga['url']}/missoes/1/encerrar")
+    plano = prof.get(f"{liga['url']}/missoes").json()["plano"]
+    assert plano[0]["situacao"] == "prazo_encerrado" and plano[2]["liberada_em"] is None
     liberar(prof, liga, len(missoes.MISSOES) - 2)
     assert prof.post(f"{liga['url']}/missoes").json()["erro"] == "sem_missoes"
 
@@ -64,7 +78,10 @@ def test_abertura_se_completa_com_o_primeiro_scouting(prof, liga, ana_mg, db):
     sc = db.scalar(select(Tarefa).where(Tarefa.codigo == "sc"))
     assert sc.melhor_fracao == 1
     u = ana_mg.web.get("aluno/carreira").json()["universo"]
-    assert u["rodadas_jogadas"] == 1 and 69 < u["aproveitamento"] < 72  # tarefas certas, sem relatório
+    assert (u["rodadas_jogadas"], u["situacao"]) == (0, "aguardando_relatorio")  # a rodada espera o relatório
+    relatorio_corrigido(prof, liga, ana_mg, 1, nota=0)
+    u = ana_mg.web.get("aluno/carreira").json()["universo"]
+    assert u["rodadas_jogadas"] == 1 and 69 < u["aproveitamento"] < 72  # tarefas certas, relatório com zero
 
 
 def test_varias_missoes_abertas_e_a_escolha_pelo_site_e_pelo_colab(prof, liga, ana_mg, db):
@@ -72,7 +89,8 @@ def test_varias_missoes_abertas_e_a_escolha_pelo_site_e_pelo_colab(prof, liga, a
     # Sem número, o site e o Colab mostram a primeira ainda não entregue
     assert ana_mg.web.get("aluno/atividade").json()["missao"] == 1
     assert ana_mg.colab.get("colab/rodada").json()["numero"] == 1
-    entregar_pelo_colab(ana_mg, db, 3, certas=False)  # fora de ordem: vale, e a rodada acontece
+    entregar_pelo_colab(ana_mg, db, 3, certas=False)  # fora de ordem: vale, e a rodada acontece com a correção
+    relatorio_corrigido(prof, liga, ana_mg, 3)
     assert ana_mg.web.get("aluno/carreira").json()["universo"]["rodadas_jogadas"] == 1
     assert ana_mg.web.get("aluno/atividade?missao=2").json()["missao"] == 2
     assert ana_mg.web.get("aluno/atividade?missao=9").json()["erro"] == "missao_nao_liberada"
@@ -101,3 +119,20 @@ def test_festa_da_torcida(prof, liga, ana_mg, db):
     assert u["festa"] == {"cor": "#FF6600", "lema": "Dados na veia, bola na rede"}
     assert u["missoes_entregues"] == 1 and u["rodadas_jogadas"] == 1
     assert situacao(ana_mg, missoes.FESTA)["entregue"] is True
+
+
+def test_dinheiro_de_cada_tarefa(prof, liga, ana_mg, db):
+    liberar(prof, liga, 2)
+    a = ana_mg.web.get("aluno/atividade?missao=2").json()
+    assert a["dinheiro"] == {"entrega": 600_000, "entregue": False, "relatorio": 0, "relatorio_maximo": 122_000}
+    assert [t["reais_maximo"] for t in a["tarefas"]] == [93_000] * 3 and all(t["reais"] == 0 for t in a["tarefas"])
+    entregar_pelo_colab(ana_mg, db, 2)
+    a = ana_mg.web.get("aluno/atividade?missao=2").json()
+    assert a["dinheiro"]["entregue"] and all(t["reais"] == t["reais_maximo"] for t in a["tarefas"])
+    relatorio_corrigido(prof, liga, ana_mg, 2, nota=3)
+    a = ana_mg.web.get("aluno/atividade?missao=2").json()
+    assert a["dinheiro"]["relatorio"] == a["dinheiro"]["relatorio_maximo"]
+    pagos = sum(
+        x["valor"] for x in ana_mg.web.get("aluno/carreira/clube").json()["extrato"] if x["tipo"] == "qualidade"
+    )
+    assert abs(pagos - (3 * 93_000 + 122_000)) <= 3_000  # o que a tela mostra é o que foi pago

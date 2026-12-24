@@ -27,26 +27,40 @@ export function PainelMissoes({ liga }) {
       </div>
       {dados.homologada && <p className="aviso">{t('missoes_prof.homologada')}</p>}
       <Erro>{erroAcao}</Erro>
+      {dados.relatorios_para_corrigir > 0 && (
+        <p className="aviso">{t('missoes_prof.para_corrigir', { total: dados.relatorios_para_corrigir })}</p>
+      )}
+      <h3>{t('missoes_prof.plano')}</h3>
       <div className="rolagem">
-        <table>
+        <table className="plano-missoes">
           <thead>
             <tr>
-              <th className="numero">{t('missoes_prof.numero')}</th><th>{t('missoes_prof.modulo')}</th>
-              <th className="numero">XP</th><th>{t('missoes_prof.liberada')}</th>
-              <th className="numero">{t('missoes_prof.entregas')}</th><th>{t('missoes_prof.prazo')}</th>
+              <th className="numero">{t('missoes_prof.numero')}</th><th>{t('missoes_prof.fase')}</th><th>{t('missoes_prof.modulo')}</th>
+              <th className="numero">XP</th><th>{t('missoes_prof.situacao_missao')}</th>
+              <th className="numero">{t('missoes_prof.entregas')}</th><th className="numero">{t('missoes_prof.a_corrigir')}</th><th />
             </tr>
           </thead>
           <tbody>
-            {dados.missoes.map((m) => (
-              <tr key={m.numero}>
-                <td className="numero">{m.numero}</td><td>{t(`modulos.${m.modulo}.titulo`)}</td>
-                <td className="numero">{m.xp}</td><td>{data(m.liberada_em)}</td>
-                <td className="numero">{m.entregas} / {dados.alunos_com_estado}</td>
+            {dados.plano.map((m) => (
+              <tr key={m.numero} className={`missao-${m.situacao}`}>
+                <td className="numero">{m.numero}</td>
+                <td>{t('missoes_prof.fase_n', { fase: m.fase })}</td>
                 <td>
-                  {m.prazo_aberto ? (
+                  <b>{t(`modulos.${m.modulo}.titulo`)}</b>
+                  <small className="conteudo-missao">{t(`modulos.${m.modulo}.conteudo`)}</small>
+                </td>
+                <td className="numero">{m.xp}</td>
+                <td>
+                  <span className={`etiqueta situacao-${m.situacao}`}>{t(`missoes_prof.situacoes_missao.${m.situacao}`)}</span>
+                  {m.liberada_em && <small className="conteudo-missao">{t('missoes_prof.liberada_em', { data: data(m.liberada_em) })}</small>}
+                </td>
+                <td className="numero">{m.liberada_em ? `${m.entregas} / ${dados.alunos_com_estado}` : '-'}</td>
+                <td className="numero">{m.liberada_em ? m.relatorios_para_corrigir : '-'}</td>
+                <td>
+                  {m.situacao === 'prazo_aberto' && (
                     <button type="button" className="secundario pequeno" disabled={ocupado}
                       onClick={() => setJanela(m.numero)}>{t('missoes_prof.encerrar')}</button>
-                  ) : t('missoes_prof.encerrado')}
+                  )}
                 </td>
               </tr>
             ))}

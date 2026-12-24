@@ -459,3 +459,22 @@ td .etiqueta { margin-left: .4rem; }
 .nivel dialog p { color: var(--texto); }
 .lista-niveis b { color: var(--noite); font-size: 1.15rem; }
 .lista-niveis small { color: #5b6474; }
+
+/* Marca de novidade nas abas */
+.abas button { position: relative; }
+.marca-novidade { position: absolute; top: .3rem; right: .3rem; width: .65rem; height: .65rem; border-radius: 50%; background: #e5383b; box-shadow: 0 0 0 2px #fff; animation: pulsar-marca 1.6s ease-in-out infinite; }
+@keyframes pulsar-marca { 50% { transform: scale(1.25); } }
+@media (prefers-reduced-motion: reduce) { .marca-novidade { animation: none; } }
+
+/* Plano das missões (professor) */
+.plano-missoes td { vertical-align: top; }
+.conteudo-missao { display: block; max-width: 32rem; color: #5b6474; font-size: .85rem; }
+.plano-missoes tr.missao-nao_liberada { opacity: .6; }
+.plano-missoes tr.missao-proxima { background: #fff9db; }
+.etiqueta.situacao-prazo_aberto { background: #1f9d55; color: #fff; }
+.etiqueta.situacao-prazo_encerrado { background: #5b6474; color: #fff; }
+.etiqueta.situacao-proxima { background: var(--amarelo); color: var(--noite); }
+.etiqueta.situacao-homologada { background: var(--azul); color: #fff; }
+img.espelhada { transform: scaleX(-1); }
+tfoot td { font-size: .9rem; color: #5b6474; border-top: 1px solid #d8deea; }
+.plano-missoes td:nth-child(2) { white-space: nowrap; }

@@ -131,6 +131,8 @@ class Aluno(Base):
     versao_token: Mapped[int] = mapped_column(default=1)
     entrou_em: Mapped[datetime] = mapped_column(server_default=func.now())
     ultimo_acesso_em: Mapped[datetime | None]
+    # Modo carreira: até onde o aluno já viu cada aba (as marcas de novidade comparam com isto)
+    vistos: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
 
     clube: Mapped[Clube] = relationship(back_populates="aluno")
 

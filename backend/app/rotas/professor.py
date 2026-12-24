@@ -399,12 +399,48 @@ def _painel_missoes(db: Banco, liga: Liga) -> dict:
             .group_by(MissaoCarreira.rodada_id)
         ).all()
     )
+    para_corrigir = dict(
+        db.execute(
+            select(Relatorio.rodada_id, func.count(Relatorio.id))
+            .join(Rodada, Rodada.id == Relatorio.rodada_id)
+            .where(Rodada.liga_id == liga.id, Relatorio.nota.is_(None))
+            .group_by(Relatorio.rodada_id)
+        ).all()
+    )
     alunos = db.scalar(select(func.count(Universo.id)).where(Universo.liga_id == liga.id))
     liberadas = missoes.liberadas(db, liga.id)
+    homologada = carreira.homologada(liga)
+    por_numero = {r.numero: r for r in liberadas}
+
+    def situacao(m) -> str:
+        r = por_numero.get(m.numero)
+        if r is None:
+            return "proxima" if m.numero == len(liberadas) + 1 and not homologada else "nao_liberada"
+        if homologada:
+            return "homologada"
+        return "prazo_aberto" if r.status is StatusRodada.ABERTA else "prazo_encerrado"
+
+    plano = []
+    for m in missoes.MISSOES:
+        r = por_numero.get(m.numero)
+        plano.append(
+            {
+                "numero": m.numero,
+                "modulo": m.modulo,
+                "xp": m.xp,
+                "fase": (m.numero - 1) // carreira.RODADAS_POR_FASE + 1,
+                "situacao": situacao(m),
+                "liberada_em": r.aberta_em.isoformat() if r else None,
+                "entregas": entregas.get(r.id, 0) if r else 0,
+                "relatorios_para_corrigir": para_corrigir.get(r.id, 0) if r else 0,
+            }
+        )
     return {
         "alunos_com_estado": alunos,
-        "homologada": carreira.homologada(liga),
+        "homologada": homologada,
         "proxima": missoes.MISSOES[len(liberadas)].modulo if len(liberadas) < len(missoes.MISSOES) else None,
+        "relatorios_para_corrigir": sum(para_corrigir.values()),
+        "plano": plano,
         "missoes": [
             {
                 "numero": r.numero,

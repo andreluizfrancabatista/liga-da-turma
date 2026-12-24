@@ -9,8 +9,8 @@ Como funciona uma rodada:
 3. Sorteia um deles, com peso pela chance de cada resultado (a força dos elencos) e preferindo tabelas
    equilibradas, para que qualquer posição ainda seja alcançável na última rodada.
 4. Sorteia os placares coerentes com esses resultados.
-Na última rodada da fase, a posição tem de ser exata. Nas outras, se a posição-alvo for impossível,
-fica a mais próxima.
+A posição tem de ser a do XP sempre que der; se a posição-alvo for impossível, fica a mais próxima.
+(No jogo, cada jornada aparece para o aluno como uma "Rodada"; aqui, rodada é o grupo de jornadas de uma missão.)
 """
 
 from dataclasses import dataclass, field

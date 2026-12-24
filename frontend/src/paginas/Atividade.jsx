@@ -15,7 +15,10 @@ function Icone({ nome }) {
   return <Arte caminho={`icones/${nome}.png`} largura={128} altura={128} className="icone" />;
 }
 
+const reais = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+
 export function Tarefas({ atividade }) {
+  const { dinheiro } = atividade;
   return (
     <section className="painel">
       <h2><Icone nome="tarefa" />{t('atividade.tarefas')}</h2>
@@ -28,19 +31,37 @@ export function Tarefas({ atividade }) {
             </a>
           </div>
         </div>
-        <Arte caminho="personagens/comentarista-analise.png" largura={600} altura={600} />
+        <Arte caminho="personagens/comentarista-analise.png" largura={600} altura={600} className="espelhada" />
       </div>
       <table>
-        <thead><tr><th>{t('atividade.tarefa')}</th><th>{t('atividade.situacao')}</th><th className="numero">{t('atividade.xp')}</th></tr></thead>
+        <thead>
+          <tr>
+            <th>{t('atividade.tarefa')}</th><th>{t('atividade.situacao')}</th><th className="numero">{t('atividade.xp')}</th>
+            {dinheiro && <th className="numero">{t('atividade.reais')}</th>}
+          </tr>
+        </thead>
         <tbody>
           {atividade.tarefas.map((tarefa) => (
             <tr key={tarefa.codigo}>
               <td><code>{tarefa.codigo}</code> {tarefa.codigo === 'aq' ? t('atividade.aquecimento', { titulo: tarefa.titulo }) : tarefa.titulo}</td>
               <td><span className={`etiqueta ${tarefa.concluida ? 'ativa' : tarefa.tentativas ? 'destaque' : ''}`}>{situacao(tarefa)}</span></td>
               <td className="numero">{t('atividade.de', { xp: numero(tarefa.xp), maximo: numero(tarefa.xp_maximo) })}</td>
+              {dinheiro && <td className="numero">{t('atividade.de', { xp: reais.format(tarefa.reais), maximo: reais.format(tarefa.reais_maximo) })}</td>}
             </tr>
           ))}
         </tbody>
+        {dinheiro && (
+          <tfoot>
+            <tr>
+              <td colSpan={3}>{t('atividade.dinheiro_relatorio')}</td>
+              <td className="numero">{t('atividade.de', { xp: reais.format(dinheiro.relatorio), maximo: reais.format(dinheiro.relatorio_maximo) })}</td>
+            </tr>
+            <tr>
+              <td colSpan={3}>{t('atividade.dinheiro_entrega')}</td>
+              <td className="numero">{dinheiro.entregue ? reais.format(dinheiro.entrega) : t('atividade.a_receber', { valor: reais.format(dinheiro.entrega) })}</td>
+            </tr>
+          </tfoot>
+        )}
       </table>
     </section>
   );

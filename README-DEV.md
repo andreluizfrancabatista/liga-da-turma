@@ -148,11 +148,14 @@ mudar o que o motor produz, aumente `motor.VERSAO`: as partidas já gravadas nã
 
 As regras estão no núcleo aprovado (`docs/NUCLEO-CARREIRA.md`). O código fica em `backend/app/carreira/`.
 
-- Cada aluno tem um estadual (`universo.py`): escolhe o estado, e cada missão entregue faz uma rodada no calendário
-  dele. A posição vem do XP (`faixas.py`); elenco e dinheiro decidem placares, recordes e prêmios.
+- Cada aluno tem um estadual (`universo.py`): escolhe o estado, e cada missão completa (todas as tarefas enviadas e
+  o relatório corrigido pelo professor, ou o prazo encerrado sem relatório) joga 2 ou 3 rodadas no calendário dele,
+  sempre com o XP da missão completo. Correções e reenvios depois disso valem para as rodadas seguintes. A posição vem do XP (`faixas.py`); elenco e dinheiro decidem placares, recordes e prêmios.
 - O professor libera as missões (`missoes.py`) e encerra os prazos. A homologação fecha o semestre: relatório sem
   correção conta zero, as rodadas finais são jogadas, a Supercopa é sorteada e, depois disso, ninguém envia mais
   tarefas, relatórios ou scouting, o professor não corrige mais relatórios e o `supercopa_k` não muda.
+- Marcas de novidade (`novidades.py`): Carreira (rodadas jogadas), Missões (missões liberadas) e Gestão (respostas do
+  banco), comparadas com `aluno.vistos`, que guarda o que o aluno já viu.
 - Banco (`banco.py`): o aluno pede um empréstimo com justificativa (um pedido por vez) e o professor aprova, com o
   valor pedido ou outro, ou recusa, na aba Carreiras. O dinheiro entra no extrato como "Empréstimo do banco" e não é
   cobrado de volta. Na mesma aba, "Ajustes" desfaz o último nível de um departamento e devolve o que o aluno pagou.

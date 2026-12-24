@@ -242,9 +242,9 @@ def montar(modulo: dict, missao: int | None = None) -> dict:
         codigo("# Seu código\n\nresposta = ...")
         codigo(f'# liga.dica("{tarefa}")  # tire o # do começo se precisar de ajuda\nliga.enviar("{tarefa}", resposta)')
     fim = (
-        "## Para terminar\n\nA rodada do seu campeonato acontece quando você envia as três tarefas, certas ou não. "
-        "Volte ao jogo, na aba **Missões**, e escreva o **relatório ao técnico**: o que os dados mostram e que "
-        "contratação você faria, em poucas linhas e sem jargão. Se quiser, anexe um gráfico."
+        "## Para terminar\n\nVolte ao jogo, na aba **Missões**, e escreva o **relatório ao técnico**: o que os dados "
+        "mostram e que contratação você faria, em poucas linhas e sem jargão. Se quiser, anexe um gráfico. Quando o "
+        "professor corrigir o relatório, o seu estadual joga as próximas rodadas, com o XP da missão completo."
     )
     if modulo.get("grafico"):
         fim += "\n\nPara baixar um gráfico, salve a figura e use a pasta de arquivos, à esquerda no Colab."
