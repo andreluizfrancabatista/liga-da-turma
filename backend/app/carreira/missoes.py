@@ -45,6 +45,23 @@ MISSOES = (
 assert sum(m.xp for m in MISSOES) == 100
 FESTA = 15
 
+# XP de cada tarefa, sempre inteiro. O relatório vale a nota (0 a 3 XP); na missão 1, até 1 XP.
+XP_DAS_TAREFAS = {1: {"sc": 1, "t1": 1, "t2": 1, "t3": 1}, 14: {"t1": 2, "t2": 3, "t3": 3}}
+XP_DAS_TAREFAS_PADRAO = {"t1": 1, "t2": 1, "t3": 2}
+
+
+def xp_da_tarefa(numero: int, codigo: str) -> int:
+    return XP_DAS_TAREFAS.get(numero, XP_DAS_TAREFAS_PADRAO)[codigo]
+
+
+def xp_do_relatorio_maximo(numero: int) -> int:
+    return 1 if numero == 1 else 3
+
+
+for _m in MISSOES[:-1]:  # cada missão soma exatamente o seu XP
+    _tarefas = sum(XP_DAS_TAREFAS.get(_m.numero, XP_DAS_TAREFAS_PADRAO).values())
+    assert _tarefas + xp_do_relatorio_maximo(_m.numero) == _m.xp
+
 
 def da_rodada(rodada: Rodada) -> Missao:
     return MISSOES[rodada.numero - 1]

@@ -90,8 +90,8 @@ def test_sem_entrega_sem_jogos_e_reenvio_nao_gera_rodada(prof, liga, ana_mg, db)
 def test_posicao_segue_o_aproveitamento(prof, liga, ana_mg, db):
     entregar_missao(prof, liga, ana_mg, db, 1)
     u = carreira_de(ana_mg)
-    # Tarefas certas, sem relatório: 70% do XP da missão (o relatório vale 30%) = 3º lugar
-    assert u["aproveitamento"] == 70 and u["posicao_pelo_xp"] == 3
+    # Tarefas certas, sem relatório: 3 de 4 XP (na primeira missão o relatório vale 1 XP) = 75%, 3º lugar
+    assert u["aproveitamento"] == 75 and u["posicao_pelo_xp"] == 3
     assert next(linha["posicao"] for linha in u["tabela"] if not linha["clube"]["bot"]) == 3
     assert all(linha["jogos"] == 2 for linha in u["tabela"])
 

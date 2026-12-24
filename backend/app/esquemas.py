@@ -380,8 +380,8 @@ class TarefaSaida(BaseModel):
     modulo: str
     tipo: str
     para_decidir: bool
-    xp_maximo: float
-    xp: float
+    xp_maximo: int
+    xp: int
     tentativas: int
     dicas_vistas: int
     total_dicas: int
@@ -456,7 +456,7 @@ class NivelSaida(BaseModel):
 class RodadaPassada(BaseModel):
     numero: int
     modulo: str
-    xp: float
+    xp: int
     tarefas_concluidas: int
     tarefas: int
     relatorio: RelatorioSaida | None
@@ -466,7 +466,7 @@ class RodadaPassada(BaseModel):
 
 
 class ProgressoSaida(BaseModel):
-    xp: float
+    xp: int
     nivel: NivelSaida
     proximo_nivel: NivelSaida | None
     niveis: list[NivelSaida]
@@ -496,8 +496,8 @@ class DicaSaida(BaseModel):
 class ResultadoEntrega(BaseModel):
     correta: bool
     mensagem: str
-    xp: float
-    xp_maximo: float
+    xp: int
+    xp_maximo: int
     ja_concluida: bool
     decisao_liberada: bool
 

@@ -172,7 +172,11 @@ def _gerar_pacote(db: Session, liga: Liga, aluno: Aluno, rodada: Rodada) -> Paco
     for codigo in modulo.tarefas:
         variacao, gabarito = _sortear_variacao(modulo, modulo.da_tarefa(codigo), dados, usadas, sorteio)
         tarefa = _montar_tarefa(modulo, codigo, variacao, gabarito, aviso=AVISO_SUJEIRA if suja else "")
-        tarefa.xp_maximo = xp.por_tarefa(rodada.valor_xp, len(modulo.tarefas))
+        tarefa.xp_maximo = (
+            missoes_carreira.xp_da_tarefa(rodada.numero, codigo)
+            if carreira
+            else xp.por_tarefa(rodada.valor_xp, len(modulo.tarefas))
+        )
         tarefas.append(tarefa)
         usadas[(modulo.id, variacao)] += 1
     sujeira = rng("sujeira")

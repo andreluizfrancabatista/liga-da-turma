@@ -182,6 +182,9 @@ resposta.
   desempenho: abaixo do modelo ingênuo (baseline), 20%; no nível dele, 40%; no nível do modelo de referência do
   servidor, 100%.
 - Um módulo repetido rende XP de novo.
+- **No modo carreira**, o XP é sempre inteiro e o semestre soma 100. Nas missões de 7 XP, as tarefas valem 1, 1 e 2
+  XP e o relatório vale a própria nota (0 a 3 XP). Na missão 1 (5 XP), cada uma das 4 tarefas vale 1 e o relatório
+  vale 1 (nota 2 ou 3); na missão 14 (11 XP), as tarefas valem 2, 3 e 3. O XP parcial das previsões é arredondado.
 - **Níveis:** Estagiário de dados (0), Analista júnior (100), Analista (300), Cientista de dados (600) e
   Cientista-chefe (1000 XP).
 - **Nota sugerida:** em "XP e notas", defina um **XP de referência** (o XP que equivale a 10). O painel mostra

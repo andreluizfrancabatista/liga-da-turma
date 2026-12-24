@@ -70,8 +70,8 @@ def test_entrega_e_qualidade_pagam_e_a_rodada_cobra(prof, liga, ana_mg, db):
 def test_tudo_certo_paga_a_qualidade_proporcional(prof, liga, ana_mg, db):
     entregar_missao(prof, liga, ana_mg, db, 1)
     qualidade = sum(x["valor"] for x in gestao(ana_mg)["extrato"] if x["tipo"] == "qualidade")
-    # Tarefas certas sem relatório: 70% do XP da missão
-    assert qualidade == round(economia.PAGAMENTO_QUALIDADE * 0.7, -3)
+    # Tarefas certas sem relatório: 3 dos 4 XP da missão (o relatório vale 1 XP na primeira)
+    assert qualidade == round(economia.PAGAMENTO_QUALIDADE * 0.75, -3)
 
 
 # ------------------------------------------------------------ mercado

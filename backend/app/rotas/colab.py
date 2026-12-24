@@ -21,6 +21,7 @@ from app.limites import consumir
 from app.modelos import Aluno, Pacote, StatusLiga, TabelaPacote
 from app.rotas import saidas
 from app.servicos import atividades
+from app.servicos import xp as regras_xp
 
 rotas = APIRouter(prefix="/colab")
 VERSAO_MINIMA = 1
@@ -101,7 +102,7 @@ def entregar(
     return s.ResultadoEntrega(
         correta=resultado.correta,
         mensagem=resultado.mensagem,
-        xp=round(tarefa.xp_maximo * tarefa.melhor_fracao, 1),
+        xp=regras_xp.obtido(tarefa.xp_maximo, tarefa.melhor_fracao),
         xp_maximo=tarefa.xp_maximo,
         ja_concluida=ja_concluida,
         decisao_liberada=not atividades.faltam_para_decidir(pacote),

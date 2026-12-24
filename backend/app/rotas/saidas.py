@@ -255,7 +255,7 @@ def _versao(db: Session, aluno: Aluno, atual: Rodada | None) -> str:
 def tarefa(t: Tarefa) -> dict:
     return {
         "codigo": t.codigo, "titulo": t.titulo, "modulo": t.modulo, "tipo": t.tipo, "para_decidir": t.para_decidir,
-        "xp_maximo": t.xp_maximo, "xp": round(t.xp_maximo * t.melhor_fracao, 1), "tentativas": t.tentativas,
+        "xp_maximo": t.xp_maximo, "xp": xp.obtido(t.xp_maximo, t.melhor_fracao), "tentativas": t.tentativas,
         "dicas_vistas": t.dicas_vistas, "total_dicas": len(t.dicas), "concluida": t.concluida_em is not None,
     }  # fmt: skip
 
@@ -285,7 +285,8 @@ def _dinheiro(db: Session, aluno: Aluno, pacote: Pacote, tarefas: list[dict]) ->
     )
     atrasada = entregue.atrasada if entregue else pacote.rodada.status is not StatusRodada.ABERTA
     fator = economia.FATOR_ATRASO if atrasada else 1.0
-    relatorio_maximo = xp.do_relatorio(pacote.rodada.valor_xp, 3)
+    numero = pacote.rodada.numero
+    relatorio_maximo = xp.do_relatorio(pacote.rodada.valor_xp, 3, numero)
     maximo = sum(t["xp_maximo"] for t in tarefas) + relatorio_maximo
     por_xp = economia.PAGAMENTO_QUALIDADE * fator / maximo if maximo else 0.0
     for t in tarefas:
@@ -295,7 +296,7 @@ def _dinheiro(db: Session, aluno: Aluno, pacote: Pacote, tarefas: list[dict]) ->
     return s.DinheiroDaMissao(
         entrega=round(economia.PAGAMENTO_ENTREGA * fator),
         entregue=entregue is not None,
-        relatorio=round(xp.do_relatorio(pacote.rodada.valor_xp, nota) * por_xp, -3),
+        relatorio=round(xp.do_relatorio(pacote.rodada.valor_xp, nota, numero) * por_xp, -3),
         relatorio_maximo=round(relatorio_maximo * por_xp, -3),
     )
 

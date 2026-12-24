@@ -34,7 +34,7 @@ A mesma entrega alimenta os dois sistemas, mas cada um tem o seu livro-caixa e n
 | Decide | Nota, posição na tabela, acessos, título e Supercopa | Elenco, departamentos e estádio: placares, recordes, prêmios e público |
 | Não depende de | Resultado em campo, mercado, dinheiro | Nota (gastar bem ou mal não muda o XP) |
 
-Mudança em relação ao código atual: hoje o XP é absoluto e a nota sugerida é 10 × XP ÷ referência. No modo carreira, o XP passa a ser a própria nota, de 0 a 100. A divisão atual se mantém: 70% do valor do módulo nas tarefas e até 30% no relatório.
+Mudança em relação ao código atual: hoje o XP é absoluto e a nota sugerida é 10 × XP ÷ referência. No modo carreira, o XP passa a ser a própria nota, de 0 a 100. Atualização (dez/2026): o XP é sempre inteiro. O relatório vale a nota (0 a 3 XP; na missão 1, até 1 XP) e as tarefas ficam com o resto (nas missões de 7 XP, 1, 1 e 2).
 
 ## Universo do aluno
 

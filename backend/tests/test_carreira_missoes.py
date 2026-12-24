@@ -81,7 +81,7 @@ def test_abertura_se_completa_com_o_primeiro_scouting(prof, liga, ana_mg, db):
     assert (u["rodadas_jogadas"], u["situacao"]) == (0, "aguardando_relatorio")  # a rodada espera o relatório
     relatorio_corrigido(prof, liga, ana_mg, 1, nota=0)
     u = ana_mg.web.get("aluno/carreira").json()["universo"]
-    assert u["rodadas_jogadas"] == 1 and 69 < u["aproveitamento"] < 72  # tarefas certas, relatório com zero
+    assert u["rodadas_jogadas"] == 1 and u["aproveitamento"] == 80  # 4 tarefas certas (4 XP), relatório com zero
 
 
 def test_varias_missoes_abertas_e_a_escolha_pelo_site_e_pelo_colab(prof, liga, ana_mg, db):
@@ -124,8 +124,10 @@ def test_festa_da_torcida(prof, liga, ana_mg, db):
 def test_dinheiro_de_cada_tarefa(prof, liga, ana_mg, db):
     liberar(prof, liga, 2)
     a = ana_mg.web.get("aluno/atividade?missao=2").json()
-    assert a["dinheiro"] == {"entrega": 600_000, "entregue": False, "relatorio": 0, "relatorio_maximo": 122_000}
-    assert [t["reais_maximo"] for t in a["tarefas"]] == [93_000] * 3 and all(t["reais"] == 0 for t in a["tarefas"])
+    # 7 XP: tarefas de 1, 1 e 2 XP e relatório de até 3 XP; a qualidade (R$ 400 mil) se divide igual
+    assert a["dinheiro"] == {"entrega": 600_000, "entregue": False, "relatorio": 0, "relatorio_maximo": 171_000}
+    assert [(t["xp_maximo"], t["reais_maximo"]) for t in a["tarefas"]] == [(1, 57_000), (1, 57_000), (2, 114_000)]
+    assert all(t["reais"] == 0 for t in a["tarefas"])
     entregar_pelo_colab(ana_mg, db, 2)
     a = ana_mg.web.get("aluno/atividade?missao=2").json()
     assert a["dinheiro"]["entregue"] and all(t["reais"] == t["reais_maximo"] for t in a["tarefas"])
@@ -135,4 +137,16 @@ def test_dinheiro_de_cada_tarefa(prof, liga, ana_mg, db):
     pagos = sum(
         x["valor"] for x in ana_mg.web.get("aluno/carreira/clube").json()["extrato"] if x["tipo"] == "qualidade"
     )
-    assert abs(pagos - (3 * 93_000 + 122_000)) <= 3_000  # o que a tela mostra é o que foi pago
+    assert abs(pagos - 400_000) <= 3_000  # o que a tela mostra é o que foi pago
+
+
+def test_xp_inteiro_e_cada_missao_soma_o_seu_valor():
+    from app.servicos import xp
+
+    for m in missoes.MISSOES[:-1]:
+        tarefas = missoes.XP_DAS_TAREFAS.get(m.numero, missoes.XP_DAS_TAREFAS_PADRAO)
+        assert all(isinstance(v, int) for v in tarefas.values())
+        assert sum(tarefas.values()) + xp.do_relatorio(0, 3, m.numero) == m.xp
+    assert [xp.do_relatorio(0, n, 7) for n in (None, 0, 1, 2, 3)] == [0, 0, 1, 2, 3]  # a nota é o XP
+    assert [xp.do_relatorio(0, n, 1) for n in (0, 1, 2, 3)] == [0, 0, 1, 1]  # na missão 1, até 1 XP
+    assert [xp.obtido(2, f) for f in (0, 0.2, 0.25, 0.4, 0.75, 1)] == [0, 0, 1, 1, 2, 2]

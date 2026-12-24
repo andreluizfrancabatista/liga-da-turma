@@ -146,25 +146,22 @@ def _tabela(dados: dict) -> rodadas.Tabela:
 
 # ------------------------------------------------------------ XP
 def xp_das_missoes(db: Session, aluno: Aluno, rodada_ids: list[int]) -> tuple[float, float]:
-    """(XP obtido, XP máximo) das missões. Relatório pendente conta zero; o máximo inclui o relatório."""
+    """(XP obtido, XP máximo) das missões, em números inteiros. Relatório pendente conta zero; o máximo o inclui."""
     if not rodada_ids:
         return 0.0, 0.0
     obtido, maximo = db.execute(
-        select(
-            func.coalesce(func.sum(Tarefa.xp_maximo * Tarefa.melhor_fracao), 0),
-            func.coalesce(func.sum(Tarefa.xp_maximo), 0),
-        )
+        select(func.coalesce(func.sum(regras_xp.OBTIDO_SQL), 0), func.coalesce(func.sum(Tarefa.xp_maximo), 0))
         .join(Pacote, Tarefa.pacote_id == Pacote.id)
         .where(Pacote.aluno_id == aluno.id, Pacote.rodada_id.in_(rodada_ids))
     ).one()
-    valores = dict(db.execute(select(Rodada.id, Rodada.valor_xp).where(Rodada.id.in_(rodada_ids))).all())
-    maximo += sum(regras_xp.do_relatorio(v, 3) for v in valores.values())
+    numeros = dict(db.execute(select(Rodada.id, Rodada.numero).where(Rodada.id.in_(rodada_ids))).all())
+    maximo += sum(missoes_carreira.xp_do_relatorio_maximo(n) for n in numeros.values() if n != missoes_carreira.FESTA)
     for rodada_id, nota in db.execute(
         select(Relatorio.rodada_id, Relatorio.nota).where(
             Relatorio.aluno_id == aluno.id, Relatorio.rodada_id.in_(rodada_ids)
         )
     ):
-        obtido += regras_xp.do_relatorio(valores[rodada_id], nota)
+        obtido += regras_xp.do_relatorio(0, nota, numeros[rodada_id])
     return float(obtido), float(maximo)
 
 

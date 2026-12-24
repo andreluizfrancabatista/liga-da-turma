@@ -15,6 +15,7 @@ from app.modelos import Aluno, Clube, Decisao, Entrega, Liga, Pacote, Relatorio,
 from app.rotas import saidas
 from app.seguranca import agora, conferir_hash, criar_sessao, encerrar_sessao, gerar_hash, token_colab
 from app.servicos import atividades, campeonato, imagens, ligas, nomes, pins
+from app.servicos import xp as regras_xp
 
 rotas = APIRouter()
 
@@ -241,7 +242,7 @@ def meus_dados(aluno: AlunoAtual, db: Banco) -> Response:
                     {
                         "codigo": t.codigo,
                         "titulo": t.titulo,
-                        "xp": round(t.xp_maximo * t.melhor_fracao, 1),
+                        "xp": regras_xp.obtido(t.xp_maximo, t.melhor_fracao),
                         "dicas_vistas": t.dicas_vistas,
                         "envios": [
                             {"em": data(e.enviada_em), "resposta": e.resposta, "parte_do_xp": e.fracao}
