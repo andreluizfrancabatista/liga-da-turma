@@ -153,6 +153,10 @@ As regras estão no núcleo aprovado (`docs/NUCLEO-CARREIRA.md`). O código fica
 - O professor libera as missões (`missoes.py`) e encerra os prazos. A homologação fecha o semestre: relatório sem
   correção conta zero, as rodadas finais são jogadas, a Supercopa é sorteada e, depois disso, ninguém envia mais
   tarefas, relatórios ou scouting, o professor não corrige mais relatórios e o `supercopa_k` não muda.
+- Banco (`banco.py`): o aluno pede um empréstimo com justificativa (um pedido por vez) e o professor aprova, com o
+  valor pedido ou outro, ou recusa, na aba Carreiras. O dinheiro entra no extrato como "Empréstimo do banco" e não é
+  cobrado de volta. Na mesma aba, "Ajustes" desfaz o último nível de um departamento e devolve o que o aluno pagou.
+  Nada disso mexe no XP.
 - Supercopa (`supercopa.py`): mata-mata entre os aprovados (60 XP ou mais), com P(A) = XP_A^k / (XP_A^k + XP_B^k) e
   `supercopa_k` de 1 a 3 nas configurações (padrão 2). As maiores notas recebem as folgas. O sorteio fica em
   `liga.configuracoes["supercopa"]` e não muda mais. O aluno e o telão (`/professor/ligas/:id/supercopa`) não veem

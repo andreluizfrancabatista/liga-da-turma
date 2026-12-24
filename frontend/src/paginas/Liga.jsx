@@ -6,7 +6,7 @@ import { data, t } from '../i18n/index.js';
 import { Acompanhamento, Relatorios, Xp } from './Avaliacao.jsx';
 import Campeonato from './Campeonato.jsx';
 import { CamposConfiguracao, lerConfiguracao } from './Ligas.jsx';
-import { Carreiras, PainelMissoes } from './MissoesProfessor.jsx';
+import { Carreiras, Emprestimos, PainelMissoes } from './MissoesProfessor.jsx';
 import Rodadas from './Rodadas.jsx';
 import { SupercopaDoProfessor } from './Supercopa.jsx';
 
@@ -190,7 +190,7 @@ export default function Liga() {
       )}
       <Abas opcoes={abas} atual={abaAtual} aoMudar={setAba} prefixo="liga.abas" />
       {abaAtual === 'missoes' && <PainelMissoes liga={liga} />}
-      {abaAtual === 'carreiras' && <><Carreiras liga={liga} /><SupercopaDoProfessor liga={liga} /></>}
+      {abaAtual === 'carreiras' && <><Emprestimos liga={liga} /><Carreiras liga={liga} /><SupercopaDoProfessor liga={liga} /></>}
       {abaAtual === 'rodada' && painel && (
         <>
           <Rodadas liga={liga} painel={painel} aoMudar={setPainel} />

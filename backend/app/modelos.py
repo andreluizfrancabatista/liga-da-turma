@@ -450,6 +450,22 @@ class LancamentoCarreira(Base):
     criado_em: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
+class EmprestimoCarreira(Base):
+    """Pedido de empréstimo ao banco (o professor). Ele aprova com o valor pedido ou outro, ou recusa."""
+
+    __tablename__ = "emprestimo_carreira"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    universo_id: Mapped[int] = mapped_column(ForeignKey("universo.id", ondelete="CASCADE"), index=True)
+    valor_pedido: Mapped[int] = mapped_column(BigInteger)
+    justificativa: Mapped[str] = mapped_column(String(500))
+    status: Mapped[str] = mapped_column(String(12), default="pendente")  # pendente, aprovado, recusado
+    valor_concedido: Mapped[int | None] = mapped_column(BigInteger)
+    resposta: Mapped[str | None] = mapped_column(String(300))
+    criado_em: Mapped[datetime] = mapped_column(server_default=func.now())
+    respondido_em: Mapped[datetime | None]
+
+
 class RelatorioScouting(Base):
     """Relatório de scouting enviado pelo Colab: os alvos analisados e a justificativa do aluno."""
 

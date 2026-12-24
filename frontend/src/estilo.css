@@ -431,3 +431,16 @@ td .etiqueta { margin-left: .4rem; }
 .sc-gols { font-family: var(--condensada); font-size: 1.4rem; }
 .sc-gols small { font-size: .9rem; }
 .sc-detalhe { padding: 0 .5rem; opacity: .7; }
+
+/* Banco e ajustes do professor */
+.emprestimos { list-style: none; margin: 1rem 0 0; padding: 0; display: flex; flex-direction: column; gap: .75rem; }
+.emprestimo { padding: .75rem 1rem; border-left: 4px solid #7d8aa3; background: #f3f5f9; }
+.emprestimo.pendente { border-left-color: var(--amarelo); }
+.emprestimo.aprovado { border-left-color: #1f9d55; }
+.emprestimo.recusado { border-left-color: #c0392b; }
+.emprestimo > div:first-child { display: flex; justify-content: space-between; gap: 1rem; }
+.emprestimo p { margin: .35rem 0 0; }
+.emprestimo .justificativa { font-style: italic; }
+.emprestimo .resposta { font-weight: 600; }
+.ajustes-aluno { margin-top: 1rem; padding: 1rem; border: 2px solid var(--azul); }
+.ajustes-aluno h3 { margin-top: 0; }

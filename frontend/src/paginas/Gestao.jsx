@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api, linkColab } from '../api.js';
-import { Erro, Janela, useAcao, useDados } from '../componentes.jsx';
+import { Campo, Erro, Janela, useAcao, useDados } from '../componentes.jsx';
 import { data, t } from '../i18n/index.js';
 
 export const reais = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
@@ -28,6 +28,56 @@ function Departamentos({ lista, caixa, aoMudar }) {
         ))}
       </div>
       <Erro>{erro}</Erro>
+    </section>
+  );
+}
+
+/** O banco é o professor: o aluno pede, o professor aprova (com o valor pedido ou outro) ou recusa. */
+function Banco({ pedidos, aoMudar }) {
+  const { ocupado, erro, executar } = useAcao();
+  const pendente = pedidos.some((p) => p.status === 'pendente');
+  const pedir = (evento) => {
+    evento.preventDefault();
+    const form = evento.currentTarget;
+    const campos = Object.fromEntries(new FormData(form));
+    executar(async () => {
+      aoMudar(await api('POST', 'aluno/carreira/emprestimos', { valor: Number(campos.valor), justificativa: campos.justificativa }));
+      form.reset();
+    });
+  };
+  return (
+    <section className="painel">
+      <h2>{t('gestao.banco.titulo')}</h2>
+      <p>{t('gestao.banco.texto')}</p>
+      {pendente ? <p className="aviso">{t('gestao.banco.aguardando')}</p> : (
+        <form onSubmit={pedir}>
+          <Campo name="valor" type="number" min={10000} max={5000000} step={10000} rotulo={t('gestao.banco.valor')} ajuda={t('gestao.banco.valor_ajuda')} />
+          <div className="campo">
+            <label htmlFor="emprestimo-justificativa">{t('gestao.banco.justificativa')}</label>
+            <textarea id="emprestimo-justificativa" name="justificativa" rows={3} required minLength={20} maxLength={500} />
+          </div>
+          <button disabled={ocupado}>{t('gestao.banco.pedir')}</button>
+        </form>
+      )}
+      <Erro>{erro}</Erro>
+      {pedidos.length > 0 && (
+        <ul className="emprestimos">
+          {pedidos.map((p) => (
+            <li key={p.id} className={`emprestimo ${p.status}`}>
+              <div>
+                <b>{t(`gestao.banco.status.${p.status}`)}</b>
+                <small>{data(p.criado_em)}</small>
+              </div>
+              <p>
+                {t('gestao.banco.pedido', { valor: reais.format(p.valor_pedido) })}
+                {p.status === 'aprovado' && ` ${t('gestao.banco.concedido', { valor: reais.format(p.valor_concedido) })}`}
+              </p>
+              <p className="justificativa">{p.justificativa}</p>
+              {p.resposta && <p className="resposta">{t('gestao.banco.resposta', { texto: p.resposta })}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
@@ -129,6 +179,7 @@ export default function Gestao({ versao }) {
         <b className={dados.caixa < 0 ? 'negativo' : undefined}>{reais.format(dados.caixa)}</b>
         <p>{t('gestao.como_ganhar')}</p>
       </section>
+      <Banco pedidos={dados.emprestimos ?? []} aoMudar={setDados} />
       <Departamentos lista={dados.departamentos} caixa={dados.caixa} aoMudar={setDados} />
       <Elenco elenco={dados.elenco} aoMudar={setDados} />
       <Scouting relatorios={dados.scouting} sequencia={dados.sequencia_scouting} />

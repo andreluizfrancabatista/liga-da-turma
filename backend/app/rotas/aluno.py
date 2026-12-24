@@ -5,7 +5,7 @@ from fastapi import APIRouter, Request, Response, UploadFile
 from sqlalchemy import delete, select
 
 from app import esquemas as s
-from app.carreira import economia, mercado, scouting, supercopa
+from app.carreira import banco, economia, mercado, scouting, supercopa
 from app.carreira import universo as carreira
 from app.dados.estados import ESTADOS
 from app.dependencias import COOKIE_ALUNO, AlunoAtual, Banco, Ip, apagar_cookie, definir_cookie
@@ -327,7 +327,17 @@ def ver_gestao(aluno: AlunoAtual, db: Banco) -> dict:
         "extrato": economia.extrato(db, universo),
         "scouting": scouting.listar(db, aluno.clube.liga, universo),
         "sequencia_scouting": scouting.sequencia(db, universo),
+        "emprestimos": banco.do_universo(db, universo),
     }
+
+
+@rotas.post("/aluno/carreira/emprestimos", status_code=201)
+def pedir_emprestimo(dados: s.PedirEmprestimo, aluno: AlunoAtual, db: Banco) -> dict:
+    _exigir_liga_ativa(aluno)
+    consumir("emprestimo", aluno.id, 10, 3600)
+    banco.pedir(db, _universo(db, aluno, travar=True), dados.valor, dados.justificativa)
+    db.commit()
+    return ver_gestao(aluno, db)
 
 
 @rotas.post("/aluno/carreira/departamentos/{nome}")

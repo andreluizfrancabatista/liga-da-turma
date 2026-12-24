@@ -546,3 +546,14 @@ class EnviarScouting(Entrada):
 class FestaDaTorcida(Entrada):
     cor: Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]
     lema: Annotated[str, Field(min_length=3, max_length=60)]
+
+
+class PedirEmprestimo(Entrada):
+    valor: int = Field(ge=10_000, le=5_000_000)
+    justificativa: Annotated[str, Field(min_length=20, max_length=500)]
+
+
+class ResponderEmprestimo(Entrada):
+    aprovar: bool
+    valor: int | None = Field(default=None, ge=1_000, le=20_000_000)  # vazio: o valor pedido
+    resposta: Annotated[str | None, Field(max_length=300)] = None

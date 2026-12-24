@@ -3,7 +3,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import selectinload
 
 from app import esquemas as s
-from app.carreira import missoes, supercopa
+from app.carreira import banco, economia, missoes, supercopa
 from app.carreira import universo as carreira
 from app.dependencias import (
     COOKIE_PROFESSOR,
@@ -20,6 +20,7 @@ from app.erros import ErroApi
 from app.limites import consumir, liberar
 from app.modelos import (
     Clube,
+    EmprestimoCarreira,
     Liga,
     MissaoCarreira,
     Professor,
@@ -289,9 +290,59 @@ def ver_carreiras(liga: LigaLeitura, db: Banco) -> list[dict]:
     for universo in db.scalars(select(Universo).where(Universo.liga_id == liga.id).order_by(Universo.estado)):
         r = carreira.resumo(db, universo)
         resultado.append(
-            {"aluno": universo.aluno.nome, **{k: v for k, v in r.items() if k not in ("tabela", "jogos", "clubes")}}
+            {
+                "aluno": universo.aluno.nome,
+                "aluno_id": universo.aluno_id,
+                **{k: v for k, v in r.items() if k not in ("tabela", "jogos", "clubes")},
+            }
         )
     return resultado
+
+
+@rotas.get("/ligas/{liga_id}/emprestimos")
+def ver_emprestimos(liga: LigaLeitura, db: Banco) -> list[dict]:
+    return banco.da_liga(db, liga.id)
+
+
+@rotas.post("/ligas/{liga_id}/emprestimos/{emprestimo_id}")
+def responder_emprestimo(
+    emprestimo_id: int, dados: s.ResponderEmprestimo, liga: LigaAlteracao, db: Banco
+) -> list[dict]:
+    pedido = db.get(EmprestimoCarreira, emprestimo_id, with_for_update=True)
+    universo = db.get(Universo, pedido.universo_id, with_for_update=True) if pedido else None
+    if universo is None or universo.liga_id != liga.id:
+        raise ErroApi("nao_encontrado")
+    banco.responder(db, pedido, dados.aprovar, dados.valor, dados.resposta)
+    db.commit()
+    return banco.da_liga(db, liga.id)
+
+
+def _universo_do_aluno(db, aluno, travar: bool = False) -> Universo:
+    consulta = select(Universo).where(Universo.aluno_id == aluno.id)
+    universo = db.scalar(consulta.with_for_update() if travar else consulta)
+    if universo is None:
+        raise ErroApi("sem_universo")
+    return universo
+
+
+@rotas.get("/alunos/{aluno_id}/carreira")
+def ver_clube_do_aluno(aluno: AlunoAlteracao, db: Banco) -> dict:
+    """O caixa, os departamentos e o extrato de um aluno, para os ajustes do professor."""
+    universo = _universo_do_aluno(db, aluno)
+    return {
+        "aluno": aluno.nome,
+        "clube": aluno.clube.nome,
+        "caixa": universo.caixa,
+        "departamentos": economia.departamentos(universo),
+        "extrato": economia.extrato(db, universo, 30),
+    }
+
+
+@rotas.post("/alunos/{aluno_id}/carreira/departamentos/{nome}/desfazer")
+def desfazer_nivel(nome: str, aluno: AlunoAlteracao, db: Banco) -> dict:
+    economia.desfazer_nivel(db, _universo_do_aluno(db, aluno, travar=True), nome)
+    db.commit()
+    return ver_clube_do_aluno(aluno, db)
 
 
 @rotas.get("/ligas/{liga_id}/xp")

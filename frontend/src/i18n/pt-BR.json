@@ -255,7 +255,10 @@
     "prazo_encerrado": "O prazo desta missão terminou. As tarefas ainda valem XP, mas o relatório não pode mais ser enviado.",
     "tarefa_de_scouting": "Esta tarefa se completa sozinha quando você envia o primeiro relatório de scouting pelo notebook.",
     "sem_missoes": "Todas as 15 missões já foram liberadas.",
-    "semestre_homologado": "O semestre já foi homologado: as missões estão fechadas e as notas são definitivas."
+    "semestre_homologado": "O semestre já foi homologado: as missões estão fechadas e as notas são definitivas.",
+    "emprestimo_pendente": "Você já tem um pedido com o banco. Espere a resposta antes de pedir outro.",
+    "emprestimo_respondido": "Este pedido já foi respondido.",
+    "nivel_minimo": "Este departamento já está no nível inicial."
   },
   "rodadas": {
     "titulo": "Rodadas",
@@ -754,6 +757,23 @@
       "sequencia": "Missões seguidas com relatório: {total}",
       "abrir": "Abrir o notebook de scouting",
       "nenhum": "Nenhum relatório enviado ainda."
+    },
+    "banco": {
+      "titulo": "Banco",
+      "texto": "Ficou sem dinheiro ou precisa de um reforço? Peça um empréstimo ao banco. Quem decide é o professor: ele pode conceder o valor pedido, outro valor ou recusar. O dinheiro nunca muda o seu XP.",
+      "valor": "Valor (R$)",
+      "valor_ajuda": "De R$ 10 mil a R$ 5 milhões.",
+      "justificativa": "Por que o clube precisa do dinheiro?",
+      "pedir": "Solicitar empréstimo ao banco",
+      "aguardando": "Seu pedido está com o banco. Espere a resposta antes de pedir outro.",
+      "pedido": "Pedido: {valor}.",
+      "concedido": "Concedido: {valor}.",
+      "resposta": "Resposta do banco: {texto}",
+      "status": {
+        "pendente": "Aguardando o banco",
+        "aprovado": "Aprovado",
+        "recusado": "Recusado"
+      }
     }
   },
   "mercado": {
@@ -868,5 +888,33 @@
       "atalhos": "Seta para a direita avança. F deixa em tela cheia.",
       "sair": "Sair"
     }
+  },
+  "banco": {
+    "titulo": "Pedidos de empréstimo ({total} aguardando)",
+    "nenhum": "Nenhum pedido aguardando resposta.",
+    "pede": "Pede {valor}. Caixa agora: {caixa}.",
+    "aprovar": "Aprovar",
+    "recusar": "Recusar",
+    "aprovar_titulo": "Aprovar o empréstimo de {aluno}?",
+    "recusar_titulo": "Recusar o empréstimo de {aluno}?",
+    "valor": "Valor concedido (R$)",
+    "valor_ajuda": "O aluno pediu {valor}. Pode conceder outro valor.",
+    "mensagem": "Mensagem para o aluno (opcional)",
+    "historico": "Pedidos já respondidos ({total})",
+    "pedido": "Pedido",
+    "decisao": "Decisão",
+    "concedido": "Concedido",
+    "resposta": "Mensagem"
+  },
+  "ajustes": {
+    "abrir": "Ajustes",
+    "titulo": "Ajustes no clube de {aluno} ({clube})",
+    "caixa": "Caixa: {valor}.",
+    "texto": "Desfazer um nível devolve o que o aluno pagou por ele. O que o nível já rendeu fica com o clube, e o XP não muda.",
+    "desfazer": "Desfazer o último nível (devolve {valor})",
+    "nivel_inicial": "Nível inicial",
+    "confirmar_titulo": "Desfazer o último nível: {departamento}?",
+    "confirmar_texto": "O departamento volta ao nível {nivel} e o clube recebe {valor} de volta. O extrato do aluno mostra o ajuste do professor.",
+    "confirmar": "Desfazer"
   }
 }

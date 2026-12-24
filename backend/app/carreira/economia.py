@@ -19,6 +19,14 @@ PAGAMENTO_ENTREGA = 600_000
 PAGAMENTO_QUALIDADE = 400_000
 FATOR_ATRASO = 0.5
 DEPARTAMENTOS = ("treinamento", "medico", "analise", "scouting", "base", "estadio")
+NOMES = {
+    "treinamento": "Centro de treinamento",
+    "medico": "Departamento médico",
+    "analise": "Análise de desempenho",
+    "scouting": "Scouting",
+    "base": "Academia de base",
+    "estadio": "Estádio",
+}
 NIVEL_MAXIMO = 5
 CUSTO_NIVEL = {2: 300_000, 3: 800_000, 4: 1_500_000, 5: 2_500_000}
 BILHETERIA = {1: 50_000, 2: 80_000, 3: 120_000, 4: 170_000, 5: 230_000}
@@ -97,7 +105,27 @@ def melhorar(db: Session, universo: Universo, departamento: str) -> None:
     if universo.caixa < custo:
         raise ErroApi("caixa_insuficiente")
     universo.departamentos = {**(universo.departamentos or {}), departamento: atual + 1}
-    lancar(db, universo, "departamento", -custo, f"{departamento.capitalize()}: nível {atual + 1}")
+    lancar(db, universo, "departamento", -custo, f"{NOMES[departamento]}: nível {atual + 1}")
+
+
+def desfazer_nivel(db: Session, universo: Universo, departamento: str) -> int:
+    """O professor desfaz o último nível de um departamento e devolve o que o aluno pagou por ele.
+    O que o nível já rendeu (bilheteria, evolução, jovens) fica com o clube."""
+    if departamento not in DEPARTAMENTOS:
+        raise ErroApi("nao_encontrado")
+    atual = nivel(universo, departamento)
+    if atual <= 1:
+        raise ErroApi("nivel_minimo")
+    devolucao = CUSTO_NIVEL[atual]
+    universo.departamentos = {**(universo.departamentos or {}), departamento: atual - 1}
+    lancar(
+        db,
+        universo,
+        "ajuste",
+        devolucao,
+        f"Ajuste do professor: {NOMES[departamento]} volta ao nível {atual - 1}",
+    )
+    return devolucao
 
 
 def departamentos(universo: Universo) -> list[dict]:
@@ -106,6 +134,7 @@ def departamentos(universo: Universo) -> list[dict]:
             "nome": d,
             "nivel": nivel(universo, d),
             "custo_proximo": CUSTO_NIVEL.get(nivel(universo, d) + 1),
+            "devolucao": CUSTO_NIVEL.get(nivel(universo, d)),
         }
         for d in DEPARTAMENTOS
     ]

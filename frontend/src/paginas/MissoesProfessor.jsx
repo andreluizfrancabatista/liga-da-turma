@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api } from '../api.js';
-import { Erro, Janela, useAcao, useDados } from '../componentes.jsx';
+import { Campo, Erro, Janela, useAcao, useDados } from '../componentes.jsx';
 import { data, numero, t } from '../i18n/index.js';
 
 /** Liberar a próxima missão, encerrar prazos e homologar o semestre (modo carreira). */
@@ -68,8 +68,123 @@ export function PainelMissoes({ liga }) {
 }
 
 /** Um estadual por aluno: série, aproveitamento e situação. */
+const reais = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+
+/** Pedidos de empréstimo ao banco: o professor aprova com o valor pedido ou outro, ou recusa. */
+export function Emprestimos({ liga }) {
+  const url = `ligas/${liga.id}/emprestimos`;
+  const { dados, erro, setDados } = useDados(url, { intervalo: 30000 });
+  const [respondendo, setRespondendo] = useState(null);
+  if (!dados) return erro ? <Erro>{erro}</Erro> : null;
+  const pendentes = dados.filter((p) => p.status === 'pendente');
+  const respondidos = dados.filter((p) => p.status !== 'pendente');
+  const responder = (aprovar) => async ({ valor, resposta }) => {
+    setDados(await api('POST', `${url}/${respondendo.id}`, {
+      aprovar, resposta: resposta || null, ...(aprovar && valor && { valor: Number(valor) }),
+    }));
+    setRespondendo(null);
+  };
+  return (
+    <section className="painel">
+      <h2>{t('banco.titulo', { total: pendentes.length })}</h2>
+      {pendentes.length === 0 ? <p>{t('banco.nenhum')}</p> : (
+        <ul className="emprestimos">
+          {pendentes.map((p) => (
+            <li key={p.id} className="emprestimo pendente">
+              <div><b>{p.aluno} ({p.clube})</b><small>{data(p.criado_em)}</small></div>
+              <p>{t('banco.pede', { valor: reais.format(p.valor_pedido), caixa: reais.format(p.caixa) })}</p>
+              <p className="justificativa">{p.justificativa}</p>
+              <div className="botoes">
+                <button type="button" onClick={() => setRespondendo({ ...p, aprovar: true })}>{t('banco.aprovar')}</button>
+                <button type="button" className="secundario" onClick={() => setRespondendo({ ...p, aprovar: false })}>{t('banco.recusar')}</button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {respondidos.length > 0 && (
+        <details>
+          <summary>{t('banco.historico', { total: respondidos.length })}</summary>
+          <div className="rolagem">
+            <table>
+              <thead>
+                <tr><th>{t('missoes_prof.aluno')}</th><th className="numero">{t('banco.pedido')}</th><th>{t('banco.decisao')}</th><th className="numero">{t('banco.concedido')}</th><th>{t('banco.resposta')}</th></tr>
+              </thead>
+              <tbody>
+                {respondidos.map((p) => (
+                  <tr key={p.id}>
+                    <td>{p.aluno}</td><td className="numero">{reais.format(p.valor_pedido)}</td><td>{t(`gestao.banco.status.${p.status}`)}</td>
+                    <td className="numero">{p.valor_concedido === null ? '-' : reais.format(p.valor_concedido)}</td><td>{p.resposta ?? ''}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
+      {respondendo && (
+        <Janela titulo={t(respondendo.aprovar ? 'banco.aprovar_titulo' : 'banco.recusar_titulo', { aluno: respondendo.aluno })}
+          texto={respondendo.justificativa} acao={t(respondendo.aprovar ? 'banco.aprovar' : 'banco.recusar')} perigo={!respondendo.aprovar}
+          aoConfirmar={responder(respondendo.aprovar)} aoFechar={() => setRespondendo(null)}>
+          {respondendo.aprovar && (
+            <Campo name="valor" type="number" min={1000} max={20000000} step={1000} defaultValue={respondendo.valor_pedido}
+              rotulo={t('banco.valor')} ajuda={t('banco.valor_ajuda', { valor: reais.format(respondendo.valor_pedido) })} />
+          )}
+          <div className="campo">
+            <label htmlFor="banco-resposta">{t('banco.mensagem')}</label>
+            <textarea id="banco-resposta" name="resposta" rows={2} maxLength={300} />
+          </div>
+        </Janela>
+      )}
+    </section>
+  );
+}
+
+/** Ajustes do professor no clube de um aluno: desfazer o último nível de um departamento, com devolução. */
+function Ajustes({ alunoId, aoFechar }) {
+  const { dados, erro, setDados } = useDados(`alunos/${alunoId}/carreira`);
+  const [desfazendo, setDesfazendo] = useState(null);
+  if (!dados) return erro ? <Erro>{erro}</Erro> : <p>{t('geral.carregando')}</p>;
+  const desfazer = async () => {
+    setDados(await api('POST', `alunos/${alunoId}/carreira/departamentos/${desfazendo.nome}/desfazer`));
+    setDesfazendo(null);
+  };
+  return (
+    <div className="ajustes-aluno">
+      <h3>{t('ajustes.titulo', { aluno: dados.aluno, clube: dados.clube })}</h3>
+      <p>{t('ajustes.caixa', { valor: reais.format(dados.caixa) })} {t('ajustes.texto')}</p>
+      <div className="rolagem">
+        <table>
+          <tbody>
+            {dados.departamentos.map((d) => (
+              <tr key={d.nome}>
+                <td>{t(`gestao.dep.${d.nome}.nome`)}</td>
+                <td>{t('gestao.nivel', { nivel: d.nivel })}</td>
+                <td>
+                  {d.nivel > 1 ? (
+                    <button type="button" className="secundario pequeno" onClick={() => setDesfazendo(d)}>
+                      {t('ajustes.desfazer', { valor: reais.format(d.devolucao) })}
+                    </button>
+                  ) : <small>{t('ajustes.nivel_inicial')}</small>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <button type="button" className="secundario" onClick={aoFechar}>{t('geral.fechar')}</button>
+      {desfazendo && (
+        <Janela titulo={t('ajustes.confirmar_titulo', { departamento: t(`gestao.dep.${desfazendo.nome}.nome`) })}
+          texto={t('ajustes.confirmar_texto', { nivel: desfazendo.nivel - 1, valor: reais.format(desfazendo.devolucao) })}
+          acao={t('ajustes.confirmar')} aoConfirmar={desfazer} aoFechar={() => setDesfazendo(null)} />
+      )}
+    </div>
+  );
+}
+
 export function Carreiras({ liga }) {
   const { dados, erro } = useDados(`ligas/${liga.id}/carreira`, { intervalo: 30000 });
+  const [ajustando, setAjustando] = useState(null);
   if (!dados) return erro ? <Erro>{erro}</Erro> : <p>{t('geral.carregando')}</p>;
   return (
     <section className="painel">
@@ -81,7 +196,7 @@ export function Carreiras({ liga }) {
               <tr>
                 <th>{t('missoes_prof.aluno')}</th><th>{t('missoes_prof.estado')}</th><th>{t('missoes_prof.serie')}</th>
                 <th className="numero">{t('missoes_prof.missoes')}</th><th className="numero">{t('missoes_prof.aproveitamento')}</th>
-                <th className="numero">{t('missoes_prof.posicao')}</th><th className="numero">{t('missoes_prof.caixa')}</th><th>{t('missoes_prof.situacao')}</th>
+                <th className="numero">{t('missoes_prof.posicao')}</th><th className="numero">{t('missoes_prof.caixa')}</th><th>{t('missoes_prof.situacao')}</th><th />
               </tr>
             </thead>
             <tbody>
@@ -92,12 +207,14 @@ export function Carreiras({ liga }) {
                   <td className="numero">{u.posicao_pelo_xp}º</td>
                   <td className="numero">{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(u.caixa)}</td>
                   <td>{t(`missoes_prof.situacoes.${u.situacao}`)}</td>
+                  <td><button type="button" className="secundario pequeno" onClick={() => setAjustando(u.aluno_id)}>{t('ajustes.abrir')}</button></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
+      {ajustando && <Ajustes key={ajustando} alunoId={ajustando} aoFechar={() => setAjustando(null)} />}
     </section>
   );
 }

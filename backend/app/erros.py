@@ -49,6 +49,9 @@ CODIGOS = {
     "tarefa_de_scouting": 409,
     "sem_missoes": 409,
     "semestre_homologado": 409,
+    "emprestimo_pendente": 409,
+    "emprestimo_respondido": 409,
+    "nivel_minimo": 409,
     "alvos_invalidos": 422,
     "erro_interno": 500,
 }
